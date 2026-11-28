@@ -109,7 +109,7 @@ def test_agenda_cria_a_chave_e_agenda_de_5_em_5_min_sem_a_chave_no_comando(banco
     with conectar(banco_agenda) as c:
         jobs = c.execute("select jobname, schedule, command, active from cron.job order by jobname").fetchall()
     assert [(n, s, a) for n, s, _, a in jobs] == [("radar-redes-agenda", "*/5 * * * *", True), ("radar-redes-agenda-lembretes", "*/15 * * * *", True),
-                                                  ("radar-redes-agenda-limpeza", "41 6 * * *", True), ("radar-redes-agenda-metricas", "47 9 * * *", True),
+                                                  ("radar-redes-agenda-limpeza", "41 6 * * *", True), ("radar-redes-agenda-metricas", "47 9,21 * * *", True),
                                                   ("radar-redes-agenda-robos", "13 8 * * *", True),
                                                   ("radar-redes-agenda-site", "*/5 * * * *", True)]   # v0.45.0: + a hora marcada do site; v0.141.0: + as métricas
     comando, lembretes, limpeza, metricas, robos, site = (j[2] for j in jobs)               # v0.29.0: + os lembretes; v0.141.0: + as métricas

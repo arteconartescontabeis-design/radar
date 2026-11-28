@@ -509,21 +509,24 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.143.0"></script>
-<script src="radar-video.js?v=0.143.0"></script>
-<script src="radar-setor.js?v=0.143.0"></script>
-<script src="radar-respostas.js?v=0.143.0"></script>
+<script src="radar-pauta.js?v=0.144.0"></script>
+<script src="radar-video.js?v=0.144.0"></script>
+<script src="radar-setor.js?v=0.144.0"></script>
+<script src="radar-respostas.js?v=0.144.0"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.143.0";
+const VERSAO = "0.144.0";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.144.0", "28/11/2026", [
+    "<b>Crescimento de seguidores: duas leituras por dia e o seletor Dia / Mês / Ano</b>. O Radar passa a ler o número de seguidores (Instagram e Facebook) <b>duas vezes por dia</b> (de manhã e à tarde), então o total do dia fica mais atualizado. E o quadro <b>“Crescimento de seguidores”</b> no Painel ganhou os botões <b>Dia</b>, <b>Mês</b> e <b>Ano</b>: em <b>Dia</b> mostra os últimos dias; em <b>Mês</b> e <b>Ano</b>, a última leitura de cada mês ou de cada ano — com a variação (▲/▼) e a linha do tempo recalculadas para o período escolhido. É só leitura; nada é publicado.",
+    "Administrador: a TELA muda e a AGENDA do banco passa a rodar as métricas 2×/dia. No Supabase (SQL Editor) rode de novo o <b>sql/radar-redes-agenda.sql</b> (reagenda o job radar-redes-agenda-metricas para 06:47 e 18:47). Depois publique o index.html com os demais .js e aperte Ctrl+F5. As funções Edge não mudam."]],
   ["0.143.0", "28/11/2026", [
     "<b>Enquadrar a foto da notícia (mover para não cortar)</b>. Na imagem da publicação, o botão <b>“Enquadrar (mover a foto)”</b> abre a foto num quadro e deixa você <b>arrastar</b> (com o dedo no celular ou o mouse), usar as <b>setas ↑↓←→</b> e dar <b>zoom (+/−)</b>, com <b>prévia ao vivo</b>, para posicionar o que importa e <b>não sair cortado</b>. Ao clicar em <b>“Aplicar o enquadramento”</b>, o Radar <b>remonta a capa</b> com o novo recorte (a foto + o título + o logotipo + a identificação legal), e ela vira a imagem da publicação — a mesma no site, no Instagram e no Facebook. “Centralizar” volta ao padrão.",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
@@ -1881,32 +1884,49 @@ function blocoHorarios(d){
 // v0.141.0: o CRESCIMENTO de seguidores no dashboard. Vem de radar_redes_seguidores (o coletor lê a Meta 1x/dia e grava um registro
 // por canal/dia). Um cartão por rede com o total atual, a variação no período e uma linha do tempo simples (SVG). Sem leitura ainda,
 // convida a aguardar a primeira coleta. Tolera banco antigo (tabela ausente): não mostra nada.
+// v0.143.0+: o quadro de crescimento de seguidores. v0.144.0: coleta 2×/dia e o seletor Dia/Mês/Ano (agrupa pela última leitura
+// de cada dia, mês ou ano). O gráfico é a mesma linha; muda só o agrupamento. A escolha fica em E.segGran (só leitura; sem banco).
+const SEG_MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+function segPeriodoRotulo(dia, gran){
+  const d = String(dia || "");
+  return gran === "ano" ? d.slice(0, 4) : gran === "mes" ? (SEG_MESES[Number(d.slice(5, 7)) - 1] || "?") + "/" + d.slice(0, 4) : data(dia);
+}
 function blocoSeguidores(seg){
   if(!Array.isArray(seg)) return "";
   const mi = n => Number(n || 0).toLocaleString("pt-BR");
   const CANAIS = [["instagram", "Instagram"], ["facebook", "Facebook"]];
-  const por = {}; for(const r of seg){ (por[r.canal] ||= []).push(r); }
+  const por = {}; for(const r of seg){ (por[r.canal] ||= []).push(r); }        // já vêm em ordem de dia (asc)
   if(!CANAIS.some(([k]) => (por[k] || []).length)){
     return `<div class="painel" id="dash-seguidores"><h2>Crescimento de seguidores</h2>
       <p class="sub">Ainda não há leitura de seguidores. ${ehAdmin()
-        ? "O Radar lê sozinho uma vez por dia (Instagram e Facebook); o quadro aparece a partir da primeira leitura."
+        ? "O Radar lê sozinho duas vezes por dia (Instagram e Facebook); o quadro aparece a partir da primeira leitura."
         : "O quadro aparece a partir da primeira leitura automática."}</p></div>`;
   }
+  const gran = ["dia", "mes", "ano"].includes(E.segGran) ? E.segGran : "dia";
+  // o agrupamento: por dia (últimos 90), ou a ÚLTIMA leitura de cada mês/ano
+  const agrupar = (linhas) => {
+    if(gran === "dia") return linhas.slice(-90);
+    const corte = gran === "ano" ? 4 : 7, m = new Map();
+    for(const l of linhas) m.set(String(l.dia).slice(0, corte), l);            // a última de cada chave (linhas em ordem asc)
+    return [...m.values()];
+  };
   const cartao = ([canal, rotulo]) => {
-    const l = por[canal] || [];
+    const l = agrupar(por[canal] || []);
     if(!l.length) return `<div class="seg-cartao"><h3>${rotulo}</h3><p class="sub">Sem leitura ainda.</p></div>`;
-    const atual = Number(l[l.length - 1].seguidores), inicio = Number(l[0].seguidores), delta = atual - inicio;
-    const vals = l.map(x => Number(x.seguidores)), min = Math.min(...vals), max = Math.max(...vals), amp = Math.max(1, max - min), n = vals.length;
+    const vals = l.map(x => Number(x.seguidores)), atual = vals[vals.length - 1], delta = atual - vals[0];
+    const min = Math.min(...vals), max = Math.max(...vals), amp = Math.max(1, max - min), n = vals.length;
     const px = i => (n === 1 ? 50 : (i / (n - 1)) * 100).toFixed(2), py = v => (30 - (v - min) / amp * 28).toFixed(2);
-    const pts = vals.map((v, i) => `${px(i)},${py(v)}`).join(" "), desde = data(l[0].dia);
+    const pts = vals.map((v, i) => `${px(i)},${py(v)}`).join(" "), desde = segPeriodoRotulo(l[0].dia, gran);
     return `<div class="seg-cartao"><h3>${rotulo}</h3>
       <div class="seg-num">${mi(atual)} <span class="sub">seguidores</span></div>
       ${n > 1 ? `<div class="seg-delta ${delta >= 0 ? "sobe" : "cai"}">${delta >= 0 ? "▲ +" : "▼ "}${mi(delta)} desde ${desde}</div>
         <svg class="seg-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"></polyline></svg>`
       : `<div class="sub">Primeira leitura em ${desde}. A variação aparece na próxima.</div>`}</div>`;
   };
+  const chip = (id, nome) => `<button class="chip ${gran === id ? "ativa" : ""}" type="button" data-acao="seg-gran" data-valor="${id}" aria-pressed="${gran === id}">${nome}</button>`;
   return `<div class="painel" id="dash-seguidores"><h2>Crescimento de seguidores</h2>
-    <p class="sub">O total de seguidores de cada rede, lido automaticamente uma vez por dia. ▲ é a variação no período mostrado.</p>
+    <p class="sub">O total de seguidores de cada rede, lido automaticamente duas vezes por dia. ▲ é a variação no período mostrado.</p>
+    <div class="chips" style="margin:2px 0 8px" id="seg-gran">${chip("dia", "Dia")}${chip("mes", "Mês")}${chip("ano", "Ano")}</div>
     <div class="seg-cartoes">${CANAIS.map(cartao).join("")}</div></div>`;
 }
 
@@ -1925,6 +1945,7 @@ const TELAS = {
     try{ graf = await rpc("radar_painel_graficos", {p_hoje: hoje || null}); }catch(e){ graf = null; }
     try{ horarios = await rpc("radar_horarios_artecon", {p_dias: 180}); }catch(e){ horarios = null; }   // v0.127.0: melhores horários da Artecon
     try{ seg = await ler("radar_redes_seguidores", {select:"canal,dia,seguidores,publicacoes", order:"dia", limit:"400"}); }catch(e){ seg = null; }   // v0.141.0: crescimento de seguidores
+    E.segDados = Array.isArray(seg) ? seg : null;                         // v0.144.0: guardado para o seletor Dia/Mês/Ano trocar sem recarregar
     if(podeEditar()){ try{ cota = await rpc("radar_video_cota"); }catch(e){ cota = null; }
                       try{ polim = await rpc("radar_polimento_cota"); }catch(e){ polim = null; } }
     const fontes = await ler("radar_v_saude_fontes", {select:"*", ativo:"eq.true", saude:"neq.ok", order:"slug"});
@@ -4234,6 +4255,8 @@ const ACOES = {
 
   "filtro-fila"(el){ E.filtros.fila = el.dataset.valor; return desenhar(); },
   "filtro-publicacoes"(el){ E.filtros.publicacoes = el.dataset.valor; return desenhar(); },     // v0.130.0: Todas / Enviadas / Agendadas
+  "seg-gran"(el){ E.segGran = el.dataset.valor;                                                 // v0.144.0: Dia / Mês / Ano do crescimento de seguidores (troca sem recarregar)
+    const b = document.getElementById("dash-seguidores"); if(b && Array.isArray(E.segDados)) b.outerHTML = blocoSeguidores(E.segDados); },
   // v0.133.0: arquivar/desarquivar (captura, legislação, assunto, notícia) — só o administrador; o item sai da lista e volta no "Ver arquivados"
   async "arquivar-item"(el){
     if(!ehAdmin()){ recado("Só o administrador arquiva.", true); return; }
