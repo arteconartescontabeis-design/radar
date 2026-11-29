@@ -211,5 +211,83 @@
       "sem_pagina_de_texto": true,
       "palavras": "tribut|imposto|icms|\\biss\\b|\\bcbs\\b|\\bibs\\b|\\bpis\\b|cofins|reforma tribut|simples|\\bmei\\b|trabalh|\\bclt\\b|emprego|fgts|inss|previd|salario|folha"
     }
+  },
+  {
+    "slug": "contabeis-noticias",
+    "nome": "Portal Contábeis — Notícias",
+    "orgao": "Portal Contábeis",
+    "abrangencia": "federal",
+    "oficial": false,
+    "tipo_coletor": "rss",
+    "url": "https://www.contabeis.com.br/rss/noticias/",
+    "categoria_padrao": "contabilidade",
+    "frequencia_horas": 6,
+    "config": {
+      "janela_dias": 30,
+      "excluir_url": "\\.(png|jpe?g|gif|pdf|mp4)$"
+    }
+  },
+  {
+    "slug": "contabeis-legislacao",
+    "nome": "Portal Contábeis — Legislação",
+    "orgao": "Portal Contábeis",
+    "abrangencia": "federal",
+    "oficial": false,
+    "tipo_coletor": "rss",
+    "url": "https://www.contabeis.com.br/rss/legislacao/",
+    "categoria_padrao": "federal",
+    "frequencia_horas": 12,
+    "config": {
+      "janela_dias": 30,
+      "excluir_url": "\\.(png|jpe?g|gif|pdf|mp4)$"
+    }
+  },
+  {
+    "slug": "jornalcontabil-noticias",
+    "nome": "Jornal Contábil — Notícias",
+    "orgao": "Jornal Contábil",
+    "abrangencia": "federal",
+    "oficial": false,
+    "tipo_coletor": "rss",
+    "url": "https://www.jornalcontabil.com.br/feed/",
+    "categoria_padrao": "contabilidade",
+    "frequencia_horas": 12,
+    "config": {
+      "janela_dias": 30,
+      "excluir_url": "\\.(png|jpe?g|gif|pdf|mp4)$",
+      "palavras": "tribut|imposto|icms|\\biss\\b|\\bcbs\\b|\\bibs\\b|\\bpis\\b|cofins|reforma tribut|simples|\\bmei\\b|trabalh|\\bclt\\b|emprego|fgts|inss|previd|salario|folha|contab|fiscal|escritur|\\bdctf\\b|\\bsped\\b|declara"
+    }
+  },
+  {
+    "slug": "jota-noticias",
+    "nome": "JOTA — Tributário/Trabalhista",
+    "orgao": "JOTA",
+    "abrangencia": "federal",
+    "oficial": false,
+    "tipo_coletor": "rss",
+    "url": "https://www.jota.info/feed",
+    "categoria_padrao": "federal",
+    "frequencia_horas": 12,
+    "config": {
+      "janela_dias": 30,
+      "excluir_url": "\\.(png|jpe?g|gif|pdf|mp4)$",
+      "palavras": "tribut|imposto|icms|\\biss\\b|\\bcbs\\b|\\bibs\\b|\\bpis\\b|cofins|reforma tribut|simples|\\bmei\\b|trabalh|\\bclt\\b|emprego|fgts|inss|previd|salario|folha|fiscal|receita federal|carf|\\bstf\\b|\\bstj\\b"
+    }
+  },
+  {
+    "slug": "conjur-noticias",
+    "nome": "Conjur — Tributário/Trabalhista",
+    "orgao": "Consultor Jurídico (Conjur)",
+    "abrangencia": "federal",
+    "oficial": false,
+    "tipo_coletor": "rss",
+    "url": "https://www.conjur.com.br/rss.xml",
+    "categoria_padrao": "federal",
+    "frequencia_horas": 12,
+    "config": {
+      "janela_dias": 30,
+      "excluir_url": "\\.(png|jpe?g|gif|pdf|mp4)$",
+      "palavras": "tribut|imposto|icms|\\biss\\b|\\bcbs\\b|\\bibs\\b|\\bpis\\b|cofins|reforma tribut|simples|\\bmei\\b|trabalh|\\bclt\\b|emprego|fgts|inss|previd|salario|folha|fiscal|carf|\\bstf\\b|\\bstj\\b|execucao fiscal"
+    }
   }
 ]
