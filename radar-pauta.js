@@ -39,7 +39,7 @@
    v0.44.0: só a versão e o recado do banco. O teleprompter com gravação pelo navegador fica em radar-video.js (o quadro do reel
    desta peça); as letras grandes, no index.html.
    ==================================================================== */
-const PAUTA_VERSAO = "0.145.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const PAUTA_VERSAO = "0.146.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 
 const TIPOS_PAUTA = {noticia:"Notícia do Radar", reel:"Reel da semana", quem_cuida:"Série Quem cuida", agenda:"Agenda da semana",
   bastidor:"Bastidor", educativo:"Educativo", captacao:"Captação", comercial:"Comercial (venda de serviços)", data_equipe:"Data com a equipe", sem_post:"Sem post no feed"};
@@ -105,6 +105,8 @@ function depoisDeDesenharPauta(){
   const f = $("form[data-form=peca]"); if(f) f.dataset.original = estadoPeca(f);
   if(typeof montarArtesPeca === "function") montarArtesPeca();
   if(typeof depoisDeDesenharVideo === "function") depoisDeDesenharVideo();      // v0.22.0: a situação do vídeo do reel (radar-video.js)
+  // v0.146.0: o Story animado da peça de formato "story" (radar-stories.js): a prévia, as miniaturas dos 24 moldes e as conferências
+  if(typeof montarStory === "function") montarStory(E.pauta.story?.peca || {}, E.pauta.story?.ctx || {}).catch(e => recado(e.message || String(e), "erro"));
 }
 
 /* "Publicada" não é situação gravada: sai dos envios (radar_redes_envios) e do registro manual; o resto é a situação da peça. A aprovada
@@ -442,14 +444,18 @@ function formNovaPeca(d, hoje){
 /* v0.140.0: "+ Nova peça (Reel)" — atalho no topo da Pauta para criar um reel em qualquer dia (de hoje em diante), sem depender do
    "+ Nova peça" do dia. Reaproveita o mesmo envio (forms.novaPeca) e a função radar_pauta_criar; o tipo e o formato ficam travados
    em "reel" (campos ocultos) e há um seletor de dia (padrão hoje). Depois de criar, a peça abre para pôr as informações e usar o
-   "Gerar com IA" que já existe. */
+   "Gerar com IA" que já existe. v0.146.0: + o TÍTULO (o texto do gancho, gravado na "chamada" da peça) e "Gerar o roteiro com IA ao
+   criar" (marcado): a peça abre e o Gerar com IA do reel roda sozinho, a partir do título e do assunto. */
 function formNovaReel(hoje){
   return `<form class="pauta-nova" id="pauta-nova-reel" data-form="novaPeca" novalidate>
     <input type="hidden" name="tipo" value="reel"><input type="hidden" name="formato" value="reel">
-    <p class="sub">Novo <b>reel</b>: escolha o dia e escreva o assunto. A peça abre em seguida para você pôr as informações e clicar em “Gerar com IA” (o roteiro e as legendas). Ela entra planejada: nada é publicado sem a aprovação do administrador.</p>
+    <p class="sub">Novo <b>reel</b>: escolha o dia e escreva o título e o assunto. A IA escreve o roteiro (o gancho, as cenas com a fala e o texto na tela, e a chamada final) e as legendas. Com o título, ela já entra em produção: nada é publicado sem a aprovação do administrador.</p>
     <label for="pauta-nova-reel-data">Dia</label><input id="pauta-nova-reel-data" type="date" name="data" value="${h(hoje)}" min="${h(hoje)}" required>
+    <label for="pauta-nova-reel-titulo">Título (o gancho dos 3 primeiros segundos)</label><input id="pauta-nova-reel-titulo" type="text" name="chamada" maxlength="120" required placeholder="Ex.: Sua empresa já revisou os preços para a CBS?">
     <label for="pauta-nova-reel-assunto">Assunto</label><textarea id="pauta-nova-reel-assunto" name="assunto" rows="3" maxlength="1000" required placeholder="Ex.: MEI pode ter até dois empregados a partir de 2027"></textarea>
     <label for="pauta-nova-reel-objetivo">Objetivo (opcional)</label><input id="pauta-nova-reel-objetivo" type="text" name="objetivo" maxlength="200">
+    <label><input type="checkbox" name="gerar_ia" id="pauta-nova-reel-ia" checked> Gerar o roteiro e as legendas com IA ao criar</label>
+    <p class="sub">Os números e as datas só entram no roteiro depois de conferidos: sem informação conferida, a IA escreve sem eles e lista o que falta conferir. Acrescente as informações conferidas na peça e gere de novo.</p>
     <div class="acoes"><button class="btn verde">Criar reel</button><button class="btn sec" type="button" data-acao="pauta-nova-reel-cancelar">Cancelar</button></div>
   </form>`;
 }
@@ -615,6 +621,9 @@ async function telaPeca(id){
   // o que vai ao ar e a hora: travados na peça aprovada (ou cancelada) e para o leitor; o plano fica livre para quem edita
   const desAr = ed && !travada ? "" : " disabled", desPlano = ed ? "" : " disabled";
   const semPauta = p.tipo === "sem_post" || ["story", "nenhum"].includes(p.formato), vaiAoAr = !semPauta && p.tipo !== "noticia";
+  // v0.146.0: a peça de Story (não "sem post") tem o Story animado (radar-stories.js), com quem aparece e as informações conferidas
+  const ehStory = p.formato === "story" && p.tipo !== "sem_post", comStory = ehStory && ed && typeof blocoStory === "function";
+  E.pauta.story = comStory ? {peca:p, ctx:{conferidas:conferidasDe(p), pessoas:p.pessoas, termoFalha:termos.some(t => t.motivo_instagram || t.motivo_facebook)}} : null;
   const comFotos = ["foto", "carrossel_fotos"].includes(p.formato) || p.fotos.length > 0;
   const comCartoes = ["carrossel", "carrossel_fotos"].includes(p.formato) || cartoesDe(p).length > 0;
   const comRoteiro = p.formato === "reel" || !!p.roteiro;
@@ -631,7 +640,8 @@ async function telaPeca(id){
     ${p.situacao === "cancelada" ? `<div class="aviso alerta" id="peca-cancelada">Peça cancelada.${ed ? " Para voltar a trabalhar nela, clique em Reabrir." : ""}</div>` : ""}
     ${erros.map(e => `<div class="aviso erro peca-erro"><b>${h(NOME_REDE[e.canal] || e.canal)}: não saiu.</b> ${h(e.erro || "A publicação não foi concluída.")}</div>`).join("")}
     ${p.tipo === "noticia" ? `<div class="aviso info">Dia de notícia: publique por <button class="link" type="button" data-acao="aba" data-aba="assuntos">Assuntos</button> ou <button class="link" type="button" data-acao="aba" data-aba="publicacoes">Publicações</button> (o kit das redes do conteúdo).</div>` : ""}
-    ${semPauta ? `<div class="aviso info">Sem publicação pela Pauta nesta versão (story ou dia sem post no feed).</div>` : ""}
+    ${semPauta && !ehStory ? `<div class="aviso info">Sem publicação pela Pauta nesta versão (story ou dia sem post no feed).</div>` : ""}
+    ${ehStory ? `<div class="aviso info" id="peca-story-aviso">Story: monte abaixo e baixe o vídeo para postar pelo celular nos Stories do Instagram e do Facebook. A publicação automática dos Stories vem numa próxima versão.${ed && typeof blocoStory !== "function" ? " <b>O arquivo radar-stories.js não carregou: aperte Ctrl+F5.</b>" : ""}${ed && typeof STORY_VERSAO === "string" && STORY_VERSAO !== VERSAO ? ` <b>O arquivo do Story (radar-stories.js, v${h(STORY_VERSAO)}) é de outra versão: aperte Ctrl+F5.</b>` : ""}</div>` : ""}
     ${ehAdmin() && p.situacao !== "cancelada" ? `<div class="painel" id="peca-mudar-data"><h3 style="margin:0 0 4px">Mudar o dia e a hora</h3>
       <p class="sub" style="margin:0 0 6px">Muda só o calendário: a situação da peça não muda${p.situacao === "aprovada" ? " e a publicação agendada é remarcada junto" : ""}. Pode haver mais de uma peça no mesmo dia (ex.: publicar o vídeo de amanhã junto com o de hoje).</p>
       <div class="acoes"><label class="sub" for="peca-novo-dia" style="margin:0">novo dia</label><input id="peca-novo-dia" type="date" value="${h(p.data)}" min="${hojeBrasilia()}">
@@ -649,12 +659,17 @@ async function telaPeca(id){
         ${desAr ? "" : `<label for="peca-foto-arquivo">Enviar fotos</label><div class="acoes" style="margin-top:0"><input id="peca-foto-arquivo" type="file" accept="image/jpeg,image/png,image/webp" multiple data-foto-peca="${p.id}">
           <span class="sub" id="peca-fotos-andamento" role="status" aria-live="polite"></span></div>
           <p class="sub">JPG, PNG ou WebP, até 10 por peça. Cada foto vai em 1080×1350 (4:5), cortada no centro, uma de cada vez; a localização (GPS) da foto não vai junto. Foto do iPhone: “Mais compatível” (JPG), não HEIC.</p>`}` : ""}
-      ${ed && vaiAoAr ? `<h3>Quem aparece</h3>
+      ${ed && (vaiAoAr || ehStory) ? `<h3>Quem aparece</h3>
         ${p.quem_aparece ? `<p class="sub">No plano: ${h(p.quem_aparece)}</p>` : ""}
         ${ativas.length ? `<div class="peca-pessoas">${ativas.map(x => `<label><input type="checkbox" name="pessoa" class="peca-arte-campo" value="${x.id}"${p.pessoas.includes(x.id) ? " checked" : ""}${desAr}>
             <span><b>${h(x.nome_na_peca)}</b>${x.area ? ` · ${h(x.area)}` : ""}${x.ativo ? "" : " " + selo("inativa", "erro")} ${seloTermo(termoDe(x.id))}</span></label>`).join("")}</div>
           <p class="sub">Marque só quem aparece nas fotos e nos textos (ou ninguém). O selo do termo de uso de imagem vale para o dia da peça e aparece depois de salvar.</p>`
           : `<p class="sub">Nenhuma pessoa cadastrada. ${ehAdmin() ? "Cadastre" : "O administrador cadastra"} em Pauta → Pessoas e termos, e registre o termo de uso de imagem assinado na tela (todos assinam, sócios inclusive).</p>`}` : ""}
+      ${comStory ? `<h3>Informações conferidas</h3>
+        <p class="sub">Cada número ou data do Story com a fonte oficial em que foi conferido. Número que não estiver aqui (e salvo) trava o download do Story.</p>
+        <div class="conf-linhas" id="peca-conferidas"${desAr ? ` data-travado="1"` : ""}>${conferidasDe(p).map(c => linhaConferida(c, desAr)).join("")}</div>
+        ${desAr ? "" : `<div class="acoes"><button class="btn peq sec" type="button" data-acao="peca-conf-linha">Acrescentar informação</button></div>`}
+        ${blocoStory(p, ed, travada)}` : ""}
       ${vaiAoAr ? `<h3>Informações conferidas</h3>
         <p class="sub">Cada fato da peça (número, data, prazo, regra, o que a Artecon faz) com a fonte oficial em que foi conferido. Número que não estiver aqui trava a aprovação; o boletim pago (ITC) não serve de fonte.</p>
         <div class="conf-linhas" id="peca-conferidas"${desAr ? ` data-travado="1"` : ""}>${conferidasDe(p).map(c => linhaConferida(c, desAr)).join("")}</div>
@@ -679,7 +694,7 @@ async function telaPeca(id){
           <label for="peca-venda-destaque">O que destacar (opcional: o problema do cliente, o diferencial, o público)</label>
           <textarea id="peca-venda-destaque" rows="2" maxlength="300"></textarea>
           <div class="acoes"><button class="btn verde" type="button" data-acao="peca-venda-gerar" data-id="${p.id}">Escrever o roteiro de venda com a IA</button></div></div>` : ""}
-        ${comRoteiro ? `<label for="peca-roteiro">Roteiro do reel (colado do plano: a coluna “Fala” é o que o corretor de vídeo compara com a gravação; a cartela final com a identificação legal o corretor grava)</label>
+        ${comRoteiro ? `<label for="peca-roteiro">Roteiro do reel (colado do plano ou trazido do Gerar com IA: a “Fala” é o que o corretor de vídeo compara com a gravação; a cartela final com a identificação legal o corretor grava)</label>
           <textarea id="peca-roteiro" name="roteiro" maxlength="6000" rows="8"${desAr}>${h(p.roteiro)}</textarea>` : ""}
         <p class="sub">Legenda vazia: o canal não entra. Cada legenda leva no fim a identificação legal: ${faltaIdentificacao().length
           ? `<b>falta ${faltaIdentificacao().join(" e ")} em Configurações → Assinatura</b> (o administrador preenche; sem isso a peça não fica pronta).` : h(linhaIdentificacao()) + "."}</p>
@@ -759,6 +774,11 @@ function corpoDaPeca(f){
   if(conferidas && JSON.stringify(conferidas) !== f.dataset.conferidas) corpo.conferidas = conferidas;
   const cartoes = linhasDoForm(f, "#peca-cartoes", [["titulo", "[name=cartao-titulo]"], ["texto", "[name=cartao-texto]"]], 9, "cartões");
   if(cartoes && JSON.stringify(cartoes) !== f.dataset.cartoes) corpo.cartoes = cartoes;
+  // v0.146.0: o Story animado (radar-stories.js): vai quando mudou ou quando a peça ainda não tem Story gravado (o molde sugerido)
+  const story = f.elements.story;
+  if(story && !story.disabled && (story.value !== story.defaultValue || story.dataset.novo)){
+    try{ corpo.story = JSON.parse(story.value); }catch(e){ throw new ErroApi("O Story da tela não pôde ser lido: recarregue a página e refaça."); }
+  }
   return corpo;
 }
 /* Grava na peça só se ela ainda for a que está na tela (outra pessoa ou outra aba pode ter salvo antes): nenhuma linha = nada gravado */
@@ -844,11 +864,12 @@ const contarPeca = campo => { const s = document.getElementById(campo.dataset.co
 /* ------------------------------------------------------------- Gerar com IA da peça */
 /* O quadro do Gerar com IA (editor e administrador): a IA sugere a chamada e o apoio da arte, as legendas e os cartões a partir do plano e
    das informações conferidas da peça SALVA (radar-ia, ação "peca"); a sugestão fica guardada na peça (radar_pauta_pecas.ia), sem mudar a
-   versão dela. Na aprovada ou cancelada, nada (os textos estão travados); no reel, o roteiro é colado à mão nesta versão. */
+   versão dela. Na aprovada ou cancelada, nada (os textos estão travados). v0.146.0: no reel também (antes, o roteiro era colado à mão). */
 function blocoIaPeca(p, travada){
   if(travada) return "";
-  if(p.formato === "reel") return `<p class="sub peca-ia-reel">Reel: o roteiro é colado à mão nesta versão (sem Gerar com IA).</p>`;
-  const o = p.tipo === "agenda" ? "as legendas da agenda (a lista de vencimentos vai na arte)"
+  // v0.146.0: o reel tem Gerar com IA: o roteiro (gancho, cenas e chamada final) e as legendas, a partir do título (o texto do gancho) e do assunto
+  const o = p.formato === "reel" ? "o roteiro do reel (o gancho, as cenas com a fala e o texto na tela, e a chamada final) e as legendas, a partir do título (o texto do gancho) e do assunto"
+    : p.tipo === "agenda" ? "as legendas da agenda (a lista de vencimentos vai na arte)"
     : "a chamada e o apoio da arte" + (["carrossel", "carrossel_fotos"].includes(p.formato) ? ", as legendas e os cartões" : " e as legendas");
   return `<div class="peca-ia" id="peca-ia"><h3>Gerar com IA</h3>
     <p class="sub">A IA sugere ${o}, a partir do plano e das informações conferidas da peça salva. Os nomes da equipe não vão à IA: a pessoa marcada vai como {PESSOA1}, e aqui aparece o nome na peça; não escreva no plano o nome de quem não está cadastrado nem no “quem aparece” do calendário. O fato que não estiver nas informações conferidas vem marcado com [VERIFICAR].</p>
@@ -880,10 +901,30 @@ function blocoSugestaoPeca(s, atual){
     ${pendencias.length ? `<div class="aviso alerta peca-pendencias"><b>O que falta conferir (a IA deixou fora do texto):</b><ul class="pauta-erros">${pendencias.map(x => `<li>${h(nome(x))}</li>`).join("")}</ul></div>` : ""}
     ${avisos.length ? `<div class="aviso alerta peca-ia-avisos"><b>Pontos a conferir na sugestão (${avisos.length}):</b><ul class="pauta-erros">${avisos.map(x => `<li>${h(nome(x))}</li>`).join("")}</ul></div>` : ""}
     ${s.arte && typeof s.arte === "object" ? `<p class="peca-sugestao-arte"><b>Arte:</b> “${h(nome(textoDe(s.arte.chamada)))}”${textoDe(s.arte.apoio) ? ` — ${h(nome(textoDe(s.arte.apoio)))}` : ""}</p>` : ""}
+    ${s.reel && typeof s.reel === "object" ? blocoReelSugestao(s.reel, nome) : ""}
     ${cartoes.length ? `<b>Cartões</b><ol class="peca-sugestao-cartoes">${cartoes.map(c => `<li>${textoDe(c.titulo) ? `<b>${h(nome(textoDe(c.titulo)))}</b> — ` : ""}${h(nome(textoDe(c.texto)))}</li>`).join("")}</ol>` : ""}
     <div class="kit-legendas">${legenda("instagram")}${legenda("facebook")}</div>
     <p class="sub">É sugestão: “Usar a sugestão” leva os textos aos campos (nas legendas, com a fonte das informações conferidas, a identificação legal e as hashtags no fim), sem salvar. Vai ao ar o que for salvo e aprovado.</p>
     ${mudou ? "" : `<div class="acoes"><button class="btn peq" type="button" data-acao="peca-usar-ia">Usar a sugestão</button></div>`}</div>`;
+}
+
+/* v0.146.0: o roteiro do reel da sugestão (Gerar com IA do reel): o gancho, a tabela Tempo | Fala | Texto na tela e a chamada final, com o
+   nome na peça no lugar de {PESSOA1}. Tudo o que vem da IA é escapado. */
+const cenasReel = r => (Array.isArray(r?.cenas) ? r.cenas : []).filter(x => x && typeof x === "object" && textoDe(x.fala));
+function blocoReelSugestao(r, nome){
+  const cenas = cenasReel(r), seg = v => typeof segundosTxt === "function" ? segundosTxt(v) : String(v);
+  return `<div class="peca-sugestao-reel"><b>Roteiro do reel${r.duracao ? ` (${h(seg(r.duracao))} s)` : ""}</b>
+    ${textoDe(r.gancho) ? `<p style="margin:4px 0"><b>Gancho:</b> ${h(nome(textoDe(r.gancho)))}</p>` : ""}
+    <div class="tabela-rolagem"><table class="tabela peca-sugestao-cenas"><thead><tr><th>Tempo</th><th>Fala</th><th>Texto na tela</th></tr></thead>
+      <tbody>${cenas.map(x => `<tr><td>${h(seg(x.de))}–${h(seg(x.ate))} s</td><td>${h(nome(textoDe(x.fala)))}</td><td>${h(nome(textoDe(x.texto_tela)))}</td></tr>`).join("")}</tbody></table></div>
+    ${textoDe(r.chamada_final) ? `<p style="margin:4px 0"><b>Chamada final:</b> ${h(nome(textoDe(r.chamada_final)))}</p>` : ""}</div>`;
+}
+/* O roteiro da sugestão no campo "Roteiro do reel", no formato do kit ("0–3 s — Fala: … | Na tela: …"), que o corretor de vídeo já lê
+   (extrairFala: só as falas vão para a conferência da gravação). */
+function roteiroDaSugestao(r, nome){
+  const cenas = cenasReel(r).map(x => ({...x, fala:nome(textoDe(x.fala)), texto_tela:nome(textoDe(x.texto_tela))}));
+  if(typeof roteiroDoKit === "function") return roteiroDoKit({reel:{...r, gancho:nome(textoDe(r.gancho)), chamada_final:nome(textoDe(r.chamada_final)), cenas, legenda:""}}).texto;
+  return cenas.map(x => `${x.de}–${x.ate} s — Fala: ${x.fala}${x.texto_tela ? " | Na tela: " + x.texto_tela : ""}`).join("\n\n");
 }
 
 /* ----------------------------------------------------------- a arte da peça (desenharPeca) */
@@ -1881,14 +1922,20 @@ const PAUTA = {
       const mudou = mudouDesdeSugestao(s, {pessoas:pessoasDoForm(f), tipo:f.elements.tipo?.value || f.dataset.tipo, formato:f.elements.formato?.value || f.dataset.formato});
       if(mudou) throw new ErroApi(mudou + " (Salve a peça antes de gerar.)");
       const nome = nomesDaSugestao(s), arte = s.arte && typeof s.arte === "object" ? s.arte : {};
-      const campos = [["chamada", arte.chamada, 120], ["apoio", arte.apoio, 200]].filter(([n, v]) => f.elements[n] && !f.elements[n].disabled && textoDe(v));
+      // v0.146.0: no reel, o roteiro da IA vai ao campo do roteiro (formato do kit); a chamada (o texto do gancho) só é preenchida se estiver vazia
+      const reel = s.reel && typeof s.reel === "object" && cenasReel(s.reel).length ? s.reel : null, campoRoteiro = f.elements.roteiro;
+      const comRoteiro = !!reel && !!campoRoteiro && !campoRoteiro.disabled;
+      const gancho = reel && f.elements.chamada && !f.elements.chamada.value.trim() ? (cenasReel(reel)[0]?.texto_tela || reel.gancho) : "";
+      const campos = [["chamada", reel ? gancho : arte.chamada, 120], ["apoio", arte.apoio, 200]].filter(([n, v]) => f.elements[n] && !f.elements[n].disabled && textoDe(v));
       const legendas = ["instagram", "facebook"].filter(k => f.elements["legenda_" + k] && !f.elements["legenda_" + k].disabled && textoDe(s[k]?.texto));
       const box = $("#peca-cartoes"), cartoes = (Array.isArray(s.cartoes) ? s.cartoes : []).filter(c => c && typeof c === "object" && (textoDe(c.titulo) || textoDe(c.texto)));
       const comCartoes = !!box && !box.dataset.travado && cartoes.length > 0;
       const cheio = [...campos.map(([n]) => f.elements[n]), ...legendas.map(k => f.elements["legenda_" + k])].some(c => c.value.trim()) ||
-        (comCartoes && [...box.querySelectorAll("input, textarea")].some(c => c.value.trim()));
-      if(cheio && !confirm("Trocar a chamada, o apoio, os cartões e as legendas desta tela pelos da sugestão da IA? Nada é salvo até você clicar em Salvar.")) return;
+        (comCartoes && [...box.querySelectorAll("input, textarea")].some(c => c.value.trim())) || (comRoteiro && !!campoRoteiro.value.trim());
+      if(cheio && !confirm(reel ? "Trocar o roteiro e as legendas desta tela pelos da sugestão da IA? Nada é salvo até você clicar em Salvar."
+        : "Trocar a chamada, o apoio, os cartões e as legendas desta tela pelos da sugestão da IA? Nada é salvo até você clicar em Salvar.")) return;
       for(const [n, v, max] of campos) f.elements[n].value = nome(textoDe(v)).slice(0, max);
+      if(comRoteiro){ campoRoteiro.value = roteiroDaSugestao(reel, nome).slice(0, 6000); campoRoteiro.dispatchEvent(new Event("input", {bubbles:true})); }
       if(comCartoes) box.innerHTML = cartoes.slice(0, 9).map(c => linhaCartao({titulo:nome(textoDe(c.titulo)), texto:nome(textoDe(c.texto))}, "")).join("");
       const fontes = [...new Set([...f.querySelectorAll("#peca-conferidas [name=conf-fonte]")].map(c => c.value.trim()).filter(Boolean))], avisos = [];
       for(const k of legendas){
@@ -2001,12 +2048,19 @@ const PAUTA = {
       const v = n => (f.elements[n]?.value || "").trim(), dia = f.dataset.dia || v("data");   // v0.140.0: o dia vem do atributo (por dia) ou do seletor (Nova peça (Reel))
       if(!dia) throw new ErroApi("Escolha o dia da peça.");
       if(!v("tipo") || !v("formato")) throw new ErroApi("Escolha o tipo e o formato da peça.");
+      const reelNovo = f.id === "pauta-nova-reel";                      // v0.146.0: o "+ Nova peça (Reel)" tem o título e o Gerar com IA ao criar
+      if(reelNovo && !v("chamada")) throw new ErroApi("Escreva o título do reel (o gancho dos 3 primeiros segundos).");
       if(!v("assunto")) throw new ErroApi("Escreva o assunto da peça.");
+      const gerarIA = reelNovo && !!f.elements.gerar_ia?.checked && podeEditar(), titulo = v("chamada").slice(0, 120);
       const id = await rpc("radar_pauta_criar", {p_peca:{data:dia, tipo:v("tipo"), formato:v("formato"), assunto:v("assunto"),
         objetivo:v("objetivo"), quem_aparece:v("quem_aparece"), observacao:v("observacao")}});
+      // o título vai na "chamada" da peça (no reel, o texto do gancho de 0 a 3 s): radar_pauta_criar não grava a chamada
+      if(reelNovo && titulo) await alterar("radar_pauta_pecas", {id:"eq." + Number(id), select:"id"}, {chamada:titulo});
       E.pauta.nova = null; E.pauta.novaReel = false; E.pauta.previa = null; E.pauta.peca = Number(id); E.pauta.vista = "semana"; window.scrollTo(0, 0);
       await desenhar();
-      recado(`Peça criada para ${dataAgenda(dia)}. Ela está planejada: nada é publicado sem a aprovação do administrador.`);
+      recado(`Peça criada para ${dataAgenda(dia)}. ${reelNovo && titulo ? "Ela está em produção" : "Ela está planejada"}: nada é publicado sem a aprovação do administrador.`);
+      // o Gerar com IA do reel roda depois que este envio termina (a tela fica livre): é o mesmo botão da peça, com a mesma senha e as mesmas travas
+      if(gerarIA) setTimeout(() => { if(E.aba === "pauta" && E.pauta.peca === Number(id)) $("[data-acao=peca-ia]")?.click(); }, 0);
     },
     // v0.124.0: gerar novas pautas com IA — monta as datas dos próximos dias úteis livres e pede um assunto por data
     async gerarIdeias(f){

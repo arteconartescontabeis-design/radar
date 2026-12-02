@@ -1,4 +1,4 @@
-# Radar Artecon — v0.145.0
+# Radar Artecon — v0.146.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,17 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.146.0 traz duas novidades na Pauta. (1) **Reel com Gerar com IA**: o “+ Nova peça (Reel)” pede o **título** (o gancho
+dos 3 primeiros segundos, gravado na chamada da peça) e o assunto, e a IA (função `radar-ia` v0.69.0, ação `peca`) escreve o
+roteiro do reel (gancho, 3 a 8 cenas com fala e texto na tela, chamada final, 30–45 s) e as legendas; “Usar a sugestão” leva o
+roteiro ao campo do roteiro no formato do kit (o corretor de vídeo lê a “Fala”). Fato fora das Informações conferidas vem marcado
+[VERIFICAR]. (2) **Story animado**: o novo arquivo `radar-stories.js` desenha no navegador os **24 moldes** de Story (1080 × 1920)
+na peça de formato `story`, com 5 paletas, 5 animações, prévia com as faixas do Instagram, conferências (zona segura, texto que
+coube, identificação legal, publicidade contábil, números conferidos, termo de imagem, tempo de leitura) e o download do vídeo
+(MP4/WebM) e da imagem (PNG). O Story vai na coluna `radar_pauta_pecas.story` (rode `sql/radar-stories-v0.146.0.sql`; reversão em
+`sql/radar-stories-reversao.sql`). Fotos só do acervo, inteiras numa moldura (sem recorte, sem IA no rosto). A publicação automática
+nos Stories fica para a próxima fase. Muda a tela, o banco (SQL) e a função **radar-ia** (Deploy).
 
 A v0.87.0 tira o título da capa da FALA GRAVADA do próprio vídeo (sempre carregada), em vez da busca da peça (que
 vinha vazia), garantindo um título do conteúdo do reel. **Só as telas mudam**. Veja "Da v0.86.0 para a v0.87.0".

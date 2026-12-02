@@ -113,7 +113,7 @@ class Servidor(BaseHTTPRequestHandler):
         if u.path == "/radar-config.js":
             js = f'window.RADAR_CONFIG = {{SUPABASE_URL: "{BASE}", SUPABASE_ANON_KEY: "{jwt("anon")}"}};'
             return self._responder(200, js.encode(), "application/javascript")
-        if u.path in ("/radar-timbrado-topo.png", "/radar-timbrado-rodape.png", "/radar-logo-artecon.png"):
+        if u.path in ("/radar-timbrado-topo.png", "/radar-timbrado-rodape.png", "/radar-logo-artecon.png", "/radar-logo-artecon-branco.png"):
             return self._responder(200, (RAIZ / u.path.lstrip("/")).read_bytes(), "image/png")
         if u.path in ("/", "/index.html", "/informativo.html"):
             arquivo = RAIZ / ("index.html" if u.path == "/" else u.path.lstrip("/"))
@@ -122,6 +122,8 @@ class Servidor(BaseHTTPRequestHandler):
             return self._responder(200, (RAIZ / "radar-pauta.js").read_bytes(), "application/javascript; charset=utf-8")
         if u.path == "/radar-video.js":                         # v0.22.0: o corretor de vídeo do reel, depois do radar-pauta.js
             return self._responder(200, (RAIZ / "radar-video.js").read_bytes(), "application/javascript; charset=utf-8")
+        if u.path == "/radar-stories.js":                       # v0.146.0: o Story animado (24 moldes), depois do radar-video.js
+            return self._responder(200, (RAIZ / "radar-stories.js").read_bytes(), "application/javascript; charset=utf-8")
         if u.path == "/radar-setor.js":                         # v0.34.0: a aba Setor, depois do radar-video.js
             return self._responder(200, (RAIZ / "radar-setor.js").read_bytes(), "application/javascript; charset=utf-8")
         if u.path == "/radar-respostas.js":                     # v0.35.0: a aba Respostas, depois do radar-setor.js
@@ -401,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.145.0"
+    assert pagina.inner_text(".versao") == "v0.146.0"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.145.0" and data == "29/11/2026" and len(itens) == 3
+    assert topo == pagina.evaluate("VERSAO") == "0.146.0" and data == "02/12/2026" and len(itens) == 3
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2477,7 +2479,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.145.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.146.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3406,7 +3408,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.145.0" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.146.0" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -7855,7 +7857,8 @@ def test_pauta_nova_peca_so_admin_em_dia_vazio_de_hoje_em_diante(pagina, pauta, 
 
 def test_pauta_botao_nova_peca_reel_cria_reel_no_dia_escolhido_v140(pagina, limpo, db):
     """v0.140.0: o atalho "+ Nova peça (Reel)" no topo da Pauta (só administrador) abre um formulário com seletor de dia, travado em
-    reel; ao criar, nasce uma peça reel/reel planejada no dia escolhido e a peça abre em seguida (para pôr as informações e Gerar com IA)."""
+    reel; ao criar, nasce uma peça reel/reel no dia escolhido e a peça abre em seguida (para pôr as informações e Gerar com IA). v0.146.0:
+    o título (o gancho) é obrigatório e vai à "chamada" da peça, que por isso já nasce em produção."""
     hoje = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
     alvo = hoje + timedelta(days=3)
     entrar(pagina, "admin@artecon.test")
@@ -7869,20 +7872,85 @@ def test_pauta_botao_nova_peca_reel_cria_reel_no_dia_escolhido_v140(pagina, limp
     assert pagina.evaluate("document.querySelector('#pauta-nova-reel [name=tipo]').value") == "reel"
     assert pagina.evaluate("document.querySelector('#pauta-nova-reel [name=formato]').value") == "reel"
     assert pagina.input_value("#pauta-nova-reel-data") == hoje.isoformat()
-    # sem assunto: recusa
+    # v0.146.0: sem título: recusa; sem assunto: recusa
+    limpar_recados(pagina)
+    form.locator("button", has_text="Criar reel").click()
+    pagina.wait_for_selector("#recado .erro >> text=Escreva o título do reel (o gancho dos 3 primeiros segundos).")
+    form.locator("[name=chamada]").fill("MEI pode ter dois empregados?")
     limpar_recados(pagina)
     form.locator("button", has_text="Criar reel").click()
     pagina.wait_for_selector("#recado .erro >> text=Escreva o assunto da peça.")
+    assert pagina.is_checked("#pauta-nova-reel-ia")                                                     # Gerar com IA ao criar: marcado
+    pagina.uncheck("#pauta-nova-reel-ia")                                                              # aqui, sem a IA
     # escolhe o dia e o assunto, cria
     form.locator("[name=data]").fill(alvo.isoformat())
     form.locator("[name=assunto]").fill("Reel do atalho: MEI com dois empregados (exemplo)")
     limpar_recados(pagina)
     form.locator("button", has_text="Criar reel").click()
     pagina.wait_for_selector("form[data-form=peca]")                                                   # a peça abre em seguida
-    assert "Planejada" in pagina.inner_text("#peca-situacao")
-    assert db.execute("select data, tipo, formato, situacao, assunto from radar_pauta_pecas where assunto like %s",
+    assert "Em produção" in pagina.inner_text("#peca-situacao")                                         # v0.146.0: com o título, em produção
+    pagina.wait_for_selector("#recado >> text=Ela está em produção: nada é publicado sem a aprovação do administrador.")
+    assert db.execute("select data, tipo, formato, situacao, assunto, chamada, ia from radar_pauta_pecas where assunto like %s",
                       ("Reel do atalho%",)).fetchone() == \
-        (alvo, "reel", "reel", "planejada", "Reel do atalho: MEI com dois empregados (exemplo)")
+        (alvo, "reel", "reel", "em_producao", "Reel do atalho: MEI com dois empregados (exemplo)", "MEI pode ter dois empregados?", {})
+    assert pagina.input_value("form[data-form=peca] [name=chamada]") == "MEI pode ter dois empregados?"   # o título na peça
+    assert pagina.locator("[data-acao=peca-ia]").count() == 1                                           # o reel tem Gerar com IA
+
+
+REEL_SUGESTAO = {
+    "reel": {"gancho": "{PESSOA1} explica: MEI pode ter dois empregados?", "duracao": 34, "chamada_final": "Siga a Artecon para mais orientações.",
+             "cenas": [{"de": 0, "ate": 3, "fala": "MEI pode ter dois empregados?", "texto_tela": "MEI com 2 empregados?"},
+                       {"de": 3, "ate": 18, "fala": "A proposta amplia o limite, mas ainda depende de aprovação.", "texto_tela": "Ainda é proposta"},
+                       {"de": 18, "ate": 34, "fala": "Antes de contratar, fale com o seu contador.", "texto_tela": "<b>Fale com o contador</b>"}]},
+    "instagram": {"texto": "MEI pode ter dois empregados?\n\nA proposta ainda depende de aprovação.", "hashtags": ["#MEI"]},
+    "facebook": {"texto": "MEI pode ter dois empregados? A proposta ainda depende de aprovação.", "hashtags": ["#MEI"]},
+    "pendencias": ["a data em que a regra começa a valer"]}
+
+
+def test_pauta_nova_reel_gera_o_roteiro_com_ia_ao_criar_v146(pagina, limpo, db):
+    """v0.146.0: no "+ Nova peça (Reel)", com "Gerar o roteiro e as legendas com IA ao criar" marcado, a peça abre e o Gerar com IA do reel
+    roda sozinho (ação "peca", com a peça salva). O quadro da sugestão mostra o gancho, a tabela Tempo | Fala | Texto na tela (escapada)
+    e a chamada final; "Usar a sugestão" leva o roteiro ao campo do roteiro no formato do kit (o corretor de vídeo lê a "Fala") e as
+    legendas, sem trocar o título já escrito; salvo, vai ao banco."""
+    pedidos = []
+    ia_de_mentira(pagina, db, pedidos, peca=REEL_SUGESTAO)
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_pauta(pagina)
+    pagina.click("[data-acao=pauta-nova-reel-abrir]")
+    form = pagina.locator("#pauta-nova-reel")
+    form.wait_for()
+    form.locator("[name=chamada]").fill("MEI pode ter dois empregados?")
+    form.locator("[name=assunto]").fill("Reel com IA: MEI com dois empregados (exemplo)")
+    form.locator("button", has_text="Criar reel").click()
+    pagina.wait_for_selector("#peca-sugestao-quadro .peca-sugestao-reel")                              # gerou sozinho
+    pid = db.execute("select id from radar_pauta_pecas where assunto like 'Reel com IA%'").fetchone()[0]
+    assert [x for x in pedidos if x.get("acao") == "peca"] == [{"acao": "peca", "peca_id": pid,
+                                                                "lido": pagina.get_attribute("form[data-form=peca]", "data-lido")}]
+    quadro = pagina.inner_text("#peca-sugestao-quadro .peca-sugestao-reel")
+    assert "Roteiro do reel (34 s)" in quadro and "Gancho:" in quadro
+    assert "Chamada final: Siga a Artecon para mais orientações." in quadro
+    linhas = pagina.locator("#peca-sugestao-quadro .peca-sugestao-cenas tbody tr")
+    assert linhas.count() == 3
+    assert linhas.nth(1).inner_text().split("\t") == ["3–18 s", "A proposta amplia o limite, mas ainda depende de aprovação.", "Ainda é proposta"]
+    assert pagina.locator("#peca-sugestao-quadro .peca-sugestao-cenas b").count() == 0                   # escapado
+    assert "<b>Fale com o contador</b>" in linhas.nth(2).inner_text()
+    assert db.execute("select roteiro from radar_pauta_pecas where id = %s", (pid,)).fetchone()[0] in (None, "")   # nada aos campos ainda
+    pagina.click("[data-acao=peca-usar-ia]")
+    pagina.wait_for_selector("#recado >> text=Sugestão da IA nos campos (ainda não salva)")
+    f = pagina.locator("form[data-form=peca]")
+    roteiro = f.locator("[name=roteiro]").input_value()
+    assert roteiro.startswith("Roteiro do reel (34 s)")
+    assert "0–3 s — Fala: MEI pode ter dois empregados? | Na tela: MEI com 2 empregados?" in roteiro
+    assert "18–34 s — Fala: Antes de contratar, fale com o seu contador. | Na tela: <b>Fale com o contador</b>" in roteiro
+    assert roteiro.rstrip().endswith("Chamada final: Siga a Artecon para mais orientações.")
+    assert f.locator("[name=chamada]").input_value() == "MEI pode ter dois empregados?"                 # o título fica
+    assert f.locator("[name=legenda_instagram]").input_value().startswith("MEI pode ter dois empregados?")
+    # o corretor de vídeo lê só as falas desse roteiro
+    assert pagina.evaluate("t => extrairFala(t)", roteiro) == {"formato": "kit", "fala": "MEI pode ter dois empregados? A proposta amplia o limite, "
+                                                              "mas ainda depende de aprovação. Antes de contratar, fale com o seu contador."}
+    salvar_peca(pagina)
+    assert "0–3 s — Fala: MEI pode ter dois empregados?" in db.execute("select roteiro from radar_pauta_pecas where id = %s", (pid,)).fetchone()[0]
 
 
 def test_pessoas_termo_assinado_na_tela_e_todos_assinam(pagina, pauta):
@@ -10468,9 +10536,11 @@ def test_video_nomes_globais_dos_tres_scripts_nao_colidem():
     html = (RAIZ / "index.html").read_text(encoding="utf-8")
     principal = html[html.index('<script>\n"use strict";'):]
     scripts = {"radar-pauta.js": nomes((RAIZ / "radar-pauta.js").read_text(encoding="utf-8")),
-               "radar-video.js": nomes((RAIZ / "radar-video.js").read_text(encoding="utf-8")), "index.html": nomes(principal)}
+               "radar-video.js": nomes((RAIZ / "radar-video.js").read_text(encoding="utf-8")), "index.html": nomes(principal),
+               "radar-stories.js": nomes((RAIZ / "radar-stories.js").read_text(encoding="utf-8"))}      # v0.146.0: o Story animado
     assert len(scripts["radar-video.js"]) > 80 and len(scripts["index.html"]) > 150 and len(scripts["radar-pauta.js"]) > 80
-    for a, b in (("radar-pauta.js", "radar-video.js"), ("radar-pauta.js", "index.html"), ("radar-video.js", "index.html")):
+    assert len(scripts["radar-stories.js"]) > 30 and "W" not in scripts["radar-stories.js"]                  # o motor fica dentro do STORY_MOTOR
+    for a, b in [(a, b) for i, a in enumerate(scripts) for b in list(scripts)[i + 1:]]:
         assert scripts[a] & scripts[b] == set(), (a, b)
 
 
@@ -14338,3 +14408,77 @@ def test_titulo_da_capa_sai_sempre_do_conteudo_da_peca(pagina):
     assert "multas" not in junto and "garant" not in junto, c                                   # o termo vetado do assunto não foi para a capa
     assert any(p in junto for p in ("notas", "fiscais", "organize", "enviar", "escritório")), c  # veio do roteiro conferido
     assert 1 <= len(c["linhas"]) <= 3 and all(0 < len(l) <= 18 for l in c["linhas"]), c
+
+
+def test_pauta_story_animado_24_moldes_conferencias_e_download_v146(pagina, pauta):
+    """v0.146.0: a peça de formato "story" tem o Story animado (radar-stories.js): a galeria dos 24 moldes (o sugerido pelo tipo marcado),
+    os campos do molde, a prévia e as conferências. Título vazio e número sem fonte nas Informações conferidas travam (vermelho); o
+    "especialista" trava e o "grátis" só alerta. O Story vai à peça pelo Salvar de sempre (radar_pauta_pecas.story, e a peça vai para a
+    produção); trocar o molde leva o título junto. Com tudo verde e salvo, baixa a imagem (PNG) e o vídeo (MP4 ou WebM, 1080 × 1920)."""
+    db = pauta
+    pid = peca_db(db, "2026-12-16", "educativo", "story")
+    entrar(pagina)
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_peca(pagina, pid, "2026-12-16")
+    pagina.wait_for_selector("#story-estudio #story-confs li")
+    assert "baixe o vídeo para postar pelo celular" in pagina.inner_text("#peca-story-aviso")
+    assert pagina.locator("#story-galeria [data-acao=story-molde]").count() == 24
+    assert pagina.get_attribute("[data-molde=vocesabia]", "aria-pressed") == "true"                      # educativo → "Você sabia?"
+    assert pagina.evaluate("STORY_MOTOR.MOLDES.length") == 24
+    confs = lambda: pagina.inner_text("#story-confs")
+    erros = lambda: pagina.locator("#story-confs li.err b").all_inner_texts()
+    assert "Campos" in erros()                                                                          # título vazio
+    # os exemplos do molde não vão ao ar sem querer: o campo começa vazio, com o exemplo como dica
+    assert pagina.input_value("#story-c-titulo") == "" and pagina.get_attribute("#story-c-titulo", "placeholder").startswith("Ex.: ")
+    pagina.fill("#story-c-titulo", "A CBS entra no lugar do PIS e da Cofins em 2027")
+    pagina.wait_for_function("() => !/Preencha/.test(document.querySelector('#story-confs').innerText)")
+    assert "Números conferidos" in erros() and "2027" in confs()
+    pagina.fill("#story-c-apoio", "Atendimento grátis com especialista")
+    pagina.wait_for_function("() => /especialista/i.test(document.querySelector('#story-confs').innerText)")
+    assert "Publicidade contábil" in erros()
+    assert "“grátis”" in pagina.inner_text("#story-confs li.warn")
+    pagina.click("[data-acao=story-video]")
+    pagina.wait_for_selector("#recado .erro >> text=salve antes de baixar")
+    pagina.fill("#story-c-apoio", "Revise preços e contratos antes de renovar.")
+    # a informação conferida com a fonte e o Salvar de sempre
+    pagina.click("[data-acao=peca-conf-linha]")
+    pagina.locator("[name=conf-informacao]").last.fill("A CBS substitui o PIS e a Cofins a partir de 2027")
+    pagina.locator("[name=conf-fonte]").last.fill("Lei Complementar 214/2025")
+    salvar_peca(pagina)
+    pagina.wait_for_selector("#story-estudio #story-confs li")
+    story, situacao = db.execute("select story, situacao from radar_pauta_pecas where id = %s", (pid,)).fetchone()
+    assert situacao == "em_producao" and story["molde"] == "vocesabia"
+    assert story["d"]["titulo"] == "A CBS entra no lugar do PIS e da Cofins em 2027" and story["fotos"] == {"pessoa": None, "fundo": None}
+    assert erros() == [], confs()
+    assert "Artecon Artes Contábeis" in confs() and "CRC" in confs()                                    # a linha legal no Story
+    # trocar o molde leva o título junto (e os campos do molde novo)
+    if not pagina.is_visible("[data-molde=prazo]"):
+        pagina.click("#story-moldes summary")
+    pagina.click("[data-molde=prazo]")
+    pagina.wait_for_selector("#story-c-dia")
+    assert pagina.inner_text("#story-molde-nome") == "Prazo em contagem"
+    assert pagina.input_value("#story-c-titulo") == "A CBS entra no lugar do PIS e da Cofins em 2027"
+    pagina.click("[data-molde=vocesabia]")
+    pagina.wait_for_selector("#story-c-dia", state="detached")
+    pagina.wait_for_function("() => !document.querySelector('#story-confs li.err')")
+    # as faixas do Instagram e o celular
+    pagina.check("#story-ver-zonas")
+    assert pagina.locator("#story-tela .story-zona:not([hidden])").count() == 2
+    pagina.set_viewport_size({"width": 375, "height": 740})
+    assert sem_rolagem_lateral(pagina)
+    pagina.screenshot(path=str(FOTOS / "146-celular-story-animado.png"), full_page=True)
+    pagina.set_viewport_size({"width": 1280, "height": 900})
+    # os downloads: a imagem e o vídeo do Story salvo
+    with pagina.expect_download() as d1:
+        pagina.click("[data-acao=story-png]")
+    assert d1.value.suggested_filename == f"story-2026-12-16-peca-{pid}.png"
+    png = Path(d1.value.path()).read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", png[16:24]) == (1080, 1920)
+    pagina.screenshot(path=str(FOTOS / "146-story-animado.png"), full_page=True)
+    with pagina.expect_download(timeout=30000) as d2:
+        pagina.click("[data-acao=story-video]")
+    nome = d2.value.suggested_filename
+    assert nome.startswith(f"story-2026-12-16-peca-{pid}.") and nome.rsplit(".", 1)[1] in ("mp4", "webm")
+    assert Path(d2.value.path()).stat().st_size > 10000
+    pagina.wait_for_selector("#recado >> text=Vídeo do Story baixado")
+

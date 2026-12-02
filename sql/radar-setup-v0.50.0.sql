@@ -782,6 +782,10 @@ alter table public.radar_pauta_pecas add column if not exists video_id     uuid 
 alter table public.radar_pauta_pecas add column if not exists video_sha256 text check (video_sha256 ~ '^[0-9a-f]{64}$');
 -- v0.120.0: a liberação do administrador (publicar com ponto de publicidade/CFC ou número sem fonte) — motivo, quem, quando e os pontos
 alter table public.radar_pauta_pecas add column if not exists liberacao    jsonb;
+-- v0.146.0: o Story animado da peça (radar-stories.js): o molde, os campos, as cores, a animação e as fotos do acervo escolhidas
+-- ({} = sem Story montado). É o que vai ao ar na peça de formato "story": mudou, muda a versao_publicavel (como os textos).
+alter table public.radar_pauta_pecas add column if not exists story jsonb not null default '{}'
+  constraint radar_pauta_pecas_story_check check (jsonb_typeof(story) = 'object' and length(story::text) <= 20000);
 do $$
 begin
   if not exists (select 1 from pg_constraint where conrelid = 'public.radar_pauta_pecas'::regclass
@@ -3557,7 +3561,8 @@ begin
             or new.chamada is distinct from old.chamada or new.apoio is distinct from old.apoio or new.cartoes is distinct from old.cartoes
             or new.roteiro is distinct from old.roteiro or new.legenda_instagram is distinct from old.legenda_instagram
             or new.legenda_facebook is distinct from old.legenda_facebook or new.fotos is distinct from old.fotos
-            or new.pessoas is distinct from old.pessoas or new.conferidas is distinct from old.conferidas;
+            or new.pessoas is distinct from old.pessoas or new.conferidas is distinct from old.conferidas
+            or new.story is distinct from old.story;                       -- v0.146.0: o Story animado
     if not v_funcao then
       -- o que só as funções mudam fica como estava (quem aprovou ou registrou só vira nulo se o usuário foi excluído)
       new.aprovado_por := public.radar_manter_usuario(old.aprovado_por, new.aprovado_por);

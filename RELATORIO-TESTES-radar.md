@@ -1,4 +1,13 @@
-# Radar Artecon — Relatório de testes (v0.145.0)
+# Radar Artecon — Relatório de testes (v0.146.0)
+
+**v0.146.0 — Reel com Gerar com IA (título e assunto) e Story animado com 24 moldes (tela + banco + radar-ia)**
+(02/12/2026): `test_radar_funcao_ia.py` — o “peca” do reel gera o roteiro do título e do assunto (`test_peca_reel_gera_roteiro_do_titulo_e_do_assunto`:
+o esquema com `reel` e sem `arte`, a data fora das conferidas marcada [VERIFICAR], os avisos de duração/fala/texto na tela, o
+convite só na captação, o 502 sem gravar nada) e as recusas novas (reel sem título nem assunto). `test_radar_telas.py` — o
+“+ Nova peça (Reel)” exige o título e o grava na chamada (a peça nasce em produção); com “Gerar com IA ao criar”, a sugestão sai
+sozinha, a tabela Tempo | Fala | Texto na tela é escapada e “Usar a sugestão” leva o roteiro no formato do kit (`extrairFala` lê
+só as falas); o Story animado mostra os 24 moldes, trava título vazio, número sem fonte e “especialista”, alerta “grátis”, grava em
+`radar_pauta_pecas.story` pelo Salvar, troca de molde levando o título, cabe em 375 px e baixa o PNG (1080 × 1920) e o vídeo.
 
 **v0.99.0 — Correção: envio de reel novo recusado por “capa: linhas…” (só tela)**
 (13/11/2026): o dono tentou enviar uma gravação nova e tomou “capa: linhas (1 a 3, cada uma de 1 a 18 caracteres), categoria

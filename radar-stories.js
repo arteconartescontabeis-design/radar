@@ -1,0 +1,893 @@
+/* Radar Artecon — o Story animado (v0.146.0).
+   Os 24 moldes de Story (1080 × 1920, 9:16) desenhados no navegador, em canvas, com a animação do texto (palavra por palavra, máquina
+   de escrever, linhas deslizando, cortina, tudo junto), as 5 paletas e as faixas que o Instagram cobre (250 px no topo, 340 px na
+   base). Na peça da Pauta de formato "story": a galeria dos moldes, os campos, a prévia animada, as conferências (zona segura, texto
+   que coube, identificação legal com o CRC, publicidade contábil, números só com fonte nas Informações conferidas, termo de imagem e
+   tempo de leitura) e o download do vídeo (MP4 ou WebM, gravado do próprio desenho) e da imagem (PNG). A configuração do Story vai na
+   peça (radar_pauta_pecas.story, sql/radar-stories-v0.146.0.sql) pelo Salvar de sempre.
+   Fotos: só as do acervo da Artecon (radar_fotos_acervo), inteiras, numa moldura; nenhuma foto sai do Radar para serviço externo e nada
+   altera o rosto de ninguém. A publicação automática nos Stories (Instagram e Facebook) fica para uma próxima versão.
+   STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
+"use strict";
+const STORY_VERSAO = "0.146.0";
+
+/* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
+const STORY_MOTOR = (() => {
+  const W=1080,H=1920,ZT=250,ZB=1580;
+  const C={tel:"",end1:"",end2:"",legal:""};          // o contato e a linha legal: vêm da peça (configurar) a cada desenho
+  const IMG={},IMGF={};          // IMG: as imagens do desenho (logo, fotos); IMGF: a pessoa com a base esfumada
+  const PAL={
+    marinho:{nome:"Marinho Artecon",uso:"padrão institucional",bg1:"#041838",bg2:"#0D2B63",texto:"#FFFFFF",sec:"#C7D3EE",destaque:"#6A88FF",chip:"#3D5AFE",chipTxt:"#FFFFFF",cta:"#3D5AFE",ctaTxt:"#FFFFFF",escuro:true,base:"#041838"},
+    eletrico:{nome:"Azul elétrico",uso:"o tom das referências",bg1:"#0A1545",bg2:"#2E46E6",texto:"#FFFFFF",sec:"#DDE4FF",destaque:"#AFC0FF",chip:"#3D5AFE",chipTxt:"#FFFFFF",cta:"#FFFFFF",ctaTxt:"#1D2FB8",escuro:true,base:"#0A1545"},
+    claro:{nome:"Claro institucional",uso:"orientações leves e fotos claras",bg1:"#F4F7FD",bg2:"#DCE5F7",texto:"#0B1B3F",sec:"#3A4863",destaque:"#2F55D4",chip:"#2F55D4",chipTxt:"#FFFFFF",cta:"#0B1B3F",ctaTxt:"#FFFFFF",escuro:false,base:"#FFFFFF"},
+    premium:{nome:"Premium dourado",uso:"a identidade da capa dos reels",bg1:"#011F48",bg2:"#0A3462",texto:"#FFFFFF",sec:"#E9DDBF",destaque:"#E0AC45",chip:"#E0AC45",chipTxt:"#011F48",cta:"#E0AC45",ctaTxt:"#011F48",escuro:true,base:"#011F48"},
+    festivo:{nome:"Festivo vermelho",uso:"datas comemorativas",bg1:"#7E0D12",bg2:"#C8161D",texto:"#FFFFFF",sec:"#FFE3E3",destaque:"#FFD45C",chip:"#FFD45C",chipTxt:"#5A0A0D",cta:"#FFFFFF",ctaTxt:"#B3141A",escuro:true,base:"#9E1016"}
+  };
+  const ANIM={palavra:"Palavra por palavra",maquina:"Máquina de escrever",deslizar:"Linhas deslizando",cortina:"Cortina",junto:"Tudo junto, suave"};
+  const TERMOS=/gr[áa]tis|gratuit|de gra[çc]a|sem custo|brindes?|sorteio|promo[çc][ãa]o|desconto|ganhe|b[ôo]nus|garantid|o melhor|a melhor|menor pre[çc]o|imperd[íi]vel/i;
+
+  /* ---------------- utilidades de desenho ---------------- */
+  function rgba(hex,a){const h=hex.replace("#","");const n=parseInt(h.length===3?h.split("").map(c=>c+c).join(""):h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+  function ease(x){x=Math.max(0,Math.min(1,x));return 1-Math.pow(1-x,3);}
+  function prog(t,s,d){return ease((t-s)/d);}
+  function E(R,s,d){return prog(R.t,R.A==="junto"?s*0.4:s,d);}
+  function setFont(cx,w,px,fam,it){cx.font=`${it?"italic ":""}${w} ${px}px ${fam==="Cookie"?"Cookie, cursive":(fam||"Montserrat")+", \"DM Sans\", Arial, sans-serif"}`;}
+  function rr(cx,x,y,w,h,r){cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,Math.max(0,h),Math.min(r,Math.max(0,h)/2));else cx.rect(x,y,w,h);}
+  function band(cx,y0,y1,c0,c1){const g=cx.createLinearGradient(0,y0,0,y1);g.addColorStop(0,c0);g.addColorStop(1,c1);cx.fillStyle=g;cx.fillRect(0,y0,W,y1-y0);}
+  function cover(cx,img,x,y,w,h,z=1,ax=.5,ay=.5){if(!img)return;const s=Math.max(w/img.naturalWidth,h/img.naturalHeight)*z;const iw=img.naturalWidth*s,ih=img.naturalHeight*s;cx.save();cx.beginPath();cx.rect(x,y,w,h);cx.clip();cx.drawImage(img,x+(w-iw)*ax,y+(h-ih)*ay,iw,ih);cx.restore();}
+  function zoomOf(R){return R.d.zoom?1+0.08*Math.min(1,R.t/R.dur):1;}
+  function person(R,key,cxp,bottom,h,start){const img=IMG[key];if(!img||key==="nenhuma")return;const e=E(R,start,0.8);if(e<=0)return;let w=h*img.naturalWidth/img.naturalHeight;if(w>1000){h=h*1000/w;w=1000;}cxp=Math.max(w/2+10,Math.min(W-w/2-10,cxp));const rente=bottom>=H-4;const src=(!rente&&IMGF[key])?IMGF[key]:img;R.cx.globalAlpha=e;R.cx.drawImage(src,cxp-w/2,bottom-h+(1-e)*50,w,h);R.cx.globalAlpha=1;(R.pessoas=R.pessoas||[]).push({key,x:cxp-w/2,w,rente});}
+
+  function layout(cx,text,o){
+    const px=o.px,weight=o.weight||800,fam=o.fam||"Montserrat",lh=o.lh||1.1;
+    let s=String(text||"").trim();if(o.caps)s=s.toLocaleUpperCase("pt-BR");
+    setFont(cx,weight,px,fam,o.italic);
+    const ws=s.split(/\s+/).filter(Boolean),lines=[];let cur=[],wide=false;
+    for(const w of ws){const test=[...cur,w].join(" ");if(cx.measureText(test).width>o.w&&cur.length){lines.push(cur);cur=[w];}else cur.push(w);if(cx.measureText(w).width>o.w)wide=true;}
+    if(cur.length)lines.push(cur);
+    const max=o.maxLines||99;let cut=false;if(lines.length>max){lines.length=max;cut=true;}
+    const words=[];let ci=0,k=0;
+    lines.forEach((ln,i)=>{const lw=cx.measureText(ln.join(" ")).width;const sx=o.align==="center"?o.x+(o.w-lw)/2:o.align==="right"?o.x+o.w-lw:o.x;let acc="";
+      ln.forEach((w,j)=>{const x=sx+(j?cx.measureText(acc+" ").width:0);words.push({txt:w,x,y:o.y+i*px*lh,line:i,ci,k:k++});acc=acc?acc+" "+w:w;ci+=w.length+1;});});
+    return {words,nl:lines.length,h:lines.length*px*lh,px,weight,fam,lh,x:o.x,y:o.y,w:o.w,cut,wide,chars:ci,italic:o.italic};
+  }
+  function fit(cx,text,o,maxPx,minPx,maxLines,maxH){
+    for(let px=maxPx;px>=minPx;px-=4){const L=layout(cx,text,{...o,px});if(L.nl<=maxLines&&L.h<=maxH+0.5&&!L.wide)return L;}
+    return layout(cx,text,{...o,px:minPx,maxLines});
+  }
+  function hiSet(L,hi){const set=new Set();if(!hi||!String(hi).trim())return set;const n=s=>s.toLocaleLowerCase("pt-BR");const joined=n(L.words.map(w=>w.txt).join(" "));const h=n(String(hi).trim().replace(/\s+/g," "));const i=joined.indexOf(h);if(i<0)return set;const j=i+h.length;L.words.forEach(w=>{if(w.ci<j&&w.ci+w.txt.length>i)set.add(w.k);});return set;}
+  function tEnd(L,start,step,A){if(A==="maquina")return start+L.chars*0.028;if(A==="deslizar")return start+L.nl*0.16+0.35;if(A==="cortina")return start+L.nl*0.18+0.35;if(A==="junto")return start+0.3;return start+L.words.length*step+0.25;}
+  function drawText(R,L,o){
+    const {cx,t,A}=R;const start=o.start||0,step=o.step||0.09;
+    setFont(cx,L.weight,L.px,L.fam,L.italic);cx.textBaseline="top";cx.textAlign="left";
+    if(o.shadow){cx.shadowColor="rgba(0,0,0,.35)";cx.shadowBlur=18;cx.shadowOffsetY=4;}
+    const hs=hiSet(L,o.hi);
+    for(const w of L.words){
+      let a=1,dx=0,dy=0,txt=w.txt;const col=hs.has(w.k)?o.hiColor:o.color;
+      if(A==="maquina"){const n=Math.floor((t-start)/0.028)-w.ci;if(n<=0)continue;txt=w.txt.slice(0,n);}
+      else if(A==="deslizar"){const e=prog(t,start+w.line*0.16,0.5);if(e<=0)continue;a=e;dx=-(1-e)*90;}
+      else if(A==="cortina"){const e=prog(t,start+w.line*0.18,0.5);if(e<=0)continue;cx.save();cx.beginPath();cx.rect(w.x-8,w.y-L.px*0.15,cx.measureText(w.txt).width+16,L.px*1.3);cx.clip();cx.fillStyle=col;cx.fillText(txt,w.x,w.y+(1-e)*L.px*1.25);cx.restore();continue;}
+      else if(A==="junto"){a=prog(t,start*0.4,0.6);if(a<=0)continue;}
+      else{const e=prog(t,start+w.k*step,0.4);if(e<=0)continue;a=e;dy=(1-e)*L.px*0.35;}
+      cx.globalAlpha=a;cx.fillStyle=col;cx.fillText(txt,w.x+dx,w.y+dy);
+    }
+    cx.globalAlpha=1;cx.shadowColor="transparent";cx.shadowBlur=0;cx.shadowOffsetY=0;
+    const end=tEnd(L,start,step,A);R.fim=Math.max(R.fim||0,end);
+    if(o.name&&L.words.length){R.boxes.push({name:o.name,x:L.x,y:L.y,w:L.w,h:L.h});if(L.cut||L.wide)R.cortes.push(o.name);}
+    return end;
+  }
+  function logo(R,x,y,w,start,variante){const v=variante||(R.P.escuro?"branco":"cor");const img=v==="branco"?IMG.logoBranco:IMG.logoCor;if(!img)return 0;const h=w*img.naturalHeight/img.naturalWidth;const e=E(R,start,0.5);R.cx.globalAlpha=e;R.cx.drawImage(img,x,y,w,h);R.cx.globalAlpha=1;R.boxes.push({name:"Logo",x,y,w,h});return h;}
+  function icone(cx,tipo,x,y,r,bg){cx.fillStyle=bg;cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.fill();cx.fillStyle="#fff";cx.strokeStyle="#fff";
+    if(tipo==="tel"){cx.lineWidth=4;cx.beginPath();cx.arc(x,y-1,r*0.5,0,Math.PI*2);cx.stroke();cx.beginPath();cx.moveTo(x-r*0.42,y+r*0.3);cx.lineTo(x-r*0.55,y+r*0.62);cx.lineTo(x-r*0.18,y+r*0.48);cx.fill();cx.beginPath();cx.arc(x,y-1,r*0.2,Math.PI*0.6,Math.PI*1.6);cx.lineWidth=5;cx.stroke();}
+    else{cx.beginPath();cx.arc(x,y-r*0.16,r*0.4,Math.PI,0);cx.lineTo(x,y+r*0.58);cx.closePath();cx.fill();cx.fillStyle=bg;cx.beginPath();cx.arc(x,y-r*0.16,r*0.16,0,Math.PI*2);cx.fill();}}
+  function contato(R,x,y,start,txtEscuro){if(R.d.contato===false)return;const {cx,P}=R;const e=E(R,start,0.5);const cor=txtEscuro?"#0B1B3F":P.texto;cx.globalAlpha=e;cx.textBaseline="top";
+    icone(cx,"tel",x+26,y+30,26,P.chip==="#FFD45C"?"#B3141A":P.chip);setFont(cx,500,22);cx.fillStyle=cor;cx.fillText("Entre em contato",x+66,y+6);setFont(cx,700,28);cx.fillText(C.tel,x+66,y+32);
+    icone(cx,"pin",x+26,y+104,26,P.chip==="#FFD45C"?"#B3141A":P.chip);cx.fillStyle=cor;setFont(cx,500,23);cx.fillText(C.end1,x+66,y+82);cx.fillText(C.end2,x+66,y+110);
+    cx.globalAlpha=1;R.boxes.push({name:"Contato",x,y,w:330,h:140});}
+  function legal(R,y,cor,align="center",x=90){if(R.d.legal===false)return;const {cx}=R;const e=E(R,1.6,0.6);setFont(cx,500,22);cx.textBaseline="top";const tw=cx.measureText(C.legal).width;const sx=align==="center"?(W-tw)/2:x;cx.globalAlpha=e*0.95;cx.fillStyle=cor;cx.fillText(C.legal,sx,y);cx.globalAlpha=1;R.boxes.push({name:"Identificação legal",x:sx,y,w:tw,h:26});R.temLegal=true;}
+  function cta(R,x,y,w,h,start){const txt=R.d.cta;if(!txt||txt==="nenhum")return;const {cx,P}=R;const e=E(R,start,0.55);if(e<=0){R.boxes.push({name:"Botão",x,y,w,h});return;}const dx=(1-e)*120;cx.globalAlpha=e;cx.fillStyle=P.cta;rr(cx,x+dx,y,w,h,h/2);cx.fill();setFont(cx,800,30);cx.fillStyle=P.ctaTxt;cx.textBaseline="middle";cx.fillText(txt.toLocaleUpperCase("pt-BR"),x+dx+38,y+h/2+2,w-120);
+    const ax=x+dx+w-48,ay=y+h/2;cx.strokeStyle=P.ctaTxt;cx.lineWidth=6;cx.lineCap="round";cx.lineJoin="round";cx.beginPath();cx.moveTo(ax-30,ay);cx.lineTo(ax,ay);cx.moveTo(ax-13,ay-13);cx.lineTo(ax,ay);cx.lineTo(ax-13,ay+13);cx.stroke();
+    cx.globalAlpha=1;cx.textBaseline="top";R.boxes.push({name:"Botão",x,y,w,h});}
+  function chips(R,items,y,start,max){const {cx,P,t}=R;let yy=y,end=start;const h=62;
+    items.slice(0,max||3).forEach((it,i)=>{setFont(cx,600,29);const s=start+i*0.22;const tw=Math.min(cx.measureText(it).width,880);const w=tw+48;const x=(W-w)/2;const e=E(R,s,0.45);
+      if(e>0){cx.fillStyle=P.chip;cx.globalAlpha=Math.min(1,e*1.5);rr(cx,x,yy,w*e,h,10);cx.fill();cx.globalAlpha=1;let txt=it;if(R.A!=="junto"){const n=Math.floor((t-s-0.1)/0.012);txt=it.slice(0,Math.max(0,n));}
+        cx.save();cx.beginPath();cx.rect(x,yy,w*e,h);cx.clip();setFont(cx,600,29);cx.fillStyle=P.chipTxt;cx.textBaseline="middle";cx.fillText(txt,x+24,yy+h/2+1,880);cx.restore();cx.textBaseline="top";}
+      R.boxes.push({name:"Itens",x,y:yy,w,h});if(cx.measureText(it).width>880)R.cortes.push("Itens");end=s+0.1+it.length*0.012;yy+=h+20;});
+    R.fim=Math.max(R.fim||0,end);return yy;}
+  function linhas(s){return String(s||"").split("\n").map(x=>x.trim()).filter(Boolean);}
+  function neve(R){const {cx,t}=R;cx.fillStyle="#FFFFFF";for(let i=0;i<70;i++){const sx=(i*137.5)%W,sp=60+(i*53)%90,r=3+(i*7)%7;const y=((i*211)%H+t*sp)%H;const x=sx+Math.sin(t*1.2+i)*18;cx.globalAlpha=0.45+((i*13)%50)/100;cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.fill();}cx.globalAlpha=1;}
+  function estrela(cx,x,y,s){cx.beginPath();cx.moveTo(x,y-s*2);cx.quadraticCurveTo(x,y,x+s*2,y);cx.quadraticCurveTo(x,y,x,y+s*2);cx.quadraticCurveTo(x,y,x-s*2,y);cx.quadraticCurveTo(x,y,x,y-s*2);cx.fill();}
+  function brilhos(R){const {cx,t}=R;cx.fillStyle="#FFE7A3";for(let i=0;i<34;i++){const x=(i*173+40)%W,y=900+((i*97)%640);const a=0.5+0.5*Math.sin(t*3+i*1.7);cx.globalAlpha=a*0.9;estrela(cx,x,y,5+(i%4)*4);}cx.globalAlpha=1;}
+
+  /* ---------------- moldes ---------------- */
+  const MOLDES=[
+   {id:"pessoa",nome:"Pessoa em destaque",grupo:"ref",ref:"2ª parcela do 13º",uso:"Prazo ou orientação curta com uma pessoa da equipe ao centro.",
+    campos:["titulo","destaque","apoio","pessoa","contato","zoom"],
+    padrao:{paleta:"claro",anim:"palavra",dur:5,caps:true,legal:true,titulo:"2ª parcela do 13º salário e encargos",destaque:"",apoio:"Atenção ao prazo de dezembro e ao impacto no caixa da empresa.",pessoa:"pessoa1",contato:true,zoom:true,cta:"nenhum"},
+    ia:[{titulo:"13º salário: a 2ª parcela vence em 18/12",destaque:"18/12",apoio:"O dia 20 cai num domingo: programe o caixa para antecipar o pagamento."},{titulo:"Dezembro pede caixa para o 13º",destaque:"13º",apoio:"Parcela, encargos e férias coletivas chegam juntos no fim do ano."}],
+    draw(R){const {cx,d,P}=R;
+     cx.fillStyle=P.base;cx.fillRect(0,0,W,H);
+     cx.globalAlpha=E(R,0,0.6);cover(cx,IMG.escritorio,0,0,W,H,zoomOf(R));cx.globalAlpha=1;
+     band(cx,0,H,rgba(P.base,P.escuro?0.78:0.4),rgba(P.base,P.escuro?0.5:0.08));
+     const L=fit(cx,d.titulo,{x:90,y:290,w:900,align:"center",weight:800,caps:d.caps,lh:1.06},100,60,3,330);
+     const A=fit(cx,d.apoio,{x:110,y:290+L.h+22,w:860,align:"center",weight:500,lh:1.25},36,28,2,100);
+     person(R,d.pessoa,540,1690,Math.min(1000,1690-(290+L.h+22+A.h+30)),0.5);
+     band(cx,1270,1600,rgba(P.base,0),rgba(P.base,0.97));cx.fillStyle=P.base;cx.fillRect(0,1600,W,H-1600);
+     const e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.3,name:"Título"});
+     drawText(R,A,{color:P.sec,start:e,step:0.05,name:"Apoio"});
+     contato(R,90,1400,1.4,!P.escuro);logo(R,770,1408,220,1.5);legal(R,1552,P.sec);}},
+   {id:"dupla",nome:"Dupla com chamada",grupo:"ref",ref:"Encerramento do ano na empresa",uso:"O Story que acompanha um post do feed, com “Leia no feed”.",
+    campos:["titulo","destaque","apoio","pessoa","cta"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:5,caps:true,legal:true,titulo:"Encerramento do ano na empresa",destaque:"do ano na empresa",apoio:"O que revisar antes da virada para começar o próximo ciclo com clareza.",pessoa:"duplaA",cta:"Leia no feed"},
+    ia:[{titulo:"Fechamento contábil sem correria",destaque:"sem correria",apoio:"Documentos, estoque e contas a receber: o que separar ainda em dezembro."},{titulo:"Sua empresa pronta para 2027",destaque:"para 2027",apoio:"Os pontos que valem uma conversa com a contabilidade antes de janeiro."}],
+    draw(R){const {cx,d,P}=R;
+     band(cx,0,H,P.bg1,P.bg2);
+     const g=cx.createRadialGradient(540,1150,50,540,1150,720);g.addColorStop(0,rgba(P.destaque,0.3));g.addColorStop(1,rgba(P.destaque,0));cx.fillStyle=g;cx.fillRect(0,0,W,H);
+     const ei=E(R,0.5,0.9);cx.save();cx.globalAlpha=0.15*ei;cx.translate(560,1170);cx.scale(0.9+0.1*ei,0.9+0.1*ei);cx.strokeStyle="#FFFFFF";cx.lineWidth=34;cx.lineCap="round";cx.lineJoin="round";cx.beginPath();cx.arc(0,0,300,Math.PI*0.15,Math.PI*1.85);cx.stroke();cx.beginPath();cx.moveTo(-120,-10);cx.lineTo(-20,90);cx.lineTo(200,-170);cx.stroke();cx.restore();
+     const L=fit(cx,d.titulo,{x:70,y:400,w:940,align:"center",weight:900,caps:d.caps,lh:1.02},116,64,4,400);
+     const A=fit(cx,d.apoio,{x:110,y:400+L.h+20,w:860,align:"center",weight:500,lh:1.22},38,28,2,100);
+     person(R,d.pessoa,540,1920,Math.min(1010,1920-(400+L.h+20+A.h+10)),0.6);
+     band(cx,1380,1920,rgba(P.bg1,0),rgba(P.bg1,0.92));
+     logo(R,90,262,200,0.2);
+     const e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.25,name:"Título",step:0.11});
+     drawText(R,A,{color:P.sec,start:e,step:0.05,name:"Apoio"});
+     cta(R,560,1430,430,96,1.6);legal(R,1552,P.sec);}},
+   {id:"lista",nome:"Lista",grupo:"ref",ref:"Férias coletivas no fim de ano",uso:"Até 3 pontos curtos: o que a lei exige, o que separar, o que muda.",
+    campos:["titulo","destaque","apoio","itens","pessoa","contato"],
+    padrao:{paleta:"eletrico",anim:"palavra",dur:5,caps:true,legal:true,titulo:"Férias coletivas no fim de ano",destaque:"",apoio:"O que a lei exige antes de paralisar a operação da sua empresa:",itens:"Comunicação prévia ao órgão trabalhista e ao sindicato\nPagamento antecipado com acréscimo de um terço\nRegras para quem tem menos de um ano de casa",pessoa:"duplaB",contato:true},
+    ia:[{titulo:"Antes de fechar para as férias",apoio:"Três cuidados para não ter surpresa na folha de janeiro:",itens:"Aviso com 15 dias de antecedência\nFérias e terço pagos antes do início\nProporcionais para os mais novos"}],
+    draw(R){const {cx,d,P}=R;
+     const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,P.bg1);g.addColorStop(0.55,P.bg2);g.addColorStop(1,P.bg1);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+     const L=fit(cx,d.titulo,{x:70,y:290,w:940,align:"center",weight:900,caps:d.caps,lh:1.04},96,60,2,210);
+     const A=fit(cx,d.apoio,{x:110,y:290+L.h+14,w:860,align:"center",weight:500,lh:1.22},36,28,2,92);
+     const its=linhas(d.itens);const yChips=290+L.h+14+A.h+36;const fimChips=yChips+Math.min(3,its.length)*82;
+     person(R,d.pessoa,540,1680,Math.min(820,1680-fimChips-10),0.5);
+     band(cx,1320,1430,"rgba(255,255,255,0)","rgba(255,255,255,1)");cx.fillStyle="#FFFFFF";cx.fillRect(0,1430,W,H-1430);cx.fillStyle=P.chip;cx.fillRect(0,H-36,W,36);
+     let e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.2,name:"Título"});
+     e=drawText(R,A,{color:P.sec,start:e,step:0.05,name:"Apoio"});
+     chips(R,its,yChips,e,3);
+     contato(R,90,1418,1.5,true);logo(R,770,1425,220,1.6,"cor");legal(R,1552,"#3A4863");}},
+   {id:"cartao",nome:"Foto + cartão",grupo:"ref",ref:"Não comece 2027 com a tabela defasada",uso:"Foto da equipe em destaque e um cartão com a mensagem embaixo.",
+    campos:["titulo","destaque","apoio","pilula","zoom"],
+    padrao:{paleta:"eletrico",anim:"palavra",dur:5,caps:true,legal:true,titulo:"Não comece 2027 com a tabela de preços defasada",destaque:"",apoio:"O enquadramento tributário escolhido agora define sua margem no próximo ano.",pilula:"Impacto real dos tributos na formação de preço",zoom:true},
+    ia:[{titulo:"Preço de 2027 se calcula agora",apoio:"CBS, regime e margem: revise antes de enviar propostas.",pilula:"Formação de preço com a reforma"}],
+    draw(R){const {cx,d,P}=R;
+     const g=cx.createLinearGradient(0,1000,0,H);g.addColorStop(0,P.escuro?P.bg2:"#C9D5F2");g.addColorStop(1,P.escuro?P.bg1:"#EEF2FB");cx.fillStyle=g;cx.fillRect(0,0,W,H);
+     cover(cx,IMG.fotoDupla,0,0,W,1240,zoomOf(R),0.5,0.3);
+     band(cx,980,1240,rgba(P.escuro?P.bg2:"#C9D5F2",0),rgba(P.escuro?P.bg2:"#C9D5F2",1));
+     const v=1-E(R,0,0.9);if(v>0){cx.fillStyle=rgba(P.chip,0.75*v);cx.fillRect(0,0,W,H);}
+     logo(R,790,262,200,1.4,"cor");
+     const x=120,cw=840,card=P.escuro?P.bg1:"#0B1B3F",hi=P.escuro?P.destaque:"#9FB3FF";
+     const L0=fit(cx,d.titulo,{x:x+50,y:0,w:cw-100,align:"center",weight:800,caps:d.caps,lh:1.08},60,40,3,200);
+     const A0=fit(cx,d.apoio,{x:x+60,y:0,w:cw-120,align:"center",weight:500,lh:1.25},31,24,2,80);
+     const y=Math.min(1120,1572-(64+L0.h+16+A0.h+26+64+22+30+26));
+     const L=fit(cx,d.titulo,{x:x+50,y:y+64,w:cw-100,align:"center",weight:800,caps:d.caps,lh:1.08},60,40,3,200);
+     const A=fit(cx,d.apoio,{x:x+60,y:y+64+L.h+16,w:cw-120,align:"center",weight:500,lh:1.25},31,24,2,80);
+     const py=y+64+L.h+16+A.h+26,hc=py+64+22+30+26-y;
+     const ec=E(R,0.5,0.6);cx.fillStyle=rgba(card,0.97);rr(cx,x,y,cw,hc*ec,30);cx.fill();
+     R.boxes.push({name:"Cartão",x,y,w:cw,h:hc});
+     const eb=E(R,0.9,0.4);cx.globalAlpha=eb;cx.fillStyle=P.chip;cx.beginPath();cx.arc(x+cw-44,y,46,0,Math.PI*2);cx.fill();setFont(cx,900,44);cx.fillStyle=P.chipTxt;cx.textBaseline="middle";cx.textAlign="center";cx.fillText("%",x+cw-44,y+2);cx.textAlign="left";cx.textBaseline="top";cx.globalAlpha=1;
+     if(ec>0.85){let e=drawText(R,L,{color:"#FFFFFF",hi:d.destaque,hiColor:hi,start:0.8,name:"Título"});e=drawText(R,A,{color:"#D5DDF0",start:e,step:0.05,name:"Apoio"});
+      const ep=E(R,e,0.4);if(ep>0&&d.pilula){cx.globalAlpha=ep;cx.fillStyle="#E9EDF7";rr(cx,x+70,py,cw-140,64,32);cx.fill();cx.strokeStyle="#0B1B3F";cx.lineWidth=4;cx.lineCap="round";cx.beginPath();cx.moveTo(x+104,py+32);cx.lineTo(x+136,py+32);cx.moveTo(x+124,py+21);cx.lineTo(x+136,py+32);cx.lineTo(x+124,py+43);cx.stroke();
+       const n=R.A==="junto"?999:Math.floor((R.t-e)/0.014);setFont(cx,600,25);cx.fillStyle="#0B1B3F";cx.textBaseline="middle";cx.fillText(d.pilula.slice(0,Math.max(0,n)),x+156,py+33,cw-260);cx.textBaseline="top";cx.globalAlpha=1;R.fim=Math.max(R.fim||0,e+d.pilula.length*0.014);}
+      if(R.d.legal!==false){setFont(cx,500,21);const tw=cx.measureText(C.legal).width;cx.globalAlpha=E(R,1.6,0.6);cx.fillStyle="#B9C5E2";cx.fillText(C.legal,(W-tw)/2,py+64+22);cx.globalAlpha=1;R.boxes.push({name:"Identificação legal",x:(W-tw)/2,y:py+86,w:tw,h:26});R.temLegal=true;}}
+     else R.boxes.push({name:"Título",x:x+50,y:y+64,w:cw-100,h:L.h});}},
+   {id:"data",nome:"Data comemorativa",grupo:"ref",ref:"Expediente de final de ano",uso:"Avisos institucionais: recesso, horário especial, feriados.",
+    campos:["titulo","destaque","apoio","saudacao","cta","efeito"],
+    padrao:{paleta:"claro",anim:"palavra",dur:5,caps:false,legal:true,titulo:"Expediente de final de ano",destaque:"",apoio:"Confira os dias de atendimento e recesso da Artecon.",saudacao:"Boas festas!",cta:"Leia no feed",efeito:true},
+    ia:[{titulo:"Horário especial de fim de ano",apoio:"Veja quando a equipe atende entre o Natal e o Ano-Novo.",saudacao:"Feliz Natal!"}],
+    draw(R){const {cx,d,P}=R;
+     cx.fillStyle=P.base;cx.fillRect(0,0,W,H);
+     cx.globalAlpha=E(R,0,0.6);cover(cx,IMG.natal,0,0,W,H,zoomOf(R));cx.globalAlpha=1;
+     if(P.escuro)band(cx,0,H,rgba(P.bg1,0.8),rgba(P.bg1,0.3));else band(cx,0,1100,"rgba(255,255,255,.38)","rgba(255,255,255,0)");
+     if(d.efeito)neve(R);
+     const L=fit(cx,d.titulo,{x:90,y:300,w:780,align:"left",weight:800,caps:d.caps,lh:1.05},96,60,3,320);
+     const A=fit(cx,d.apoio,{x:90,y:300+L.h+26,w:720,align:"left",weight:500,lh:1.25},36,28,3,140);
+     let e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.3,name:"Título"});
+     e=drawText(R,A,{color:P.sec,start:e,step:0.05,name:"Apoio"});
+     let y=300+L.h+26+A.h+30;
+     if(d.cta&&d.cta!=="nenhum"){const ec=E(R,e,0.5);setFont(cx,600,34);cx.globalAlpha=ec;cx.fillStyle=P.texto;cx.fillText(d.cta+".",90,y);cx.globalAlpha=1;R.boxes.push({name:"Botão",x:90,y,w:400,h:40});y+=72;}
+     if(d.saudacao){const es=E(R,e+0.25,0.7);setFont(cx,400,120,"Cookie");cx.save();cx.globalAlpha=es;cx.fillStyle=P.texto;cx.translate(90,y+(1-es)*24);cx.rotate(-0.05);cx.fillText(d.saudacao,0,0);cx.restore();R.boxes.push({name:"Saudação",x:90,y,w:cx.measureText(d.saudacao).width,h:130});y+=150;R.fim=Math.max(R.fim||0,e+0.95);}
+     const lh=logo(R,90,y,200,e+0.4);legal(R,y+lh+18,P.sec,"left");}},
+   {id:"festiva",nome:"Equipe festiva",grupo:"ref",ref:"Boas Festas",uso:"Datas especiais com a foto do grupo: Natal, aniversário do escritório.",
+    campos:["titulo","apoio","efeito","zoom"],
+    padrao:{paleta:"festivo",anim:"palavra",dur:5,caps:false,legal:true,titulo:"Boas Festas",apoio:"Gratidão pela confiança construída ao longo do ano.",efeito:true,zoom:true},
+    ia:[{titulo:"Feliz 2027",apoio:"Obrigado por mais um ano de parceria. Seguimos juntos."}],
+    draw(R){const {cx,d,P}=R;
+     const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,P.bg1);g.addColorStop(0.5,P.bg2);g.addColorStop(1,P.bg1);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+     cover(cx,IMG.fotoGrupo,0,130,W,840,zoomOf(R),0.5,0.3);
+     band(cx,130,270,P.bg1,rgba(P.bg1,0));band(cx,740,975,rgba(P.bg2,0),P.bg2);
+     const v=1-E(R,0,0.8);if(v>0){cx.fillStyle=rgba(P.bg2,0.85*v);cx.fillRect(0,130,W,845);}
+     if(d.efeito)brilhos(R);
+     const L=fit(cx,d.titulo,{x:80,y:985,w:920,align:"center",weight:400,fam:"Cookie",lh:0.9,caps:false},250,120,2,300);
+     const A=fit(cx,d.apoio,{x:120,y:985+L.h+18,w:840,align:"center",weight:500,lh:1.25},36,28,2,92);
+     const e=drawText(R,L,{color:P.texto,start:0.6,step:0.28,name:"Título",shadow:P.escuro});
+     drawText(R,A,{color:P.sec,start:e,step:0.05,name:"Apoio"});
+     logo(R,(W-230)/2,1412,230,1.4);legal(R,1552,P.sec);}},
+
+   {id:"prazo",nome:"Prazo em contagem",grupo:"novo",uso:"Vencimentos da agenda do Radar: a data grande, quantos dias faltam e o ajuste do dia útil.",
+    campos:["titulo","dia","mes","semana","faltam","apoio","cta"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:5,caps:false,legal:true,titulo:"2ª parcela do 13º salário",dia:"18",mes:"DEZ",semana:"sexta-feira",faltam:"16",apoio:"O dia 20 cai num domingo: o pagamento antecipa para sexta, 18/12.",cta:"Leia no feed"},
+    ia:[{titulo:"DAS do Simples Nacional",dia:"21",mes:"DEZ",semana:"segunda-feira",faltam:"19",apoio:"O dia 20 cai num domingo: o vencimento passa para segunda, 21/12."}],
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);
+     cx.fillStyle=rgba(P.texto,0.05);for(let i=0;i<12;i++)for(let j=0;j<20;j++){cx.beginPath();cx.arc(60+i*90,60+j*96,4,0,Math.PI*2);cx.fill();}
+     const ep=E(R,0.1,0.4);cx.globalAlpha=ep;cx.fillStyle="#FFC83D";rr(cx,90,280,170,58,29);cx.fill();setFont(cx,900,26);cx.fillStyle="#2A1C00";cx.textBaseline="middle";cx.fillText("PRAZO",120,310);cx.textBaseline="top";cx.globalAlpha=1;R.boxes.push({name:"Rótulo",x:90,y:280,w:170,h:58});
+     const L=fit(cx,d.titulo,{x:90,y:372,w:900,align:"left",weight:800,caps:d.caps,lh:1.08},74,48,2,170);
+     const e=drawText(R,L,{color:P.texto,start:0.25,name:"Título"});
+     const cy=Math.max(860,372+L.h+290),r=250;
+     cx.lineWidth=28;cx.lineCap="round";cx.strokeStyle=rgba(P.texto,0.14);cx.beginPath();cx.arc(540,cy,r,0,Math.PI*2);cx.stroke();
+     const falt=Math.max(0,Math.min(30,parseInt(d.faltam)||0)),fr=(30-falt)/30*E(R,0.5,1.2);
+     if(fr>0){cx.strokeStyle="#FFC83D";cx.beginPath();cx.arc(540,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*fr);cx.stroke();}
+     const dia=parseInt(d.dia)||0,ed=E(R,0.5,1.0),nd=Math.max(1,Math.round(dia*ed));
+     cx.globalAlpha=Math.min(1,ed*2);cx.textAlign="center";cx.textBaseline="middle";setFont(cx,900,230);cx.fillStyle=P.texto;cx.fillText(isNaN(dia)||!dia?d.dia:String(nd),540,cy-40);
+     setFont(cx,800,70);cx.fillStyle="#FFC83D";cx.fillText(d.mes||"",540,cy+108);setFont(cx,500,34);cx.fillStyle=P.sec;cx.fillText(d.semana||"",540,cy+170);
+     cx.globalAlpha=1;R.boxes.push({name:"Data",x:290,y:cy-r,w:500,h:2*r});
+     const ef=E(R,1.2,0.5);const nf=Math.round(falt*E(R,1.2,0.9));const tf=`Faltam ${nf} dias`;setFont(cx,800,34);const wf=cx.measureText(`Faltam ${falt} dias`).width+64;cx.globalAlpha=ef;cx.fillStyle=rgba(P.texto,0.12);rr(cx,540-wf/2,cy+r+40,wf,70,35);cx.fill();cx.fillStyle=P.texto;cx.fillText(tf,540,cy+r+76);cx.globalAlpha=1;cx.textAlign="left";cx.textBaseline="top";R.boxes.push({name:"Contagem",x:540-wf/2,y:cy+r+40,w:wf,h:70});
+     const A=fit(cx,d.apoio,{x:110,y:cy+r+140,w:860,align:"center",weight:500,lh:1.25},34,26,3,130);
+     drawText(R,A,{color:P.sec,start:Math.max(e,1.3),step:0.05,name:"Apoio"});
+     logo(R,90,1440,190,1.6);cta(R,560,1430,430,96,1.7);legal(R,1552,P.sec);}},
+   {id:"numero",nome:"Número em destaque",grupo:"novo",uso:"Quando a notícia cabe num número: alíquota, limite, valor, quantidade.",
+    campos:["eyebrow","numero","titulo","apoio","nota","pessoa","cta"],
+    padrao:{paleta:"claro",anim:"palavra",dur:5,caps:false,legal:true,eyebrow:"Distribuição de lucros",numero:"10%",titulo:"de IR retido na fonte",apoio:"quando a mesma empresa paga mais de R$ 50 mil no mês à mesma pessoa física.",nota:"Lei 15.270/2025 · há exceções",pessoa:"pessoa1",cta:"Leia no feed"},
+    ia:[{eyebrow:"Imposto de Renda",numero:"R$ 600 mil",titulo:"por ano de renda total",apoio:"é a faixa a partir da qual a pessoa física pode ter a tributação mínima.",nota:"Lei 15.270/2025 · alíquota de até 10%"}],
+    draw(R){const {cx,d,P}=R;
+     band(cx,0,H,P.bg1,P.bg2);
+     setFont(cx,900,1300);cx.fillStyle=rgba(P.destaque,0.06);cx.textBaseline="top";cx.fillText("%",420,240);
+     person(R,d.pessoa,830,1600,d.pessoa==="pessoa1"?720:560,0.6);
+     band(cx,1360,1600,rgba(P.bg2,0),P.bg2);cx.fillStyle=P.bg2;cx.fillRect(0,1600,W,H-1600);
+     logo(R,90,262,190,0.2);
+     const ee=E(R,0.2,0.4);setFont(cx,800,30);cx.globalAlpha=ee;cx.fillStyle=P.destaque;try{cx.letterSpacing="4px";}catch(_){}cx.fillText((d.eyebrow||"").toLocaleUpperCase("pt-BR"),90,430);try{cx.letterSpacing="0px";}catch(_){}cx.globalAlpha=1;R.boxes.push({name:"Rótulo",x:90,y:430,w:700,h:34});
+     const m=/^([^\d]*)([\d.,]+)(.*)$/.exec(d.numero||"");let px=380;setFont(cx,900,px);while(cx.measureText(d.numero||"").width>920&&px>120){px-=10;setFont(cx,900,px);}
+     const en=E(R,0.5,0.9);let shown=d.numero||"";if(m){const alvo=parseFloat(m[2].replace(/\./g,"").replace(",","."));if(!isNaN(alvo)){const casas=(m[2].split(",")[1]||"").length;const v=alvo*en;let s=casas?v.toFixed(casas).replace(".",","):Math.round(v).toLocaleString("pt-BR");shown=m[1]+s+m[3];}}
+     cx.globalAlpha=Math.min(1,en*2);cx.fillStyle=P.destaque;cx.fillText(shown,82,480);cx.globalAlpha=1;R.boxes.push({name:"Número",x:82,y:480,w:900,h:px*0.85});
+     const y2=480+px*0.86+10;
+     const L=fit(cx,d.titulo,{x:90,y:y2,w:520,align:"left",weight:800,caps:d.caps,lh:1.08},60,40,2,140);
+     const e=drawText(R,L,{color:P.texto,start:0.9,name:"Título"});
+     const A=fit(cx,d.apoio,{x:90,y:y2+L.h+18,w:500,align:"left",weight:500,lh:1.28},34,26,5,230);
+     const e2=drawText(R,A,{color:P.sec,start:e,step:0.04,name:"Apoio"});
+     if(d.nota){const en2=E(R,e2,0.4);setFont(cx,700,26);cx.globalAlpha=en2;cx.fillStyle=P.destaque;cx.fillText(d.nota,90,y2+L.h+18+A.h+24,520);cx.globalAlpha=1;R.boxes.push({name:"Nota",x:90,y:y2+L.h+18+A.h+24,w:520,h:30});}
+     cta(R,90,1430,430,96,1.8);legal(R,1552,P.sec);}},
+   {id:"pergunta",nome:"Pergunta e resposta",grupo:"novo",uso:"Dúvida real de cliente: a pergunta é digitada e a resposta aparece em seguida.",
+    campos:["eyebrow","titulo","apoio","pessoa","cta"],
+    padrao:{paleta:"eletrico",anim:"maquina",dur:7,caps:false,legal:true,eyebrow:"Pergunta de cliente",titulo:"Posso pagar contas pessoais pela conta da empresa?",apoio:"Não é o ideal. Separe as contas e faça as retiradas dos sócios com orientação contábil.",pessoa:"pessoa1",cta:"Leia no feed"},
+    ia:[{titulo:"Só o saldo do banco não basta para a contabilidade?",apoio:"Não. O extrato completo mostra cada entrada e saída, e é ele que fecha a conta."}],
+    draw(R){const {cx,d,P}=R;
+     const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,P.bg1);g.addColorStop(1,P.bg2);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+     person(R,d.pessoa,840,1700,d.pessoa==="pessoa1"?700:520,1.2);band(cx,1420,1700,rgba(P.bg2,0),P.bg2);cx.fillStyle=P.bg2;cx.fillRect(0,1700,W,H-1700);
+     logo(R,800,262,190,0.2);
+     const ee=E(R,0.1,0.4);setFont(cx,800,26);const we=cx.measureText((d.eyebrow||"").toLocaleUpperCase("pt-BR")).width+48;cx.globalAlpha=ee;cx.fillStyle="#FFFFFF";rr(cx,90,290,we,54,27);cx.fill();cx.fillStyle=P.bg1;cx.textBaseline="middle";cx.fillText((d.eyebrow||"").toLocaleUpperCase("pt-BR"),114,318);cx.textBaseline="top";cx.globalAlpha=1;R.boxes.push({name:"Rótulo",x:90,y:290,w:we,h:54});
+     const L=fit(cx,d.titulo,{x:140,y:426,w:800,align:"left",weight:800,caps:d.caps,lh:1.12},62,42,4,290);
+     const bh=L.h+96,eb=E(R,0.2,0.45);
+     cx.globalAlpha=eb;cx.fillStyle="#FFFFFF";rr(cx,90,380,900,bh,36);cx.fill();cx.beginPath();cx.moveTo(170,380+bh-2);cx.lineTo(160,380+bh+56);cx.lineTo(250,380+bh-2);cx.fill();cx.globalAlpha=1;R.boxes.push({name:"Pergunta",x:90,y:380,w:900,h:bh});
+     const qe=drawText(R,L,{color:"#0B1B3F",start:0.55,name:"Pergunta",step:0.08});
+     const y2=380+bh+96;const A=fit(cx,d.apoio,{x:130,y:y2+82,w:560,align:"left",weight:600,lh:1.26},40,28,6,320);
+     const ea=E(R,qe+0.4,0.55);const ch=A.h+124;
+     if(ea>0){cx.save();cx.globalAlpha=ea;cx.translate(0,(1-ea)*60);cx.fillStyle=rgba(P.bg1,0.94);rr(cx,90,y2,640,ch,30);cx.fill();cx.strokeStyle=P.destaque;cx.lineWidth=3;cx.stroke();setFont(cx,800,26);cx.fillStyle=P.destaque;try{cx.letterSpacing="3px";}catch(_){}cx.fillText("RESPOSTA",130,y2+36);try{cx.letterSpacing="0px";}catch(_){}cx.restore();
+      cx.save();cx.translate(0,(1-ea)*60);const RA={...R,A:R.A==="maquina"?"palavra":R.A};drawText(RA,A,{color:"#FFFFFF",start:qe+0.6,step:0.05});cx.restore();}
+     R.boxes.push({name:"Resposta",x:90,y:y2,w:640,h:ch});if(A.cut)R.cortes.push("Resposta");R.fim=Math.max(R.fim||0,qe+0.6+A.words.length*0.05+0.3);
+     cta(R,90,1440,420,92,qe+1.2);legal(R,1552,P.sec);}},
+   {id:"mito",nome:"Mito ou verdade",grupo:"novo",uso:"Desfaz uma crença comum do empresário com um carimbo de veredito.",
+    campos:["titulo","veredito","apoio"],
+    padrao:{paleta:"claro",anim:"palavra",dur:6,caps:false,legal:true,titulo:"Vender muito é sinal de lucro.",veredito:"MITO",apoio:"Faturamento não é resultado: despesas, impostos e compromissos entram na conta antes de sobrar alguma coisa."},
+    ia:[{titulo:"Pagar conta pessoal pela empresa pode gerar questionamento fiscal.",veredito:"VERDADE",apoio:"Misturar as contas confunde o resultado e pode virar problema numa fiscalização."}],
+    draw(R){const {cx,d,P}=R;
+     band(cx,0,H,P.bg1,P.bg2);setFont(cx,900,1100);cx.fillStyle=rgba(P.destaque,0.05);cx.textBaseline="top";cx.fillText("?",560,420);
+     const LH=layout(cx,"Mito ou verdade?",{x:90,y:300,w:900,align:"center",weight:900,caps:true,px:64,lh:1});
+     const e0=drawText(R,LH,{color:P.texto,hi:"verdade?",hiColor:P.destaque,start:0.1,name:"Título"});
+     const L=fit(cx,"“"+(d.titulo||"")+"”",{x:150,y:470,w:780,align:"center",weight:800,caps:d.caps,lh:1.12},64,42,4,300);
+     const hc=L.h+110,ec=E(R,0.3,0.5);cx.save();cx.globalAlpha=ec;cx.shadowColor="rgba(4,24,56,.18)";cx.shadowBlur=40;cx.shadowOffsetY=12;cx.fillStyle="#FFFFFF";rr(cx,90,415,900,hc,32);cx.fill();cx.restore();R.boxes.push({name:"Afirmação",x:90,y:415,w:900,h:hc});
+     const e1=drawText(R,L,{color:"#0B1B3F",start:Math.max(e0,0.6),name:"Afirmação"});
+     const ver=(d.veredito||"MITO").toUpperCase(),cor=ver==="VERDADE"?"#13795B":"#D62828";const sy=415+hc+170;
+     const es=E(R,e1+0.3,0.45);if(es>0){cx.save();cx.globalAlpha=Math.min(1,es*1.4);cx.translate(540,sy);cx.rotate(-0.14);const sc=1+0.8*(1-es);cx.scale(sc,sc);setFont(cx,900,ver.length>5?130:170);const tw=cx.measureText(ver).width;cx.strokeStyle=cor;cx.lineWidth=14;rr(cx,-tw/2-40,-110,tw+80,220,26);cx.stroke();cx.fillStyle=cor;cx.textAlign="center";cx.textBaseline="middle";cx.fillText(ver,0,8);cx.restore();}
+     R.boxes.push({name:"Veredito",x:240,y:sy-120,w:600,h:240});R.fim=Math.max(R.fim||0,e1+0.75);
+     const A=fit(cx,d.apoio,{x:110,y:sy+170,w:860,align:"center",weight:500,lh:1.28},38,28,4,200);
+     drawText(R,A,{color:P.sec,start:e1+0.8,step:0.04,name:"Explicação"});
+     logo(R,(W-200)/2,1420,200,1.8);legal(R,1552,P.sec);}},
+   {id:"especialista",nome:"Palavra do especialista",grupo:"novo",uso:"Uma orientação curta assinada por alguém da equipe, com nome e registro.",
+    campos:["titulo","destaque","nome","cargo","pessoa"],
+    padrao:{paleta:"premium",anim:"cortina",dur:6,caps:false,legal:true,titulo:"Antes de renovar contratos para 2027, revise custos e preços com a reforma tributária em mente.",destaque:"revise custos e preços",nome:"Nome da pessoa",cargo:"Contador · CRC-SC 000000/O-0",pessoa:"pessoa1"},
+    ia:[{titulo:"Separar as contas da empresa e dos sócios é o cuidado mais simples para um resultado confiável.",destaque:"o cuidado mais simples"}],
+    draw(R){const {cx,d,P}=R;
+     band(cx,0,H,P.bg1,P.bg2);
+     person(R,d.pessoa,790,1660,d.pessoa==="pessoa1"?640:520,0.9);band(cx,1420,1660,rgba(P.bg2,0),P.bg2);cx.fillStyle=P.bg2;cx.fillRect(0,1660,W,H-1660);
+     const eq=E(R,0,0.5);setFont(cx,900,520);cx.globalAlpha=0.9*eq;cx.fillStyle=P.destaque;cx.textBaseline="top";cx.fillText("“",60,190);cx.globalAlpha=1;
+     logo(R,800,262,190,0.2);
+     const L=fit(cx,d.titulo,{x:90,y:560,w:900,align:"left",weight:700,caps:d.caps,lh:1.18},64,42,6,440);
+     const e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.3,name:"Citação"});
+     const yn=Math.max(560+L.h+50,1050);const en=E(R,e,0.5);
+     cx.globalAlpha=en;cx.fillStyle=P.destaque;cx.fillRect(90,yn,70,6);setFont(cx,800,40);cx.fillText(d.nome||"",90,yn+24,460);setFont(cx,500,28);cx.fillStyle=P.sec;cx.fillText(d.cargo||"",90,yn+78,460);cx.globalAlpha=1;R.boxes.push({name:"Nome",x:90,y:yn,w:460,h:112});R.fim=Math.max(R.fim||0,e+0.5);
+     legal(R,1552,P.sec);}},
+   {id:"checklist",nome:"Checklist animado",grupo:"novo",uso:"Lista do que separar ou conferir; cada item é marcado na sequência.",
+    campos:["titulo","apoio","itens","cta"],
+    padrao:{paleta:"claro",anim:"palavra",dur:7,caps:false,legal:true,titulo:"Fechamento do ano: já enviou tudo?",apoio:"Confira o que a contabilidade precisa antes da virada.",itens:"Notas fiscais de entrada e saída\nExtratos completos de todas as contas\nContratos novos ou renovados\nContas a receber e a pagar\nContagem do estoque",cta:"Leia no feed"},
+    ia:[{titulo:"Antes de distribuir lucros",apoio:"Quatro conferências que evitam retenção inesperada.",itens:"Valor por sócio no mês\nResultado apurado na contabilidade\nExceções previstas na lei\nRecibos e documentos de pagamento"}],
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);cx.fillStyle=rgba(P.destaque,0.07);cx.beginPath();cx.arc(980,300,320,0,Math.PI*2);cx.fill();
+     logo(R,90,262,180,0.1);
+     const L=fit(cx,d.titulo,{x:90,y:420,w:900,align:"left",weight:800,caps:d.caps,lh:1.08},80,52,3,260);
+     let e=drawText(R,L,{color:P.texto,start:0.2,name:"Título"});
+     const A=fit(cx,d.apoio,{x:90,y:420+L.h+18,w:880,align:"left",weight:500,lh:1.25},36,28,2,92);
+     e=drawText(R,A,{color:P.sec,start:e,step:0.04,name:"Apoio"});
+     const its=linhas(d.itens).slice(0,6);let y=420+L.h+18+A.h+46;const passo=its.length>5?84:96;
+     its.forEach((it,i)=>{const s=e+0.1+i*0.38;const ea=E(R,s,0.35),ec=E(R,s+0.15,0.35);
+      cx.globalAlpha=ea;cx.fillStyle=P.escuro?rgba("#FFFFFF",0.1):"#FFFFFF";rr(cx,90,y,62,62,16);cx.fill();cx.strokeStyle=P.destaque;cx.lineWidth=5;cx.stroke();
+      if(ec>0){cx.strokeStyle=P.destaque;cx.lineWidth=8;cx.lineCap="round";cx.lineJoin="round";cx.beginPath();const p1=[104,y+32],p2=[118,y+46],p3=[142,y+18];const f=Math.min(1,ec*2),g2=Math.max(0,ec*2-1);cx.moveTo(...p1);cx.lineTo(p1[0]+(p2[0]-p1[0])*f,p1[1]+(p2[1]-p1[1])*f);if(g2>0)cx.lineTo(p2[0]+(p3[0]-p2[0])*g2,p2[1]+(p3[1]-p2[1])*g2);cx.stroke();}
+      setFont(cx,600,36);cx.fillStyle=P.texto;cx.fillText(it,180,y+12,800);if(cx.measureText(it).width>800)R.cortes.push("Itens");cx.globalAlpha=1;R.boxes.push({name:"Itens",x:90,y,w:900,h:62});y+=passo;R.fim=Math.max(R.fim||0,s+0.5);});
+     cta(R,90,1440,420,92,R.fim+0.2);legal(R,1552,P.sec);}},
+   {id:"comparativo",nome:"Comparativo",grupo:"novo",uso:"Antes e depois de uma mudança: reforma tributária, regra nova, prazo novo.",
+    campos:["titulo","destaque","antes","depois","itens","apoio","cta"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:6,caps:true,legal:true,titulo:"O que muda nos tributos em 2027",destaque:"2027",antes:"Até 2026",depois:"A partir de 2027",itens:"PIS e Cofins → CBS\nICMS e ISS → IBS, aos poucos até 2033",apoio:"Revise preços e contratos antes de renovar.",cta:"Leia no feed"},
+    ia:[{titulo:"Dividendos: antes e depois",destaque:"depois",antes:"Até 2025",depois:"Desde 2026",itens:"Sem retenção → 10% acima de R$ 50 mil/mês",apoio:"Vale para a mesma pessoa física, no mesmo mês."}],
+    draw(R){const {cx,d,P}=R;
+     band(cx,0,H,P.bg1,P.bg2);
+     const L=fit(cx,d.titulo,{x:70,y:290,w:940,align:"center",weight:900,caps:d.caps,lh:1.04},92,58,2,200);
+     let e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.2,name:"Título"});
+     let y=290+L.h+56;const eh=E(R,e,0.4);setFont(cx,800,28);cx.globalAlpha=eh;try{cx.letterSpacing="3px";}catch(_){}cx.fillStyle=P.sec;cx.fillText((d.antes||"").toLocaleUpperCase("pt-BR"),90,y,420);cx.fillStyle=P.destaque;cx.fillText((d.depois||"").toLocaleUpperCase("pt-BR"),590,y,400);try{cx.letterSpacing="0px";}catch(_){}cx.globalAlpha=1;R.boxes.push({name:"Colunas",x:90,y,w:900,h:34});
+     y+=60;const pares=linhas(d.itens).slice(0,3).map(s=>s.split(/\s*(?:→|->)\s*/));
+     pares.forEach((p,i)=>{const s=e+0.3+i*0.5,ea=E(R,s,0.45),eb=E(R,s+0.3,0.5);const hb=150;
+      cx.globalAlpha=ea;cx.fillStyle=rgba(P.texto,0.09);rr(cx,90,y,420,hb,22);cx.fill();const La=fit(cx,p[0]||"",{x:110,y:0,w:380,align:"center",weight:700,lh:1.12},40,26,2,100);setFont(cx,700,La.px);cx.fillStyle=P.texto;La.words.forEach(w=>cx.fillText(w.txt,w.x,y+(hb-La.h)/2+(w.y)));
+      cx.strokeStyle=P.destaque;cx.lineWidth=6;cx.lineCap="round";cx.beginPath();cx.moveTo(526,y+hb/2);cx.lineTo(526+38*ea,y+hb/2);cx.moveTo(552,y+hb/2-12);cx.lineTo(564,y+hb/2);cx.lineTo(552,y+hb/2+12);cx.stroke();cx.globalAlpha=1;
+      if(eb>0){cx.save();cx.globalAlpha=eb;cx.translate((1-eb)*80,0);cx.fillStyle=P.chip;rr(cx,580,y,410,hb,22);cx.fill();const Lb=fit(cx,p[1]||"",{x:600,y:0,w:370,align:"center",weight:800,lh:1.12},40,26,2,100);setFont(cx,800,Lb.px);cx.fillStyle=P.chipTxt;Lb.words.forEach(w=>cx.fillText(w.txt,w.x,y+(hb-Lb.h)/2+w.y));if(Lb.cut||Lb.wide)R.cortes.push("Itens");cx.restore();}
+      if(La.cut||La.wide)R.cortes.push("Itens");R.boxes.push({name:"Itens",x:90,y,w:900,h:hb});y+=hb+28;R.fim=Math.max(R.fim||0,s+0.8);});
+     const A=fit(cx,d.apoio,{x:110,y:y+20,w:860,align:"center",weight:500,lh:1.25},36,28,2,92);
+     drawText(R,A,{color:P.sec,start:R.fim,step:0.04,name:"Apoio"});
+     logo(R,90,1440,190,1.6);cta(R,560,1430,430,96,R.fim+0.1);legal(R,1552,P.sec);}},
+   {id:"alerta",nome:"Alerta",grupo:"novo",uso:"Notícia de relevância alta do Radar: norma nova, mudança que pede ação.",
+    campos:["eyebrow","titulo","destaque","apoio","cta"],
+    padrao:{paleta:"marinho",anim:"deslizar",dur:5,caps:false,legal:true,eyebrow:"Atenção",titulo:"Notas fiscais: novos campos de IBS e CBS",destaque:"IBS e CBS",apoio:"Confira com quem emite as suas notas se o sistema já foi atualizado.",cta:"Leia no feed"},
+    ia:[{eyebrow:"Mudou",titulo:"Novo limite para retenção de IR sobre lucros",destaque:"retenção de IR",apoio:"Veja no feed quem é afetado e quando a regra começa a valer."}],
+    draw(R){const {cx,d,P,t}=R;
+     cx.fillStyle=P.bg1;cx.fillRect(0,0,W,H);band(cx,900,H,rgba(P.bg2,0),P.bg2);
+     cx.strokeStyle=rgba(P.texto,0.04);cx.lineWidth=2;for(let i=-20;i<40;i++){cx.beginPath();cx.moveTo(i*80,0);cx.lineTo(i*80+1200,H);cx.stroke();}
+     const et=E(R,0,0.4);cx.save();cx.globalAlpha=et;cx.beginPath();cx.rect(0,290,W,92);cx.clip();cx.fillStyle="#FFC83D";cx.fillRect(0,290,W,92);
+     const off=(t*120)%1400;setFont(cx,900,44);cx.fillStyle="#1A1400";cx.textBaseline="middle";const tx=((d.eyebrow||"Atenção").toLocaleUpperCase("pt-BR")+"   •   ").repeat(8);cx.fillText(tx,-off,338);cx.restore();cx.textBaseline="top";R.boxes.push({name:"Tarja",x:0,y:290,w:W,h:92});
+     const pu=0.5+0.5*Math.sin(t*6);cx.globalAlpha=E(R,0.3,0.4);cx.fillStyle="#FF4D4F";cx.beginPath();cx.arc(104,466,12+4*pu,0,Math.PI*2);cx.fill();setFont(cx,800,30);cx.fillStyle=P.texto;try{cx.letterSpacing="4px";}catch(_){}cx.fillText("NOVO NO RADAR",132,451);try{cx.letterSpacing="0px";}catch(_){}cx.globalAlpha=1;R.boxes.push({name:"Rótulo",x:90,y:448,w:420,h:36});
+     const L=fit(cx,d.titulo,{x:90,y:530,w:900,align:"left",weight:900,caps:d.caps,lh:1.04},108,62,4,470);
+     const e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:"#FFC83D",start:0.35,name:"Título"});
+     const A=fit(cx,d.apoio,{x:90,y:530+L.h+30,w:860,align:"left",weight:500,lh:1.28},40,30,3,160);
+     drawText(R,A,{color:P.sec,start:e,step:0.04,name:"Apoio"});
+     cx.globalAlpha=0.1*E(R,0.6,0.6);cx.strokeStyle=P.texto;cx.lineWidth=26;cx.beginPath();cx.arc(880,1200,170,0,Math.PI*2);cx.stroke();setFont(cx,900,240);cx.fillStyle=P.texto;cx.textAlign="center";cx.textBaseline="middle";cx.fillText("!",880,1210);cx.textAlign="left";cx.textBaseline="top";cx.globalAlpha=1;
+     cta(R,90,1430,430,96,1.6);logo(R,790,1440,190,1.6);legal(R,1552,P.sec);}}
+  ];
+  const M=Object.fromEntries(MOLDES.map(m=>[m.id,m]));
+
+  /* ---------------- moldes novos (vindos do relatório) ---------------- */
+  function pill(R,x,y,txt,bg,fg,start){const {cx}=R;const e=E(R,start,0.4);setFont(cx,900,26);try{cx.letterSpacing="3px";}catch(_){}const w=cx.measureText(txt).width+44;
+    if(e>0){cx.globalAlpha=e;cx.fillStyle=bg;rr(cx,x,y,w,56,28);cx.fill();cx.fillStyle=fg;cx.textBaseline="middle";cx.fillText(txt,x+22,y+29);cx.textBaseline="top";cx.globalAlpha=1;}
+    try{cx.letterSpacing="0px";}catch(_){}R.boxes.push({name:"Rótulo",x,y,w,h:56});return w;}
+  function tricolor(R,x,y,w,start){const {cx}=R;const e=E(R,start,0.7);if(e<=0)return;const v=w*e;cx.fillStyle="#BC151B";cx.fillRect(x,y,v*.68,10);cx.fillStyle="#00AEEF";cx.fillRect(x+v*.68,y,v*.22,10);cx.fillStyle="#FFD700";cx.fillRect(x+v*.9,y,v*.1,10);}
+  function itemFit(cx,txt,w){for(let px=30;px>=24;px-=2){setFont(cx,600,px);if(cx.measureText(txt).width<=w)return px;}return 0;}
+  const NOVOS=[
+   {id:"noticias",nome:"Radar Notícias",grupo:"novo",uso:"Manchete do dia, com fonte e data.",campos:["eyebrow","titulo","destaque","apoio","nota","cta"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:8,caps:false,legal:true,eyebrow:"Radar Notícias",titulo:"CBS substitui PIS e Cofins a partir de 2027",destaque:"2027",apoio:"Revise preços e contratos com antecedência: a mudança afeta o valor negociado com clientes e fornecedores.",nota:"Fonte: Lei Complementar 214/2025",cta:"Leia no feed"},
+    draw(R){const {cx,d,P}=R;
+     cx.fillStyle=P.bg1;cx.fillRect(0,0,W,H);
+     cx.globalAlpha=E(R,0,0.6);cover(cx,IMG.escritorio,0,0,W,1000,zoomOf(R),0.5,0.5);cx.globalAlpha=1;
+     band(cx,0,1000,rgba(P.bg1,P.escuro?0.45:0.25),rgba(P.bg1,P.escuro?0.6:0.4));band(cx,600,1000,rgba(P.bg1,0),P.bg1);
+     tricolor(R,90,290,420,0.1);
+     pill(R,90,322,(d.eyebrow||"Radar Notícias").toLocaleUpperCase("pt-BR"),"#BC151B","#FFFFFF",0.2);
+     const L=fit(cx,d.titulo,{x:90,y:640,w:900,align:"left",weight:900,caps:d.caps,lh:1.05},92,56,4,400);
+     const e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.4,name:"Título",shadow:P.escuro});
+     const A=fit(cx,d.apoio,{x:90,y:640+L.h+26,w:880,align:"left",weight:500,lh:1.28},38,28,3,150);
+     const e2=drawText(R,A,{color:P.sec,start:e,step:0.04,name:"Apoio"});
+     if(d.nota){const y=640+L.h+26+A.h+24;setFont(cx,600,26);cx.globalAlpha=E(R,e2,0.5);cx.fillStyle=P.sec;cx.fillText(d.nota,90,y,900);cx.globalAlpha=1;R.boxes.push({name:"Fonte",x:90,y,w:900,h:32});R.fim=Math.max(R.fim,e2+0.5);}
+     cta(R,90,1430,430,96,Math.max(1.6,e2));logo(R,790,1440,190,1.6);legal(R,1552,P.sec);}},
+   {id:"solucoes",nome:"Soluções Artecon",grupo:"novo",uso:"Problema do cliente, o serviço e uma chamada discreta.",campos:["eyebrow","titulo","destaque","apoio","itens","pessoa","cta"],
+    padrao:{paleta:"claro",anim:"palavra",dur:10,caps:false,legal:true,eyebrow:"Soluções Artecon",titulo:"Sua empresa já sabe quanto a CBS vai pesar no preço?",destaque:"CBS",apoio:"Revisamos custos, preços e contratos para 2027 junto com você.",itens:"Simulação do impacto no preço\nRevisão dos contratos de 2027\nRegime escolhido com números",pessoa:"duplaA",cta:"Fale com a gente"},
+    draw(R){const {cx,d,P}=R;
+     band(cx,0,H,P.bg1,P.bg2);
+     const g=cx.createRadialGradient(860,1150,40,860,1150,620);g.addColorStop(0,rgba(P.destaque,0.28));g.addColorStop(1,rgba(P.destaque,0));cx.fillStyle=g;cx.fillRect(0,0,W,H);
+     person(R,d.pessoa,840,1440,470,0.7);
+     band(cx,1300,1440,rgba(P.bg1,0),P.bg1);cx.fillStyle=P.bg1;cx.fillRect(0,1440,W,H-1440);
+     pill(R,90,290,(d.eyebrow||"Soluções Artecon").toLocaleUpperCase("pt-BR"),P.chip,P.chipTxt,0.1);
+     const L=fit(cx,d.titulo,{x:90,y:380,w:900,align:"left",weight:900,caps:d.caps,lh:1.05},84,54,4,360);
+     let e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.3,name:"Título"});
+     const A=fit(cx,d.apoio,{x:90,y:380+L.h+22,w:860,align:"left",weight:500,lh:1.26},36,28,2,100);
+     e=drawText(R,A,{color:P.sec,start:e,step:0.04,name:"Apoio"});
+     let y=380+L.h+22+A.h+34;
+     linhas(d.itens).slice(0,3).forEach((it,i)=>{const s=e+i*0.3,ei=E(R,s,0.45),h=74,w=580;const px=itemFit(cx,it,w-96);
+      if(ei>0){cx.save();cx.globalAlpha=ei;cx.translate(-(1-ei)*60,0);cx.fillStyle=P.escuro?rgba(P.bg1,0.88):"rgba(255,255,255,.92)";rr(cx,90,y,w,h,18);cx.fill();
+       cx.fillStyle=P.chip;cx.beginPath();cx.arc(130,y+h/2,20,0,Math.PI*2);cx.fill();cx.strokeStyle=P.chipTxt;cx.lineWidth=5;cx.lineCap="round";cx.lineJoin="round";cx.beginPath();cx.moveTo(121,y+h/2);cx.lineTo(128,y+h/2+7);cx.lineTo(140,y+h/2-7);cx.stroke();
+       setFont(cx,600,px||24);cx.fillStyle=P.texto;cx.textBaseline="middle";cx.fillText(it,166,y+h/2+1,w-96);cx.textBaseline="top";cx.restore();}
+      if(!px)R.cortes.push("Itens");R.boxes.push({name:"Itens",x:90,y,w,h});y+=h+14;R.fim=Math.max(R.fim,s+0.5);});
+     cta(R,90,1436,470,96,Math.max(1.8,e+0.9));logo(R,790,1444,190,1.6);legal(R,1552,P.sec);}},
+   {id:"vocesabia",nome:"Você sabia?",grupo:"novo",uso:"Curiosidade educativa em uma frase.",campos:["titulo","destaque","apoio","cta"],
+    padrao:{paleta:"eletrico",anim:"palavra",dur:8,caps:false,legal:true,eyebrow:"Você sabia?",titulo:"Pagar conta pessoal pela conta da empresa mistura o resultado do negócio.",destaque:"mistura o resultado",apoio:"Separe as contas e faça as retiradas dos sócios com orientação contábil.",cta:"Envie sua dúvida"},
+    draw(R){const {cx,d,P}=R;
+     band(cx,0,H,P.bg2,P.bg1);
+     cx.globalAlpha=0.08*E(R,0,0.8);setFont(cx,900,900);cx.fillStyle=P.texto;cx.textAlign="center";cx.textBaseline="middle";cx.fillText("?",830,1060);cx.textAlign="left";cx.textBaseline="top";cx.globalAlpha=1;
+     const es=E(R,0.1,0.7);setFont(cx,400,190,"Cookie");cx.save();cx.globalAlpha=es;cx.fillStyle=P.destaque;cx.translate(90,290+(1-es)*30);cx.rotate(-0.04);cx.fillText(d.eyebrow||"Você sabia?",0,0);cx.restore();R.boxes.push({name:"Rótulo",x:90,y:290,w:800,h:200});
+     tricolor(R,96,520,300,0.5);
+     const L=fit(cx,d.titulo,{x:90,y:580,w:900,align:"left",weight:800,caps:d.caps,lh:1.1},76,50,5,430);
+     let e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.7,name:"Título"});
+     const A=fit(cx,d.apoio,{x:90,y:580+L.h+28,w:860,align:"left",weight:500,lh:1.28},38,28,3,150);
+     e=drawText(R,A,{color:P.sec,start:e,step:0.04,name:"Apoio"});
+     cta(R,90,1430,430,96,Math.max(1.6,e));logo(R,790,1440,190,1.6);legal(R,1552,P.sec);}},
+   {id:"resumo",nome:"Resumo da semana",grupo:"novo",uso:"As notícias e orientações da semana, dia a dia.",campos:["titulo","itens","cta"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:10,caps:false,legal:true,titulo:"30/11 a 05/12",itens:"Seg · DAS de dezembro vence em 21/12\nTer · CBS substitui PIS e Cofins em 2027\nQua · Revise preços e contratos para 2027\nQui · Separe as contas da empresa e dos sócios",cta:"Leia no feed"},
+    draw(R){const {cx,d,P}=R;
+     const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,P.bg1);g.addColorStop(1,P.bg2);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+     tricolor(R,90,290,300,0.05);
+     const eb=E(R,0.1,0.4);setFont(cx,800,30);try{cx.letterSpacing="5px";}catch(_){}cx.globalAlpha=eb;cx.fillStyle=P.destaque;cx.fillText("RESUMO DA SEMANA",90,322);try{cx.letterSpacing="0px";}catch(_){}cx.globalAlpha=1;R.boxes.push({name:"Rótulo",x:90,y:322,w:500,h:36});
+     const L=fit(cx,d.titulo,{x:90,y:372,w:900,align:"left",weight:900,caps:d.caps,lh:1.05},86,56,2,190);
+     const e=drawText(R,L,{color:P.texto,start:0.25,name:"Título"});
+     let y=372+L.h+40;const its=linhas(d.itens).slice(0,5);
+     its.forEach((it,i)=>{const p=it.split("·");const tg=p.length>1?p[0].trim():"";const tx=p.length>1?p.slice(1).join("·").trim():it;
+      const T=fit(cx,tx,{x:254,y:0,w:700,align:"left",weight:600,lh:1.2},34,26,2,84);const h=Math.max(104,T.h+40);const s=e+i*0.35,ei=E(R,s,0.45);
+      if(ei>0){cx.save();cx.globalAlpha=ei;cx.translate((1-ei)*70,0);cx.fillStyle=P.escuro?"rgba(255,255,255,.1)":"rgba(255,255,255,.85)";rr(cx,90,y,900,h,20);cx.fill();
+       cx.fillStyle=P.chip;rr(cx,110,y+20,124,h-40,14);cx.fill();setFont(cx,800,30);cx.fillStyle=P.chipTxt;cx.textAlign="center";cx.textBaseline="middle";cx.fillText(tg.toLocaleUpperCase("pt-BR"),172,y+h/2+1,110);cx.textAlign="left";cx.textBaseline="top";
+       setFont(cx,600,T.px);cx.fillStyle=P.texto;T.words.forEach(w=>cx.fillText(w.txt,w.x,y+(h-T.h)/2+w.y));cx.restore();}
+      if(T.cut||T.wide)R.cortes.push("Itens");R.boxes.push({name:"Itens",x:90,y,w:900,h});y+=h+16;R.fim=Math.max(R.fim,s+0.5);});
+     cta(R,90,1430,430,96,Math.max(1.6,e+its.length*0.35));logo(R,790,1440,190,1.6);legal(R,1552,P.sec);}}
+  ];
+  NOVOS.forEach(m=>{MOLDES.push(m);M[m.id]=m;});
+  /* ---------------- os 6 moldes que faltavam ---------------- */
+  function caixa(R,x,y,w,h,r,cor,a){const {cx}=R;cx.globalAlpha=a;cx.fillStyle=cor;rr(cx,x,y,w,h,r);cx.fill();cx.globalAlpha=1;}
+  const MAIS=[
+   {id:"atualizacao",nome:"Atualização de notícia",grupo:"novo",uso:"Quando uma notícia já publicada muda: mostra o antes e o agora.",campos:["eyebrow","titulo","destaque","antes","depois","apoio","nota","cta"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:8,caps:false,legal:true,eyebrow:"Atualização",titulo:"Notas fiscais: novos campos de IBS e CBS",destaque:"IBS e CBS",antes:"Ontem: em fase de testes",depois:"Hoje: regra publicada e conferida",apoio:"Atualizamos a notícia com o texto publicado no portal oficial.",nota:"Fonte: Portal Nacional da NF-e",cta:"Leia no feed"},
+    draw(R){const {cx,d,P,t}=R;
+     const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,P.bg1);g.addColorStop(1,P.bg2);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+     tricolor(R,90,290,360,0.05);
+     const w=pill(R,150,322,(d.eyebrow||"Atualização").toLocaleUpperCase("pt-BR"),P.chip,P.chipTxt,0.15);
+     const ei=E(R,0.15,0.4);if(ei>0){cx.save();cx.globalAlpha=ei;cx.translate(116,350);cx.rotate(t*2.2);cx.strokeStyle=P.destaque;cx.lineWidth=6;cx.lineCap="round";cx.beginPath();cx.arc(0,0,18,0.4,Math.PI*1.75);cx.stroke();cx.fillStyle=P.destaque;cx.beginPath();cx.moveTo(14,-22);cx.lineTo(26,-6);cx.lineTo(6,-6);cx.fill();cx.restore();}
+     const L=fit(cx,d.titulo,{x:90,y:430,w:900,align:"left",weight:900,caps:d.caps,lh:1.05},88,56,3,290);
+     let e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.35,name:"Título"});
+     let y=430+L.h+50;const h=120;
+     const ea=E(R,e,0.4);caixa(R,90,y,900,h,22,P.texto,0.08*ea);setFont(cx,700,24);cx.globalAlpha=ea*0.8;cx.fillStyle=P.sec;cx.fillText("ANTES",126,y+22);
+     const Lb=fit(cx,d.antes,{x:126,y:y+54,w:830,align:"left",weight:600,lh:1.1},40,28,1,48);setFont(cx,600,Lb.px);cx.fillStyle=P.sec;cx.fillText(Lb.words.map(x=>x.txt).join(" "),126,y+54);
+     const es=E(R,e+0.45,0.5);if(es>0){const tw=cx.measureText(Lb.words.map(x=>x.txt).join(" ")).width;cx.strokeStyle="#FF6B6B";cx.lineWidth=5;cx.beginPath();cx.moveTo(122,y+54+Lb.px*0.55);cx.lineTo(122+(tw+8)*es,y+54+Lb.px*0.55);cx.stroke();}
+     cx.globalAlpha=1;R.boxes.push({name:"Antes",x:90,y,w:900,h});if(Lb.cut||Lb.wide)R.cortes.push("Antes");
+     y+=h+18;const ed=E(R,e+0.9,0.5);
+     if(ed>0){cx.save();cx.globalAlpha=ed;cx.translate(0,(1-ed)*40);cx.fillStyle=P.chip;rr(cx,90,y,900,h+10,22);cx.fill();setFont(cx,800,24);cx.fillStyle=P.chipTxt;cx.globalAlpha=ed*0.85;cx.fillText("AGORA",126,y+22);cx.globalAlpha=ed;
+      const La=fit(cx,d.depois,{x:126,y:y+54,w:830,align:"left",weight:800,lh:1.1},42,28,1,50);setFont(cx,800,La.px);cx.fillText(La.words.map(x=>x.txt).join(" "),126,y+56);if(La.cut||La.wide)R.cortes.push("Agora");cx.restore();}
+     R.boxes.push({name:"Agora",x:90,y,w:900,h:h+10});y+=h+10+40;R.fim=Math.max(R.fim,e+1.4);
+     const A=fit(cx,d.apoio,{x:90,y,w:880,align:"left",weight:500,lh:1.28},36,28,3,140);
+     const e2=drawText(R,A,{color:P.sec,start:e+1.3,step:0.04,name:"Apoio"});
+     if(d.nota){const yn=y+A.h+20;setFont(cx,600,26);cx.globalAlpha=E(R,e2,0.5);cx.fillStyle=P.sec;cx.fillText(d.nota,90,yn,900);cx.globalAlpha=1;R.boxes.push({name:"Fonte",x:90,y:yn,w:900,h:32});}
+     cta(R,90,1430,430,96,Math.max(2,e2));logo(R,790,1440,190,1.6);legal(R,1552,P.sec);}},
+   {id:"dados",nome:"Dados e indicadores",grupo:"novo",uso:"Números de uma fonte oficial em barras que crescem, com a fonte na arte.",campos:["eyebrow","titulo","itens","unidade","nota","cta"],
+    padrao:{paleta:"eletrico",anim:"palavra",dur:8,caps:false,legal:true,eyebrow:"Reforma tributária",titulo:"Quanto do ICMS e do ISS o IBS assume, ano a ano",itens:"2029 · 10\n2030 · 20\n2031 · 30\n2032 · 40\n2033 · 100",unidade:"%",nota:"Fonte: Emenda Constitucional 132/2023",cta:"Entenda o que muda"},
+    draw(R){const {cx,d,P}=R;
+     band(cx,0,H,P.bg1,P.bg2);
+     cx.strokeStyle=rgba(P.texto,0.05);cx.lineWidth=2;for(let x=90;x<=990;x+=90){cx.beginPath();cx.moveTo(x,700);cx.lineTo(x,1340);cx.stroke();}
+     const ee=E(R,0.05,0.4);setFont(cx,800,28);cx.globalAlpha=ee;cx.fillStyle=P.destaque;try{cx.letterSpacing="4px";}catch(_){}cx.fillText((d.eyebrow||"").toLocaleUpperCase("pt-BR"),90,300);try{cx.letterSpacing="0px";}catch(_){}cx.globalAlpha=1;R.boxes.push({name:"Rótulo",x:90,y:300,w:800,h:34});
+     const L=fit(cx,d.titulo,{x:90,y:350,w:900,align:"left",weight:900,caps:d.caps,lh:1.05},76,50,4,300);
+     const e=drawText(R,L,{color:P.texto,start:0.2,name:"Título"});
+     const its=linhas(d.itens).slice(0,6).map(s=>{const p=s.split("·");return {r:(p[0]||"").trim(),v:parseFloat(String(p[1]||"0").replace(",","."))||0};});
+     const mx=Math.max(...its.map(i=>i.v),1);let y=Math.max(350+L.h+60,720);const passo=Math.min(110,(1330-y)/Math.max(1,its.length));
+     its.forEach((it,i)=>{const s=e+i*0.22,eb=E(R,s,0.9);const bw=Math.max(8,(700*it.v/mx)*eb);
+      setFont(cx,800,34);cx.globalAlpha=Math.min(1,eb*2);cx.fillStyle=P.sec;cx.fillText(it.r,90,y+passo/2-20,140);
+      const gb=cx.createLinearGradient(250,0,250+bw,0);gb.addColorStop(0,P.chip);gb.addColorStop(1,P.destaque);cx.fillStyle=gb;rr(cx,250,y+passo/2-30,bw,60,14);cx.fill();
+      const val=(it.v*eb).toFixed(String(it.v).includes(".")?1:0).replace(".",",")+(d.unidade||"");setFont(cx,900,36);cx.fillStyle=P.texto;cx.fillText(val,Math.min(250+bw+16,880),y+passo/2-20);cx.globalAlpha=1;
+      R.boxes.push({name:"Barras",x:90,y,w:900,h:passo});y+=passo;R.fim=Math.max(R.fim,s+0.9);});
+     if(d.nota){setFont(cx,600,26);cx.globalAlpha=E(R,R.fim,0.4);cx.fillStyle=P.sec;cx.fillText(d.nota,90,y+16,900);cx.globalAlpha=1;R.boxes.push({name:"Fonte",x:90,y:y+16,w:900,h:32});}
+     cta(R,90,1430,470,96,R.fim+0.2);logo(R,790,1440,190,1.6);legal(R,1552,P.sec);}},
+   {id:"preparada",nome:"Sua empresa está preparada?",grupo:"novo",uso:"Autoavaliação rápida: o cliente responde de cabeça e vê se precisa de ajuda.",campos:["titulo","destaque","itens","apoio","cta"],
+    padrao:{paleta:"claro",anim:"palavra",dur:10,caps:false,legal:true,titulo:"Sua empresa está preparada para 2027?",destaque:"2027",itens:"Já simulou a CBS nos preços de venda?\nOs contratos longos têm cláusula de revisão?\nO sistema de notas já foi atualizado?",apoio:"Se a resposta foi “não” em algum item, vale conversar com a contabilidade.",cta:"Envie sua dúvida"},
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);cx.fillStyle=rgba(P.destaque,0.07);cx.beginPath();cx.arc(940,330,260,0,Math.PI*2);cx.fill();
+     tricolor(R,90,290,300,0.05);
+     const L=fit(cx,d.titulo,{x:90,y:340,w:900,align:"left",weight:900,caps:d.caps,lh:1.05},92,58,3,300);
+     let e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.2,name:"Título"});
+     let y=340+L.h+50;
+     linhas(d.itens).slice(0,4).forEach((it,i)=>{const s=e+i*0.5,ei=E(R,s,0.45);const T=fit(cx,it,{x:200,y:0,w:740,align:"left",weight:700,lh:1.18},36,26,2,90);const h=Math.max(110,T.h+44);
+      if(ei>0){cx.save();cx.globalAlpha=ei;cx.translate(0,(1-ei)*40);cx.fillStyle=P.escuro?"rgba(255,255,255,.1)":"#FFFFFF";rr(cx,90,y,900,h,24);cx.fill();
+       const pu=0.5+0.5*Math.sin((t-s)*4);cx.strokeStyle=P.destaque;cx.lineWidth=5;rr(cx,120,y+h/2-30,60,60,14);cx.stroke();cx.globalAlpha=ei*(0.35+0.4*pu);setFont(cx,900,40);cx.fillStyle=P.destaque;cx.textAlign="center";cx.textBaseline="middle";cx.fillText("?",150,y+h/2+2);cx.textAlign="left";cx.textBaseline="top";cx.globalAlpha=ei;
+       setFont(cx,700,T.px);cx.fillStyle=P.texto;T.words.forEach(w=>cx.fillText(w.txt,w.x,y+(h-T.h)/2+w.y));cx.restore();}
+      if(T.cut||T.wide)R.cortes.push("Itens");R.boxes.push({name:"Itens",x:90,y,w:900,h});y+=h+18;R.fim=Math.max(R.fim,s+0.5);});
+     const A=fit(cx,d.apoio,{x:90,y:y+16,w:880,align:"left",weight:600,lh:1.26},36,28,3,140);
+     drawText(R,A,{color:P.sec,start:R.fim,step:0.04,name:"Apoio"});
+     cta(R,90,1430,430,96,R.fim+0.2);logo(R,790,1440,190,1.6);legal(R,1552,P.sec);}},
+   {id:"bastidores",nome:"Bastidores",grupo:"novo",uso:"Foto do dia a dia da equipe, em clima de álbum, com uma frase curta.",campos:["eyebrow","titulo","apoio","zoom"],
+    padrao:{paleta:"claro",anim:"palavra",dur:6,caps:false,legal:true,eyebrow:"Bastidores",titulo:"Dezembro na Artecon: fechamento de cada empresa, conferido em equipe",apoio:"Quem cuida da sua contabilidade, perto de você.",zoom:true,cta:"nenhum"},
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);
+     const es=E(R,0.1,0.7);setFont(cx,400,170,"Cookie");cx.save();cx.globalAlpha=es;cx.fillStyle=P.destaque;cx.translate(90,270+(1-es)*30);cx.rotate(-0.05);cx.fillText(d.eyebrow||"Bastidores",0,0);cx.restore();R.boxes.push({name:"Rótulo",x:90,y:270,w:700,h:180});
+     const ef=E(R,0.3,0.8);if(ef>0){cx.save();cx.globalAlpha=ef;cx.translate(540,800);cx.rotate(0.035*(1-ef)+0.025);cx.translate(0,(1-ef)*60);
+      cx.shadowColor="rgba(4,24,56,.28)";cx.shadowBlur=40;cx.shadowOffsetY=16;cx.fillStyle="#FFFFFF";cx.fillRect(-440,-330,880,700);cx.shadowColor="transparent";
+      const img=IMG.fotoGrupo;if(img)cover(cx,img,-410,-300,820,560,zoomOf(R),0.5,0.4);else{cx.fillStyle="#CBD5E6";cx.fillRect(-410,-300,820,560);}
+      setFont(cx,400,54,"Cookie");cx.fillStyle="#3A4863";cx.fillText("equipe Artecon",-400,280);cx.restore();}
+     R.boxes.push({name:"Foto",x:100,y:470,w:880,h:700});if(IMG.fotoGrupo)(R.pessoas=R.pessoas||[]).push({key:"fotoGrupo",x:100,w:880,rente:false});
+     const L=fit(cx,d.titulo,{x:90,y:1220,w:900,align:"left",weight:800,caps:d.caps,lh:1.12},52,38,3,180);
+     const e=drawText(R,L,{color:P.texto,start:0.9,name:"Título"});
+     const A=fit(cx,d.apoio,{x:90,y:1220+L.h+14,w:600,align:"left",weight:500,lh:1.25},32,26,2,84);
+     drawText(R,A,{color:P.sec,start:e,step:0.04,name:"Apoio"});
+     logo(R,790,1450,190,1.6);legal(R,1552,P.sec);}},
+   {id:"autoridade",nome:"Autoridade e história",grupo:"novo",uso:"A história e a experiência do escritório, sem superlativo nem comparação.",campos:["eyebrow","numero","titulo","itens"],
+    padrao:{paleta:"premium",anim:"cortina",dur:7,caps:false,legal:true,eyebrow:"Desde",numero:"1984",titulo:"Mais de 40 anos acompanhando empresas da região",itens:"Contábil\nFiscal\nDepartamento pessoal",cta:"nenhum"},
+    draw(R){const {cx,d,P}=R;
+     cx.fillStyle=P.bg1;cx.fillRect(0,0,W,H);cx.globalAlpha=0.35*E(R,0,0.8);cover(cx,IMG.escritorio,0,0,W,1100,zoomOf(R)||1,0.5,0.5);cx.globalAlpha=1;band(cx,500,1100,rgba(P.bg1,0),P.bg1);band(cx,0,500,rgba(P.bg1,0.7),rgba(P.bg1,0));
+     logo(R,90,262,200,0.1);
+     const ee=E(R,0.2,0.4);setFont(cx,800,34);cx.globalAlpha=ee;cx.fillStyle=P.sec;try{cx.letterSpacing="8px";}catch(_){}cx.fillText((d.eyebrow||"").toLocaleUpperCase("pt-BR"),96,520);try{cx.letterSpacing="0px";}catch(_){}cx.globalAlpha=1;
+     const n=parseInt(d.numero,10),en=E(R,0.3,1.2);let shown=d.numero||"";if(!isNaN(n)&&/^\d{4}$/.test(d.numero)){shown=String(Math.round(n-40*(1-en)));}
+     setFont(cx,900,300);cx.globalAlpha=Math.min(1,en*2);const gd=cx.createLinearGradient(0,580,0,860);gd.addColorStop(0,"#F7DFA0");gd.addColorStop(1,P.destaque);cx.fillStyle=gd;cx.fillText(shown,78,570);cx.globalAlpha=1;R.boxes.push({name:"Ano",x:78,y:560,w:900,h:270});
+     cx.fillStyle=P.destaque;cx.fillRect(90,880,140*E(R,1,0.5),8);
+     const L=fit(cx,d.titulo,{x:90,y:920,w:900,align:"left",weight:800,caps:d.caps,lh:1.12},64,44,3,230);
+     const e=drawText(R,L,{color:P.texto,start:1.1,name:"Título"});
+     let x=90;const y=920+L.h+50;linhas(d.itens).slice(0,4).forEach((it,i)=>{setFont(cx,700,30);const w=cx.measureText(it).width+52;const ei=E(R,e+i*0.2,0.4);if(x+w>990)return;
+      cx.globalAlpha=ei;cx.strokeStyle=P.destaque;cx.lineWidth=3;rr(cx,x,y,w,64,32);cx.stroke();cx.fillStyle=P.texto;cx.textBaseline="middle";cx.fillText(it,x+26,y+33);cx.textBaseline="top";cx.globalAlpha=1;R.boxes.push({name:"Áreas",x,y,w,h:64});x+=w+14;R.fim=Math.max(R.fim,e+i*0.2+0.4);});
+     legal(R,1552,P.sec);}},
+   {id:"convite",nome:"Convites e eventos",grupo:"novo",uso:"Palestra, café com clientes ou atendimento especial, com data, hora e local.",campos:["eyebrow","dia","mes","titulo","itens","cta"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:8,caps:false,legal:true,eyebrow:"Convite",dia:"10",mes:"MAR",titulo:"Café com empresários: a reforma tributária na prática",itens:"Horário · 8h30 às 10h\nLocal · Rua Livorno, nº 15, Pagani\nVagas · inscrição pelo direct",cta:"Participe conosco"},
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);
+     for(let i=0;i<26;i++){const x=(i*211)%W,y=200+((i*137)%900);const a=0.5+0.5*Math.sin(t*2+i);cx.globalAlpha=0.12+0.2*a;cx.fillStyle=i%3?P.destaque:"#FFD700";cx.beginPath();cx.arc(x,y,4+(i%4)*2,0,Math.PI*2);cx.fill();}cx.globalAlpha=1;
+     pill(R,90,290,(d.eyebrow||"Convite").toLocaleUpperCase("pt-BR"),P.chip,P.chipTxt,0.05);
+     const ec=E(R,0.2,0.6);if(ec>0){cx.save();cx.globalAlpha=ec;cx.translate(0,(1-ec)*50);cx.fillStyle="#FFFFFF";rr(cx,90,400,260,300,30);cx.fill();cx.fillStyle="#BC151B";rr(cx,90,400,260,80,30);cx.fill();cx.fillRect(90,450,260,30);
+      setFont(cx,800,40);cx.fillStyle="#FFFFFF";cx.textAlign="center";cx.textBaseline="middle";cx.fillText((d.mes||"").toLocaleUpperCase("pt-BR"),220,442);setFont(cx,900,150);cx.fillStyle="#0B1B3F";cx.fillText(d.dia||"",220,600);cx.textAlign="left";cx.textBaseline="top";cx.restore();}
+     R.boxes.push({name:"Data",x:90,y:400,w:260,h:300});
+     const L=fit(cx,d.titulo,{x:400,y:410,w:590,align:"left",weight:900,caps:d.caps,lh:1.06},70,44,5,300);
+     const e=drawText(R,L,{color:P.texto,start:0.5,name:"Título"});
+     let y=Math.max(740,410+L.h+40);
+     linhas(d.itens).slice(0,4).forEach((it,i)=>{const p=it.split("·");const r=p.length>1?p[0].trim():"",tx=p.length>1?p.slice(1).join("·").trim():it;const s=e+i*0.3,ei=E(R,s,0.45);
+      if(ei>0){cx.save();cx.globalAlpha=ei;cx.translate((1-ei)*60,0);cx.fillStyle="rgba(255,255,255,.1)";rr(cx,90,y,900,100,20);cx.fill();setFont(cx,800,24);cx.fillStyle=P.destaque;try{cx.letterSpacing="3px";}catch(_){}cx.fillText(r.toLocaleUpperCase("pt-BR"),124,y+18);try{cx.letterSpacing="0px";}catch(_){}
+       const px=itemFit(cx,tx,820);setFont(cx,600,px||24);cx.fillStyle=P.texto;cx.fillText(tx,124,y+50,820);cx.restore();if(!px)R.cortes.push("Itens");}
+      R.boxes.push({name:"Itens",x:90,y,w:900,h:100});y+=116;R.fim=Math.max(R.fim,s+0.5);});
+     cta(R,90,1430,470,96,R.fim+0.2);logo(R,790,1440,190,1.6);legal(R,1552,P.sec);}}
+  ];
+  MAIS.forEach(m=>{MOLDES.push(m);M[m.id]=m;});
+  // "especialista" não pode aparecer na peça (não há título registrado): o molde passa a se chamar Palavra da equipe
+  M.especialista.nome="Palavra da equipe";M.especialista.uso="Uma orientação curta assinada por alguém da equipe, com nome e categoria (contador, técnico) e o registro.";
+
+  return {W, H, ZT, ZB, C, IMG, IMGF, PAL, ANIM, TERMOS, MOLDES, M};
+})();
+
+/* ================================================================== a tela: o Story animado na peça da Pauta (formato "story") */
+const SM = STORY_MOTOR;
+// os 24 moldes em 5 grupos (a galeria da peça)
+const STORY_GRUPOS = [["Prazos e agenda", ["prazo", "checklist", "data"]],
+  ["Notícias", ["noticias", "alerta", "atualizacao", "numero", "dados", "comparativo", "resumo"]],
+  ["Orientação e dúvidas", ["pergunta", "mito", "vocesabia", "lista", "preparada"]],
+  ["Pessoas e institucional", ["pessoa", "dupla", "cartao", "especialista", "festiva", "bastidores", "autoridade"]],
+  ["Comercial e eventos", ["solucoes", "convite"]]];
+// os campos dos moldes (rótulo, tipo e dica); os exemplos do molde aparecem como "Ex.: …" no campo vazio
+const STORY_CAMPOS = {
+  eyebrow:{rot:"Rótulo (acima do título)", tipo:"texto", max:40}, titulo:{rot:"Título", tipo:"area", max:140},
+  destaque:{rot:"Palavras em destaque", tipo:"texto", max:80, dica:"Copie do título as palavras que mudam de cor."},
+  apoio:{rot:"Linha de apoio", tipo:"area", max:220}, itens:{rot:"Itens (um por linha)", tipo:"area", max:400, linhas:4},
+  pilula:{rot:"Texto da pílula", tipo:"texto", max:70}, saudacao:{rot:"Saudação manuscrita", tipo:"texto", max:30},
+  numero:{rot:"Número em destaque", tipo:"texto", max:12, dica:"Conta de zero até o número na animação."}, unidade:{rot:"Unidade dos números", tipo:"texto", max:12},
+  nota:{rot:"Nota ou fonte", tipo:"texto", max:90}, dia:{rot:"Dia", tipo:"texto", max:2}, mes:{rot:"Mês (3 letras)", tipo:"texto", max:3},
+  semana:{rot:"Dia da semana", tipo:"texto", max:16}, faltam:{rot:"Faltam (dias)", tipo:"texto", max:3},
+  veredito:{rot:"Veredito", tipo:"sel", ops:[["MITO", "Mito"], ["VERDADE", "Verdade"]]},
+  nome:{rot:"Nome (como na peça)", tipo:"texto", max:40}, cargo:{rot:"Categoria e registro", tipo:"texto", max:60, dica:"Ex.: Contadora · CRC-SC 000000/O-0 (sem “especialista”)."},
+  antes:{rot:"Coluna da esquerda", tipo:"texto", max:30}, depois:{rot:"Coluna da direita", tipo:"texto", max:30},
+  pessoa:{rot:"Pessoa", tipo:"sel", ops:[["pessoa1", "Com a foto da pessoa"], ["nenhuma", "Sem pessoa"]]},
+  cta:{rot:"Botão desenhado (não é link)", tipo:"sel", ops:[["Leia no feed", "Leia no feed"], ["Veja no feed", "Veja no feed"], ["Fale com a gente", "Fale com a gente"],
+    ["Confira a notícia completa", "Confira a notícia completa"], ["Entenda o que muda", "Entenda o que muda"], ["Fique atento ao prazo", "Fique atento ao prazo"],
+    ["Envie sua dúvida", "Envie sua dúvida"], ["nenhum", "Sem botão"]]},
+  contato:{rot:"Mostrar telefone e endereço", tipo:"check"}, zoom:{rot:"Zoom lento na foto", tipo:"check"}, efeito:{rot:"Efeito de fundo (neve ou brilhos)", tipo:"check"}};
+// os campos de texto (começam vazios num molde novo: os exemplos do molde não vão ao ar sem querer)
+const STORY_TEXTOS = ["eyebrow", "titulo", "destaque", "apoio", "itens", "pilula", "saudacao", "numero", "unidade", "nota", "dia", "mes", "semana", "faltam", "nome", "cargo", "antes", "depois"];
+// o molde sugerido pelo tipo da peça (a pessoa troca se quiser)
+const STORY_SUGERIDO = {agenda:"prazo", noticia:"alerta", educativo:"vocesabia", quem_cuida:"especialista", bastidor:"bastidores", data_equipe:"data",
+  captacao:"solucoes", comercial:"solucoes", reel:"pessoa"};
+const STORY_FONE = {tel:"(48) 3242-0530", end1:"Rua Livorno, nº 15", end2:"Pagani, Palhoça/SC"};
+const storyUsaFundo = m => /IMG\.(escritorio|natal|fotoDupla|fotoGrupo)/.test(String(m.draw));
+const storyUsaPessoa = m => m.campos.includes("pessoa");
+const storyLimpo = v => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "");
+
+/* O Story guardado na peça (radar_pauta_pecas.story), conferido: o molde existe, os campos são texto (ou sim/não) e cabem; o que não
+   for do molde fica de fora. Peça sem Story: o molde sugerido pelo tipo, com o título e o apoio da peça e os outros textos vazios. */
+function storyDe(p){
+  const s = p.story && typeof p.story === "object" && !Array.isArray(p.story) ? p.story : {};
+  const m = SM.M[s.molde] || SM.M[STORY_SUGERIDO[p.tipo]] || SM.M.pessoa;
+  const d = storyDados(m, s.molde === m.id && s.d && typeof s.d === "object" ? s.d : {titulo:p.chamada || "", apoio:p.apoio || ""}, !SM.M[s.molde]);
+  const foto = k => Number.isInteger(s.fotos?.[k]) && s.fotos[k] > 0 ? s.fotos[k] : null;
+  return {molde:m.id, d, fotos:{pessoa:foto("pessoa"), fundo:foto("fundo")}};
+}
+function storyDados(m, d, novo){
+  const pad = m.padrao, r = {};
+  for(const k of Object.keys(pad)) r[k] = novo && STORY_TEXTOS.includes(k) ? "" : pad[k];
+  for(const k of ["paleta", "anim", "dur", "caps"]) if(d[k] !== undefined) r[k] = d[k];
+  for(const k of [...m.campos, "titulo", "apoio"]) if(k in pad || k === "titulo" || k === "apoio"){
+    const c = STORY_CAMPOS[k], v = d[k];
+    if(v === undefined) continue;
+    if(c?.tipo === "check") r[k] = !!v;
+    else if(c?.tipo === "sel") r[k] = c.ops.some(o => o[0] === v) ? v : r[k];
+    else r[k] = storyLimpo(v).slice(0, c?.max || 200);
+  }
+  if(!SM.PAL[r.paleta]) r.paleta = pad.paleta;
+  if(!SM.ANIM[r.anim]) r.anim = pad.anim;
+  r.dur = Math.min(15, Math.max(4, Math.round(Number(r.dur) || pad.dur)));
+  r.caps = !!r.caps; r.legal = true;                                        // a identificação legal vai em todo Story (como em toda arte)
+  for(const k of ["tel", "end1", "end2"]) r[k] = storyLimpo(d[k] ?? STORY_FONE[k]).slice(0, 40);
+  return r;
+}
+/* Troca de molde: os textos que os dois têm passam junto; o resto começa vazio (com o exemplo do molde novo no campo) */
+function storyTrocarMolde(st, id){
+  const m = SM.M[id]; if(!m) return st;
+  const d = storyDados(m, {}, true);
+  for(const k of [...STORY_TEXTOS, "paleta", "anim", "tel", "end1", "end2"]) if(k in d && st.d[k] !== undefined && (STORY_TEXTOS.includes(k) ? st.d[k] : true)) d[k] = st.d[k];
+  if(!storyUsaPessoa(m)) delete d.pessoa;
+  return {molde:id, d:storyDados(m, d, false), fotos:st.fotos};
+}
+
+/* ---------------------------------------------------------------- as imagens: a logo, a foto da pessoa (em moldura) e a de fundo */
+const STORY_IMG = {cache:{}, logos:null};
+const storyCarregar = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+async function storyLogos(){
+  if(!STORY_IMG.logos) STORY_IMG.logos = Promise.all([storyCarregar("radar-logo-artecon.png"), storyCarregar("radar-logo-artecon-branco.png")]);
+  const [cor, branco] = await STORY_IMG.logos; SM.IMG.logoCor = cor || undefined; SM.IMG.logoBranco = branco || cor || undefined;
+}
+async function storyImagem(id){
+  if(!id) return null;
+  if(!STORY_IMG.cache[id]) STORY_IMG.cache[id] = (async () => {
+    const [x] = await ler("radar_imagens", {select:"dados", id:"eq." + id});
+    return /^data:image\/(jpeg|png|webp);base64,/.test(x?.dados || "") ? storyCarregar(x.dados) : null;
+  })().catch(() => null);
+  return STORY_IMG.cache[id];
+}
+/* A pessoa entra numa moldura em arco, com a base esfumada: a foto inteira do acervo, sem recorte de fundo e sem mexer no rosto
+   (o recorte sem fundo, feito no robô, fica para uma próxima versão). */
+function storyRetrato(img){
+  const c = document.createElement("canvas"); c.width = 800; c.height = 1000;
+  const x = c.getContext("2d"), r = 400;
+  x.beginPath(); x.moveTo(0, 1000); x.lineTo(0, r); x.arc(r, r, r, Math.PI, 0); x.lineTo(800, 1000); x.closePath(); x.clip();
+  const s = Math.max(800 / img.naturalWidth, 1000 / img.naturalHeight), w = img.naturalWidth * s, a = img.naturalHeight * s;
+  x.drawImage(img, (800 - w) / 2, (1000 - a) * 0.3, w, a);
+  c.naturalWidth = 800; c.naturalHeight = 1000;
+  return c;
+}
+function storyEsfumar(img){
+  const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const x = c.getContext("2d"); x.drawImage(img, 0, 0); x.globalCompositeOperation = "destination-out";
+  const y0 = c.height * 0.78, g = x.createLinearGradient(0, y0, 0, c.height); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,1)");
+  x.fillStyle = g; x.fillRect(0, y0, c.width, c.height - y0); c.naturalWidth = c.width; c.naturalHeight = c.height;
+  return c;
+}
+async function storyMontarImagens(st){
+  await storyLogos();
+  const [pessoa, fundo] = await Promise.all([storyImagem(st.fotos.pessoa), storyImagem(st.fotos.fundo)]);
+  const ret = pessoa ? storyRetrato(pessoa) : null, esf = ret ? storyEsfumar(ret) : null;
+  for(const k of ["pessoa1", "duplaA", "duplaB", "trio", "equipe"]){ SM.IMG[k] = ret || undefined; SM.IMGF[k] = esf || undefined; }
+  for(const k of ["escritorio", "natal", "fotoDupla", "fotoGrupo"]) SM.IMG[k] = fundo || undefined;
+}
+
+/* ---------------------------------------------------------------- o desenho e a gravação */
+function storyLegal(){
+  const ident = typeof textoIdentificacao === "function" ? textoIdentificacao : () => "";
+  const crc = ident("crc"); const crcTxt = crc ? (typeof crcFormatado === "function" && crcFormatado(crc)) || crc : "";
+  return [ident("empresa"), crcTxt].filter(Boolean).join(" · ");
+}
+function desenharStory(canvas, st, t){
+  const m = SM.M[st.molde], cx = canvas.getContext("2d"), k = canvas.width / SM.W;
+  cx.setTransform(k, 0, 0, k, 0, 0); cx.globalAlpha = 1; cx.shadowBlur = 0; cx.shadowColor = "transparent"; cx.textBaseline = "top"; cx.textAlign = "left";
+  try{ cx.letterSpacing = "0px"; }catch(e){}
+  cx.clearRect(0, 0, SM.W, SM.H);
+  Object.assign(SM.C, {tel:st.d.tel || "", end1:st.d.end1 || "", end2:st.d.end2 || "", legal:storyLegal()});
+  const R = {cx, t, d:st.d, P:SM.PAL[st.d.paleta] || SM.PAL.marinho, A:st.d.anim, dur:+st.d.dur, boxes:[], cortes:[], fim:0};
+  try{ m.draw(R); }catch(e){ R.erro = String(e?.message || e); }
+  return R;
+}
+const storyNumeros = t => String(t || "").match(/\d+(?:[.,\/]\d+)*%?/g) || [];
+const storySoDigitos = t => String(t).replace(/[^\d]/g, "");
+/* As conferências do Story, a cada mudança: [situacao, título, texto]; "err" trava o download. */
+function conferirStory(st, ctx){
+  const m = SM.M[st.molde], d = st.d, out = [];
+  const R = desenharStory(document.createElement("canvas"), st, +d.dur + 3);     // o quadro final (tudo já entrou)
+  if(R.erro) out.push(["err", "Desenho", "O molde não conseguiu desenhar com estes campos: " + R.erro]);
+  const vazio = ["titulo", ...(m.campos.includes("dia") ? ["dia", "mes"] : []), ...(m.campos.includes("numero") ? ["numero"] : [])].filter(k => !String(d[k] || "").trim());
+  out.push(vazio.length ? ["err", "Campos", `Preencha: ${vazio.map(k => STORY_CAMPOS[k]?.rot || k).join(", ")}.`] : ["ok", "Campos", "Os campos principais estão preenchidos."]);
+  const fora = [...new Set(R.boxes.filter(b => b.y < SM.ZT || b.y + b.h > SM.ZB).map(b => b.name))];
+  out.push(fora.length ? ["err", "Zona segura", `${fora.join(", ")} fica embaixo da interface do Instagram: encurte o texto.`]
+    : ["ok", "Zona segura", "Textos, logo e botão fora das faixas que o Instagram cobre (250 px no topo e 340 px na base)."]);
+  const cortes = [...new Set(R.cortes)];
+  out.push(cortes.length ? ["err", "Texto que coube", `Encurte: ${cortes.join(", ")}.`] : ["ok", "Texto que coube", "Nenhum texto cortado."]);
+  const legal = storyLegal(), falta = typeof faltaIdentificacao === "function" ? faltaIdentificacao() : [];
+  out.push(falta.length || !legal ? ["err", "Identificação legal", `Falta ${falta.join(" e ") || "a identificação"} em Configurações → Assinatura (o administrador preenche).`]
+    : R.temLegal ? ["ok", "Identificação legal", legal + "."] : ["err", "Identificação legal", "Este molde não mostrou a linha com o CRC."]);
+  const textos = STORY_TEXTOS.filter(k => m.campos.includes(k) || k === "titulo" || k === "apoio").map(k => d[k] || "").join("\n");
+  const termo = textos.match(SM.TERMOS), especialista = /especialista/i.test(textos);
+  if(especialista) out.push(["err", "Publicidade contábil", "“Especialista” não pode aparecer: a Artecon não tem título de especialista registrado."]);
+  out.push(termo ? ["warn", "Publicidade contábil", `“${termo[0]}”: notícia pode citar; oferta do escritório não deve prometer. Confira o contexto.`]
+    : especialista ? ["ok", "Promessa e oferta", "Sem termos de oferta ou promessa."] : ["ok", "Publicidade contábil", "Sem termos de oferta ou promessa."]);
+  // os números do Story precisam estar nas Informações conferidas da peça (como na arte e no reel)
+  const fonte = (ctx.conferidas || []).map(c => `${c.informacao || ""} ${c.fonte || ""}`).join(" ");
+  const fonteDig = storySoDigitos(fonte), semFonte = [...new Set(storyNumeros(textos))].filter(n => !fonte.includes(n) && !(storySoDigitos(n).length >= 2 && fonteDig.includes(storySoDigitos(n))));
+  out.push(semFonte.length ? ["err", "Números conferidos", `Sem fonte nas Informações conferidas da peça: ${semFonte.join(", ")}. Acrescente a informação com a fonte oficial (e salve) ou tire o número.`]
+    : ["ok", "Números conferidos", storyNumeros(textos).length ? "Todo número do Story está nas Informações conferidas." : "O Story não tem número."]);
+  // termo de imagem: com a foto de alguém, as pessoas da foto marcadas em "Quem aparece" e com o termo valendo no dia da peça
+  const comPessoa = (storyUsaPessoa(m) && d.pessoa !== "nenhuma" && st.fotos.pessoa) || (storyUsaFundo(m) && st.fotos.fundo && ctx.grupoFoto?.(st.fotos.fundo) === "socios");
+  if(comPessoa) out.push(!(ctx.pessoas || []).length ? ["err", "Termo de imagem", "Marque em “Quem aparece” quem está na foto (e salve): só aparece quem tem o termo de uso de imagem valendo."]
+    : ctx.termoFalha ? ["err", "Termo de imagem", "O termo de uso de imagem de alguém marcado não vale no dia da peça: confira em Pauta → Pessoas e termos."]
+    : ["ok", "Termo de imagem", "As pessoas marcadas têm o termo valendo no dia da peça."]);
+  if(storyUsaPessoa(m) && d.pessoa !== "nenhuma" && !st.fotos.pessoa) out.push(["warn", "Foto da pessoa", "Escolha a foto da pessoa no acervo (ou marque “Sem pessoa”)."]);
+  const fim = R.fim || 0, sobra = +d.dur - fim, s = v => v.toFixed(1).replace(".", ",");
+  out.push(sobra < 1.5 ? ["warn", "Tempo de leitura", `O texto termina de aparecer em ${s(fim)} s: aumente a duração ou encurte.`]
+    : ["ok", "Tempo de leitura", `Tudo aparece em ${s(fim)} s e fica ${s(sobra)} s parado para leitura.`]);
+  return out;
+}
+const storyTipoVideo = () => typeof MediaRecorder === "undefined" ? "" :
+  ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+/* O vídeo do Story (1080 × 1920), gravado do próprio desenho em tempo real: MP4 quando o navegador grava MP4, senão WebM. */
+async function gravarVideoStory(st, segundos){
+  const tipo = storyTipoVideo();
+  if(!tipo) throw new ErroApi("Este navegador não grava vídeo. Use o Chrome, o Edge ou o Safari atualizado no computador.");
+  const cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
+  const stream = cv.captureStream(30), partes = [];
+  const rec = new MediaRecorder(stream, {mimeType:tipo, videoBitsPerSecond:8000000});
+  rec.ondataavailable = e => { if(e.data?.size) partes.push(e.data); };
+  const parou = new Promise(ok => { rec.onstop = ok; });
+  desenharStory(cv, st, 0); rec.start(250);
+  const dur = segundos ?? (+st.d.dur + 0.5), t0 = performance.now();
+  await new Promise(ok => { const passo = () => { const t = (performance.now() - t0) / 1000; desenharStory(cv, st, t); t < dur ? setTimeout(passo, 1000 / 30) : ok(); }; passo(); });
+  rec.stop(); await parou; stream.getTracks().forEach(x => x.stop());
+  return new Blob(partes, {type:tipo.split(";")[0]});
+}
+function storyBaixar(blob, nome){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+
+/* ---------------------------------------------------------------- o bloco da peça */
+let STORY_ATIVO = null;          // {peca, st, acervo, ctx, quadro, ...} do Story aberto na tela
+function storyEstilo(){
+  if(document.getElementById("story-estilo")) return;
+  const s = document.createElement("style"); s.id = "story-estilo";
+  s.textContent = `.story-grade{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:18px;align-items:start}
+  .story-tela{position:relative;width:100%;max-width:290px;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#0B1B3F;box-shadow:0 6px 20px rgba(1,31,72,.25)}
+  .story-tela canvas{width:100%;height:100%;display:block}
+  .story-tela .story-zona{position:absolute;left:0;right:0;background:repeating-linear-gradient(45deg,rgba(188,21,27,.22) 0 8px,transparent 8px 16px);pointer-events:none}
+  .story-galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin:8px 0}
+  .story-galeria button{border:2px solid var(--linha);border-radius:12px;background:#fff;padding:4px;cursor:pointer;text-align:center;font-size:.72rem;color:var(--marinho);font-weight:700}
+  .story-galeria button[aria-pressed=true]{border-color:var(--vermelho)}
+  .story-galeria canvas{width:100%;aspect-ratio:9/16;border-radius:8px;display:block;margin-bottom:3px;background:#0B1B3F}
+  .story-filtro{display:flex;flex-wrap:wrap;gap:6px}
+  .story-confs{list-style:none;padding:0;margin:8px 0}.story-confs li{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--linha);font-size:.88rem}
+  .story-confs i{font-style:normal;font-weight:800;width:20px;text-align:center}.story-confs .ok i{color:#1E7B34}.story-confs .warn i{color:#A86A00}.story-confs .err i{color:var(--vermelho)}
+  @media (max-width:640px){.story-grade{grid-template-columns:1fr}.story-tela{margin:0 auto;max-width:240px}}`;
+  document.head.appendChild(s);
+}
+const storyCampoHtml = (k, d, pad, des) => {
+  const c = STORY_CAMPOS[k]; if(!c) return "";
+  const id = "story-c-" + k, v = d[k], ex = pad[k] && typeof pad[k] === "string" ? ` placeholder="Ex.: ${h(String(pad[k]).split("\n")[0])}"` : "";
+  if(c.tipo === "check") return `<label><input type="checkbox" id="${id}" data-story-campo="${k}"${v ? " checked" : ""}${des}> ${h(c.rot)}</label>`;
+  const rot = `<label for="${id}">${h(c.rot)}</label>`, dica = c.dica ? `<p class="sub" style="margin:2px 0 0">${h(c.dica)}</p>` : "";
+  if(c.tipo === "sel") return `<div>${rot}<select id="${id}" data-story-campo="${k}"${des}>${c.ops.map(([o, n]) => `<option value="${h(o)}"${o === v ? " selected" : ""}>${h(n)}</option>`).join("")}</select>${dica}</div>`;
+  if(c.tipo === "area") return `<div>${rot}<textarea id="${id}" data-story-campo="${k}" maxlength="${c.max}" rows="${c.linhas || 2}"${ex}${des}>${h(v ?? "")}</textarea>${dica}</div>`;
+  return `<div>${rot}<input id="${id}" type="text" data-story-campo="${k}" maxlength="${c.max}" value="${h(v ?? "")}"${ex}${des}>${dica}</div>`;
+};
+function storyCamposHtml(st, des){
+  const m = SM.M[st.molde], d = st.d, pad = m.padrao;
+  const ordem = ["eyebrow", "titulo", "destaque", "numero", "unidade", "dia", "mes", "semana", "faltam", "veredito", "antes", "depois", "apoio", "itens", "pilula", "saudacao", "nome", "cargo", "nota"];
+  const textos = ordem.filter(k => m.campos.includes(k) || (k === "titulo"));
+  const fotoSel = (k, rot, lista) => `<div><label for="story-foto-${k}">${rot}</label><select id="story-foto-${k}" data-story-foto="${k}"${des}>
+      <option value="">— nenhuma —</option>${lista.map(a => `<option value="${a.imagem_id}"${st.fotos[k] === a.imagem_id ? " selected" : ""}>${h(a.rotulo)}</option>`).join("")}</select></div>`;
+  const acervo = STORY_ATIVO?.acervo || [];
+  return `<p class="sub" style="margin:0 0 6px"><b>${h(m.nome)}</b>: ${h(m.uso)}</p>
+    <div class="grade">
+      <div><label for="story-paleta">Cores</label><select id="story-paleta" data-story-campo="paleta"${des}>${Object.entries(SM.PAL).map(([k, p]) => `<option value="${k}"${k === d.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>
+      <div><label for="story-anim">Animação do texto</label><select id="story-anim" data-story-campo="anim"${des}>${Object.entries(SM.ANIM).map(([k, n]) => `<option value="${k}"${k === d.anim ? " selected" : ""}>${h(n)}</option>`).join("")}</select></div>
+      <div><label for="story-dur">Duração (segundos)</label><input id="story-dur" type="number" min="4" max="15" step="1" data-story-campo="dur" value="${h(d.dur)}"${des}></div></div>
+    <label><input type="checkbox" data-story-campo="caps"${d.caps ? " checked" : ""}${des}> Título em letras maiúsculas</label>
+    ${textos.map(k => storyCampoHtml(k, d, pad, des)).join("")}
+    ${storyUsaPessoa(m) ? `<div class="grade">${storyCampoHtml("pessoa", d, pad, des)}${fotoSel("pessoa", "Foto da pessoa (acervo, grupo Sócios)", acervo.filter(a => a.grupo === "socios"))}</div>` : ""}
+    ${storyUsaFundo(m) ? `<div class="grade">${fotoSel("fundo", "Foto de fundo (acervo da Artecon)", acervo)}</div>` : ""}
+    ${["cta", "contato", "zoom", "efeito"].filter(k => m.campos.includes(k)).map(k => storyCampoHtml(k, d, pad, des)).join("")}
+    ${m.campos.includes("contato") ? `<div class="grade">${["tel", "end1", "end2"].map(k => `<div><label for="story-c-${k}">${{tel:"Telefone", end1:"Endereço (linha 1)", end2:"Endereço (linha 2)"}[k]}</label>
+      <input id="story-c-${k}" type="text" maxlength="40" data-story-campo="${k}" value="${h(d[k] || "")}"${des}></div>`).join("")}</div>` : ""}`;
+}
+/* O bloco do Story na peça (só quem edita). A configuração vai num campo escondido do formulário da peça ("story"): o Salvar de sempre
+   grava junto com o resto, com a mesma trava da versão; o que não foi salvo aparece como alteração não salva. */
+function blocoStory(p, ed, travada){
+  if(!ed || p.formato !== "story") return "";
+  storyEstilo();
+  const st = storyDe(p), des = travada ? " disabled" : "", novo = !(p.story && typeof p.story === "object" && Object.keys(p.story).length);
+  return `<section class="story-estudio" id="story-estudio" data-peca="${p.id}">
+    <h3>Story animado</h3>
+    <p class="sub">Escolha um dos 24 moldes, escreva os textos e confira: a prévia mostra o Story como sai (1080 × 1920), com as faixas que o Instagram cobre marcadas.
+      Salve a peça e baixe o vídeo para postar nos Stories do Instagram e do Facebook pelo celular (a publicação automática dos Stories vem numa próxima versão).</p>
+    <textarea name="story" id="story-dados" hidden${novo ? ' data-novo="1"' : ""}${des}>${h(JSON.stringify(st))}</textarea>
+    <div class="story-grade">
+      <div><div class="story-tela" id="story-tela"><canvas width="540" height="960" id="story-canvas" role="img" aria-label="Prévia do Story"></canvas>
+          <div class="story-zona" style="top:0;height:${(SM.ZT / SM.H * 100).toFixed(2)}%" hidden></div><div class="story-zona" style="bottom:0;height:${((SM.H - SM.ZB) / SM.H * 100).toFixed(2)}%" hidden></div></div>
+        <div class="acoes"><button class="btn peq sec" type="button" data-acao="story-repetir">↻ Repetir</button>
+          <label class="sub" style="margin:0"><input type="checkbox" id="story-ver-zonas"> Ver as faixas do Instagram</label></div></div>
+      <div>
+        <details id="story-moldes"${p.story && Object.keys(p.story).length ? "" : " open"}><summary><b>Molde: <span id="story-molde-nome">${h(SM.M[st.molde].nome)}</span></b> (trocar: 24 moldes)</summary>
+          <div class="story-filtro" role="group" aria-label="Grupos de moldes"><button class="chip" type="button" data-acao="story-grupo" data-grupo="" aria-pressed="true">Todos (24)</button>
+            ${STORY_GRUPOS.map(([n, ids]) => `<button class="chip" type="button" data-acao="story-grupo" data-grupo="${h(n)}" aria-pressed="false">${h(n)} (${ids.length})</button>`).join("")}</div>
+          <div class="story-galeria" id="story-galeria">${STORY_GRUPOS.flatMap(([n, ids]) => ids.map(id => `<button type="button" data-acao="story-molde" data-molde="${id}" data-grupo="${h(n)}"
+            aria-pressed="${id === st.molde}"${des}><canvas width="180" height="320" data-story-mini="${id}" aria-hidden="true"></canvas>${h(SM.M[id].nome)}</button>`)).join("")}</div></details>
+        <div id="story-campos">${storyCamposHtml(st, des)}</div>
+        <h4 style="margin:12px 0 2px">Conferências</h4><ul class="story-confs" id="story-confs" aria-live="polite"></ul>
+        <div class="acoes"><button class="btn verde" type="button" data-acao="story-video">Baixar o vídeo do Story</button>
+          <button class="btn sec" type="button" data-acao="story-png">Baixar a imagem (PNG)</button>
+          <span class="sub" id="story-andamento" role="status" aria-live="polite"></span></div>
+        <p class="sub">O vídeo sai do Story <b>salvo</b> e só com as conferências sem vermelho. O botão desenhado não é link: no Story manual, ponha a figurinha de link pelo celular.</p>
+      </div></div></section>`;
+}
+/* Depois de desenhar a peça: o acervo (só a lista; a foto escolhida vem do banco), as imagens, a prévia animada e as miniaturas */
+async function montarStory(p, ctx){
+  const box = $("#story-estudio"); if(!box) { STORY_ATIVO = null; return; }
+  const lista = (typeof listaAcervo === "function" ? await listaAcervo() : null) || [];
+  const acervo = lista.map(a => ({imagem_id:a.imagem_id, grupo:a.grupo, rotulo:`${a.grupo === "socios" ? "Sócios" : "Ambiente"} · ${a.nome || "foto " + a.id}`}));
+  const st = storyDe(p);
+  STORY_ATIVO = {peca:p.id, data:p.data, st, acervo, ctx:{...ctx, grupoFoto:id => acervo.find(a => a.imagem_id === id)?.grupo}, t0:performance.now(), vez:(STORY_ATIVO?.vez || 0) + 1};
+  if(acervo.length) $("#story-campos").innerHTML = storyCamposHtml(st, $("#story-estudio [data-story-campo]")?.disabled ? " disabled" : "");
+  await storyMontarImagens(st);
+  storyAtualizar(false);
+  storyMiniaturas();
+  const vez = STORY_ATIVO.vez, cv = $("#story-canvas");
+  const passo = now => {
+    if(!STORY_ATIVO || STORY_ATIVO.vez !== vez || !document.body.contains(cv)) return;
+    const a = STORY_ATIVO, dur = +a.st.d.dur + 1.2; let t = (now - a.t0) / 1000;
+    if(t > dur){ a.t0 = now; t = 0; }
+    desenharStory(cv, a.st, matchMedia("(prefers-reduced-motion: reduce)").matches ? +a.st.d.dur : t);
+    requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+}
+function storyMiniaturas(){
+  for(const c of document.querySelectorAll("[data-story-mini]")){
+    const m = SM.M[c.dataset.storyMini], d = m.id === STORY_ATIVO?.st.molde ? STORY_ATIVO.st.d : {...m.padrao, tel:STORY_FONE.tel, end1:STORY_FONE.end1, end2:STORY_FONE.end2, legal:true};
+    desenharStory(c, {molde:m.id, d, fotos:{}}, +d.dur + 2);
+  }
+}
+/* Uma mudança nos campos: o estado, o campo escondido do formulário (só se mudou de verdade), a prévia e as conferências */
+function storyAtualizar(gravar = true){
+  const a = STORY_ATIVO; if(!a) return;
+  if(gravar){
+    const campo = $("#story-dados"), novo = JSON.stringify(a.st);
+    if(campo && campo.value !== novo) campo.value = novo;
+  }
+  const confs = conferirStory(a.st, a.ctx), ic = {ok:"✓", warn:"!", err:"×"};
+  const ul = $("#story-confs");
+  if(ul) ul.innerHTML = confs.map(([s, t, x]) => `<li class="${s}"><i aria-hidden="true">${ic[s]}</i><div><b>${h(t)}</b> <span>${h(x)}</span></div></li>`).join("");
+  a.erros = confs.filter(c => c[0] === "err").length;
+}
+function storyLerCampo(el){
+  const a = STORY_ATIVO; if(!a) return;
+  const k = el.dataset.storyCampo, m = SM.M[a.st.molde];
+  const d = {...a.st.d, [k]:el.type === "checkbox" ? el.checked : el.value};
+  a.st = {...a.st, d:storyDados(m, d, false)};
+  if(k === "dur" || k === "anim") a.t0 = performance.now();
+  storyAtualizar();
+  const mini = document.querySelector(`[data-story-mini="${a.st.molde}"]`); if(mini) desenharStory(mini, a.st, +a.st.d.dur + 2);
+}
+async function storyLerFoto(el){
+  const a = STORY_ATIVO; if(!a) return;
+  a.st = {...a.st, fotos:{...a.st.fotos, [el.dataset.storyFoto]:Number(el.value) || null}};
+  await storyMontarImagens(a.st); storyAtualizar(); storyMiniaturas();
+}
+function storyPodeBaixar(el){
+  const a = STORY_ATIVO; if(!a) throw new ErroApi("Abra a peça de novo.");
+  const f = el.closest("form[data-form=peca]");
+  if(f && typeof pecaMudou === "function" && pecaMudou(f)) throw new ErroApi("Há alterações não salvas na peça: salve antes de baixar (o arquivo sai do Story salvo).");
+  if($("#story-dados")?.dataset.novo) throw new ErroApi("Salve a peça com o Story antes de baixar (o arquivo sai do Story salvo).");
+  storyAtualizar(false);
+  if(a.erros) throw new ErroApi("Corrija o que está em vermelho nas Conferências antes de baixar.");
+  return a;
+}
+const storyNomeArquivo = (a, ext) => `story-${a.data}-peca-${a.peca}.${ext}`;
+
+const STORY = {
+  acoes:{
+    "story-molde": el => { const a = STORY_ATIVO; if(!a || el.disabled) return;
+      a.st = storyTrocarMolde(a.st, el.dataset.molde); a.t0 = performance.now();
+      document.querySelectorAll("[data-acao=story-molde]").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
+      $("#story-molde-nome").textContent = SM.M[a.st.molde].nome;
+      $("#story-campos").innerHTML = storyCamposHtml(a.st, "");
+      storyAtualizar(); },
+    "story-grupo": el => { document.querySelectorAll("[data-acao=story-grupo]").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
+      document.querySelectorAll("#story-galeria [data-acao=story-molde]").forEach(b => { b.hidden = !!el.dataset.grupo && b.dataset.grupo !== el.dataset.grupo; }); },
+    "story-repetir": () => { if(STORY_ATIVO) STORY_ATIVO.t0 = performance.now(); },
+    "story-png": el => { const a = storyPodeBaixar(el), cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
+      desenharStory(cv, a.st, +a.st.d.dur + 3);
+      return new Promise(ok => cv.toBlob(b => { storyBaixar(b, storyNomeArquivo(a, "png")); recado("Imagem do Story baixada (1080 × 1920)."); ok(); }, "image/png")); },
+    "story-video": async el => { const a = storyPodeBaixar(el), and = $("#story-andamento");
+      if(and) and.textContent = `Gravando o vídeo (${a.st.d.dur} s)…`;
+      try{ const b = await gravarVideoStory(a.st); storyBaixar(b, storyNomeArquivo(a, b.type === "video/mp4" ? "mp4" : "webm"));
+        recado(`Vídeo do Story baixado (${b.type === "video/mp4" ? "MP4" : "WebM"}, 1080 × 1920). Poste pelo celular nos Stories do Instagram e do Facebook.`); }
+      finally{ if(and) and.textContent = ""; } }},
+  forms:{}, navegacao:["story-grupo", "story-repetir"]
+};
+document.addEventListener("input", ev => { if(ev.target.matches?.("#story-estudio [data-story-campo]")) storyLerCampo(ev.target); });
+document.addEventListener("change", ev => {
+  if(ev.target.matches?.("#story-estudio select[data-story-campo], #story-estudio input[type=checkbox][data-story-campo]")) storyLerCampo(ev.target);
+  if(ev.target.matches?.("#story-estudio [data-story-foto]")) storyLerFoto(ev.target);
+  if(ev.target.id === "story-ver-zonas") document.querySelectorAll("#story-tela .story-zona").forEach(z => { z.hidden = !ev.target.checked; });
+});

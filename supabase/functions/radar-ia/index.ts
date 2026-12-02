@@ -1,6 +1,13 @@
 // =====================================================================
 // RADAR ARTECON — Edge Function "radar-ia" (v0.62.0)
 //
+// v0.69.0 — Gerar com IA do REEL da Pauta: a ação "peca" aceita a peça em formato reel (antes, "o roteiro do reel é colado à mão").
+//   A partir do TÍTULO (o texto do gancho, na coluna "chamada"), do assunto, do objetivo e das informações conferidas, a IA escreve
+//   o roteiro (gancho, de 3 a 8 cenas com a fala e o texto na tela, e a chamada final) e as legendas do Instagram e do Facebook; o
+//   roteiro é arrumado como o do kit (limparReelPeca) e passa pelas mesmas conferências da peça: fato fora das conferidas marcado
+//   com [VERIFICAR], número solto, publicidade contábil, categoria da pessoa e termo de uso de imagem. Grava em radar_pauta_pecas.ia
+//   com "reel" no lugar da "arte".
+//
 // v0.62.0 — o kit das redes com o formato combinado antes ("redes_formato") e os cartões sob medida:
 //   * "kit" aceita "redes_formato": "foto" (a notícia vai sair como foto única: a IA NÃO escreve os cartões do
 //     carrossel — pedido menor, custo menor) ou "carrossel" (os cartões saem caprichados para a sequência: uma ideia
@@ -155,7 +162,7 @@
 // Os modelos precisam estar liberados para o aplicativo "radar" na IA Central (core.ia_apps.modelos).
 // =====================================================================
 
-const VERSAO = "0.68.0";   // v0.68.0: fonte não oficial não é nomeada no texto (atribui ao órgão oficial ou de forma neutra); v0.67.0: ação "pauta_ideias" (sugere data+assunto de novas pautas); v0.66.0: Análise Artecon seção fixa no final (regra 4)
+const VERSAO = "0.69.0";   // v0.69.0: Gerar com IA do reel da Pauta (ação "peca" com formato reel: gancho, cenas e chamada final a partir do título e do assunto); v0.68.0: fonte não oficial não é nomeada no texto (atribui ao órgão oficial ou de forma neutra); v0.67.0: ação "pauta_ideias" (sugere data+assunto de novas pautas); v0.66.0: Análise Artecon seção fixa no final (regra 4)
 const env = (nome: string, padrao = "") => Deno.env.get(nome) ?? padrao;
 
 const SUPABASE_URL = env("SUPABASE_URL").replace(/\/+$/, "");
@@ -2176,13 +2183,19 @@ const REGRA_PUBLICIDADE_PECA = "(13) A PEÇA FALA DA ARTECON (não é notícia):
   "'troque de contador'); sem superlativo nem absoluto ('o melhor', 'líder', 'referência', 'nº 1', '100%', 'definitivo'); sem chamar alguém " +
   "de 'especialista' (não há título registrado); sem 'consultoria jurídica' nem 'parecer jurídico'; sem estatística vaga ('a maioria', " +
   "'milhares de empresas', 'centenas de clientes'); ";
-// o que cada tipo e cada formato de peça é, como vai à IA (notícia, reel, story e dia sem post não têm Gerar com IA nesta versão)
+// o que cada tipo e cada formato de peça é, como vai à IA (notícia, story e dia sem post não têm Gerar com IA; o reel tem desde a v0.146.0)
 const TIPO_PECA: Record<string, string> = {
   quem_cuida: "Série Quem cuida: apresenta uma pessoa da equipe e o que ela faz pelas empresas clientes",
   agenda: "Agenda da semana: os vencimentos de segunda a sexta (a lista vai na arte, desenhada pelo sistema)",
   bastidor: "Bastidor: o dia a dia da equipe da Artecon", educativo: "Educativo: uma orientação prática para o empresário",
   captacao: "Captação: um convite moderado para conhecer a Artecon", data_equipe: "Data com a equipe: uma data da empresa ou da equipe",
 };
+// v0.146.0: os tipos que só existem em reel (os de TIPO_PECA também podem sair em reel)
+const TIPO_REEL: Record<string, string> = {
+  reel: "Reel da semana: um vídeo curto de orientação ao empresário",
+  comercial: "Comercial: apresenta um serviço da Artecon, sem preço nem promessa",
+};
+const FORMATO_REEL = "Reel vertical de 30 a 45 segundos, com uma pessoa da equipe falando para a câmera (o texto na tela entra na edição)";
 const FORMATO_PECA: Record<string, string> = {
   imagem: "Imagem 4:5 (uma arte com a chamada e o apoio)", foto: "Foto (a foto da peça, com a chamada e o apoio por cima)",
   carrossel: "Carrossel (a capa, com a chamada e o apoio, e depois um cartão por lâmina)",
@@ -2291,7 +2304,8 @@ const pertoDe = (texto: string, k: number, palavra: string) =>
 function limparPeca(json: any, formato: string, agenda: boolean, nPessoas: number, nFotos: number) {
   const avisos: string[] = [], fora = new Set<string>();
   const escritos = [json?.arte?.chamada, json?.arte?.apoio, json?.instagram?.texto, json?.facebook?.texto,
-    ...(Array.isArray(json?.cartoes) ? json.cartoes : []).flatMap((c: any) => [c?.titulo, c?.texto])];
+    ...(Array.isArray(json?.cartoes) ? json.cartoes : []).flatMap((c: any) => [c?.titulo, c?.texto]),
+    json?.reel?.gancho, json?.reel?.chamada_final, ...(Array.isArray(json?.reel?.cenas) ? json.reel.cenas : []).flatMap((c: any) => [c?.fala, c?.texto_tela])];
   if (escritos.some((t) => RE_IDENTIFICACAO.test(semHtmlNemLink(t)))) {
     avisos.push("Saiu da sugestão o número de CNPJ, de registro no CRC ou de telefone que a IA escreveu (a identificação legal entra pela " +
       "tela, a partir das Configurações): confira se o texto ficou certo.");
@@ -2304,7 +2318,8 @@ function limparPeca(json: any, formato: string, agenda: boolean, nPessoas: numbe
   });
   const limpo = (t: unknown) => textoKit(pessoa(t)).split("\n").map((l) => l.replace(/[ \t]{2,}/g, " ").replace(/ +([,.;:!?])/g, "$1").trim()).join("\n");
   let arte: { chamada: string; apoio: string } | null = null;
-  if (!agenda) {
+  // v0.146.0: o reel não tem arte (é vídeo): no lugar dela, o roteiro (gancho, cenas e chamada final)
+  if (!agenda && formato !== "reel") {
     const chamadaIA = normalizarEspacos(limpo(json?.arte?.chamada)).replace(/[.\s]+$/, "");
     arte = { chamada: cortarFrase(chamadaIA, 70, false).replace(/[.\s]+$/, ""), apoio: cortarFrase(normalizarEspacos(limpo(json?.arte?.apoio)), 140) };
     if (chamadaIA.length > 70) avisos.push("A chamada da arte passou de 70 caracteres e foi encurtada: confira.");
@@ -2336,7 +2351,41 @@ function limparPeca(json: any, formato: string, agenda: boolean, nPessoas: numbe
     avisos.push(`Saiu do texto o marcador de pessoa que não está na peça (${[...fora].slice(0, 4).join(", ")}): confira a frase` +
       (nPessoas ? "." : " (ninguém está marcado em Quem aparece)."));
   }
-  return { peca: { arte, instagram, facebook, cartoes, pendencias: listaPendencias((Array.isArray(json?.pendencias) ? json.pendencias : []).map(pessoa)) }, avisos };
+  const reel = formato === "reel" ? limparReelPeca(json?.reel, limpo, avisos) : null;
+  return { peca: { arte, instagram, facebook, cartoes, ...(reel ? { reel } : {}),
+    pendencias: listaPendencias((Array.isArray(json?.pendencias) ? json.pendencias : []).map(pessoa)) }, avisos };
+}
+
+/** v0.146.0: o roteiro do reel da Pauta (Gerar com IA a partir do título e do assunto), arrumado como o do kit: o gancho e a chamada final
+ *  numa linha, as cenas em ordem, com início antes do fim e até 60 s (até 8), a fala até 300 caracteres e o texto na tela até 42 (sem
+ *  "…"); sem cena válida, a sugestão não sai. O que precisa de atenção (duração fora de 30–45 s, menos de 3 cenas, cenas não contínuas,
+ *  fala longa para o tempo, texto na tela encurtado) volta em "avisos", como no kit. "limpo": a limpeza da peça (marcador de pessoa,
+ *  HTML, link e identificação fora). */
+function limparReelPeca(r: any, limpo: (t: unknown) => string, avisos: string[]) {
+  const linha = (t: unknown, max: number, reticencias = true) => cortarFrase(normalizarEspacos(semHashtags(limpo(t))), max, reticencias);
+  const recebidas = Array.isArray(r?.cenas) ? r.cenas : [];
+  const aproveitaveis = recebidas
+    .map((c: any) => ({ de: segundos(c?.de), ate: segundos(c?.ate), fala: linha(c?.fala, 300), texto_tela: linha(c?.texto_tela, 42, false),
+                        longo: normalizarEspacos(semHashtags(limpo(c?.texto_tela))).length > 42 }))
+    .filter((c: any) => c.de >= 0 && c.de < c.ate && c.ate <= 60 && c.fala)
+    .sort((x: any, y: any) => x.de - y.de || x.ate - y.ate);
+  const validas = aproveitaveis.slice(0, 8), cenas = validas.map(({ longo: _, ...c }: any) => c);
+  if (!cenas.length) throw new Erro(502, "A IA devolveu o roteiro do reel sem cenas válidas (início e fim em segundos, até 60 s). Tente de novo.");
+  const duracao = Math.max(...cenas.map((c: any) => c.ate)), seg = (v: number) => String(v).replace(".", ",");
+  if (aproveitaveis.length > 8) avisos.push(`O roteiro veio com ${aproveitaveis.length} cenas; ficaram as 8 primeiras (até ${seg(duracao)} s): confira o fim do roteiro.`);
+  const fora = recebidas.length - aproveitaveis.length;
+  if (fora) avisos.push(`${fora} cena(s) do roteiro saíram por não ter fala ou início e fim válidos (em segundos, até 60 s): confira se o roteiro ficou completo.`);
+  if (duracao < 30 || duracao > 45) avisos.push(`O reel tem ${seg(duracao)} s: o ideal é de 30 a 45 s.`);
+  if (cenas.length < 3) avisos.push(`O roteiro do reel tem só ${cenas.length} cena(s): o ideal é de 3 a 8.`);
+  if (cenas.some((c: any, k: number) => c.de !== (k ? cenas[k - 1].ate : 0))) {
+    avisos.push("As cenas do reel não são contínuas (cada uma começa onde a anterior termina, a partir de 0 s): confira os tempos.");
+  }
+  const longas = cenas.filter((c: any) => c.fala.split(/\s+/).filter(Boolean).length > 3 * (c.ate - c.de))
+    .map((c: any) => `de ${c.de} a ${c.ate} s (${c.fala.split(/\s+/).filter(Boolean).length} palavras em ${Math.round((c.ate - c.de) * 10) / 10} s)`.replace(/\./g, ","));
+  if (longas.length) avisos.push(`Fala longa demais para o tempo da cena (o ideal é até 3 palavras por segundo): ${longas.join("; ")}.`);
+  const encurtados = validas.filter((c: any) => c.longo).map((c: any) => `de ${c.de} a ${c.ate} s`.replace(/\./g, ","));
+  if (encurtados.length) avisos.push(`Texto na tela com mais de 42 caracteres, encurtado ${encurtados.length > 1 ? "nas cenas" : "na cena"} ${encurtados.join("; ")}: confira se o sentido ficou.`);
+  return { gancho: linha(r?.gancho, 160), duracao, cenas, chamada_final: linha(r?.chamada_final, 160) };
 }
 
 /** O banco ainda sem a Pauta (o SQL da v0.21.0 não rodou): explica o que fazer em vez de mostrar o erro do PostgREST. */
@@ -2353,7 +2402,7 @@ async function peca(token: string, reg: Registro, pecaId: unknown, lido: unknown
   if (typeof pecaId !== "number" || !Number.isSafeInteger(pecaId) || pecaId <= 0) throw new Erro(400, "Peça inválida.");
   // a peça (o plano, as pessoas e as fotos só pelos ids); a coluna "ia" vem na leitura só para conferir, antes de gastar com a IA, se o
   // banco já tem a Pauta inteira
-  const [p] = await banco(token, "GET", "radar_pauta_pecas?select=id,data,tipo,formato,situacao,assunto,objetivo,observacao,quem_aparece," +
+  const [p] = await banco(token, "GET", "radar_pauta_pecas?select=id,data,tipo,formato,situacao,assunto,objetivo,observacao,quem_aparece,chamada," +
     `pessoas,fotos,conferidas,atualizado_em,ia&id=eq.${pecaId}`).catch((e) => { throw semTabelaDaPauta(e); });
   if (!p) throw new Erro(404, "Peça não encontrada.");
   if (typeof lido === "string" && lido && Date.parse(lido) !== Date.parse(p.atualizado_em)) {
@@ -2364,8 +2413,13 @@ async function peca(token: string, reg: Registro, pecaId: unknown, lido: unknown
   if (p.tipo === "sem_post" || p.formato === "story" || p.formato === "nenhum") {
     throw new Erro(400, "Sem publicação pela Pauta nesta versão (story ou dia sem post no feed): não há o que gerar.");
   }
-  if (p.tipo === "reel" || p.formato === "reel") throw new Erro(400, "O roteiro do reel é colado à mão nesta versão.");
-  if (!Object.hasOwn(TIPO_PECA, p.tipo) || !Object.hasOwn(FORMATO_PECA, p.formato)) throw new Erro(400, "Este tipo de peça não tem Gerar com IA nesta versão.");
+  // v0.146.0: o reel tem Gerar com IA (o roteiro, a partir do título — o texto do gancho — e do assunto); antes era colado à mão
+  const reel = p.formato === "reel";
+  if (reel ? !Object.hasOwn(TIPO_PECA, p.tipo) && !Object.hasOwn(TIPO_REEL, p.tipo)
+    : !Object.hasOwn(TIPO_PECA, p.tipo) || !Object.hasOwn(FORMATO_PECA, p.formato)) throw new Erro(400, "Este tipo de peça não tem Gerar com IA nesta versão.");
+  if (reel && !String(p.chamada ?? "").trim() && !String(p.assunto ?? "").trim()) {
+    throw new Erro(400, "Reel: escreva o título (o texto do gancho) ou o assunto e salve antes de gerar.");
+  }
   const marcadas: number[] = (Array.isArray(p.pessoas) ? p.pessoas : []).map(Number), nFotos = Array.isArray(p.fotos) ? p.fotos.length : 0;
   if (p.tipo === "quem_cuida" && !marcadas.length) throw new Erro(400, "Quem cuida: marque a pessoa em Quem aparece (e salve) antes de gerar.");
   const conferidas: { informacao: string; fonte: string }[] = (Array.isArray(p.conferidas) ? p.conferidas : [])
@@ -2407,16 +2461,18 @@ async function peca(token: string, reg: Registro, pecaId: unknown, lido: unknown
   const limpa = (t: string) => semMarcasDeBloco(mascarar(semLinkNemDado(t)).replace(/[ \t]+/g, " ").trim());
   const ori: Registro = reg.orientacoes?.texto ? { ...reg, orientacoes: { ...reg.orientacoes, texto: limpa(reg.orientacoes.texto) } } : reg;
   const agenda = p.tipo === "agenda", comFoto = p.formato === "foto" || p.formato === "carrossel_fotos";
-  const cartoes = !agenda && (p.formato === "carrossel" || p.formato === "carrossel_fotos");
+  const cartoes = !agenda && !reel && (p.formato === "carrossel" || p.formato === "carrossel_fotos");
   const pessoasTexto = marcadas.map((id, i) => { const x = porId.get(id);
     return `- {PESSOA${i + 1}}: ${x?.area ? "área: " + dado(x.area, 60) + "; " : ""}${registro(x) ? CATEGORIA_PECA[x.categoria] : SEM_REGISTRO}`; });
-  const entrada = `<<<TEXTO pauta>>>\nTipo: ${TIPO_PECA[p.tipo]}\nFormato: ${FORMATO_PECA[p.formato]}` +
+  const entrada = `<<<TEXTO pauta>>>\nTipo: ${TIPO_PECA[p.tipo] ?? TIPO_REEL[p.tipo]}\nFormato: ${reel ? FORMATO_REEL : FORMATO_PECA[p.formato]}` +
     (p.formato === "carrossel_fotos" ? (nFotos ? ` — ${nFotos} foto(s): um cartão por foto` : " — as fotos ainda não foram enviadas") : "") +
+    (reel ? `\nTítulo (o texto do gancho): ${dado(p.chamada, 160)}` : "") +
     `\nAssunto: ${dado(p.assunto)}\nObjetivo: ${dado(p.objetivo)}\nObservação: ${dado(p.observacao)}\n` +
     `Pessoas que aparecem: ${pessoasTexto.length ? "\n" + pessoasTexto.join("\n") : "nenhuma"}\n<<<FIM>>>\n\n` +
     `<<<TEXTO informações conferidas>>>\n${conferidas.map((c, i) => `${i + 1}. ${dado(c.informacao, 300)} (fonte: ${dado(c.fonte, 300)})`).join("\n") || "(nenhuma)"}\n<<<FIM>>>`;
   const instrucoes = "Você prepara uma peça das redes sociais da Artecon Artes Contábeis (Palhoça/SC), em português do Brasil, a partir do plano " +
     "da peça e das informações conferidas pela equipe: " + (agenda ? "a legenda do Instagram e a do Facebook (a lista de vencimentos vai na arte, desenhada pelo sistema)"
+      : reel ? "o roteiro de um reel (o gancho, as cenas com a fala e o texto na tela, e a chamada final), a legenda do Instagram e a do Facebook"
       : "a chamada e a linha de apoio da arte, a legenda do Instagram e a do Facebook" + (cartoes ? " e os cartões do carrossel" : "")) + ". Regras OBRIGATÓRIAS: " +
     "(a) FATOS: só valem os fatos das INFORMAÇÕES CONFERIDAS, com o valor exatamente como está nelas; números e datas sempre em algarismos. " +
     "Número, data, prazo, valor, percentual, norma, estatística ou o que a Artecon faz ('acompanhamos…', 'atendemos…') que não esteja nelas fica " +
@@ -2425,7 +2481,13 @@ async function peca(token: string, reg: Registro, pecaId: unknown, lido: unknown
     "(b) PESSOAS: quem aparece na peça é escrito só pelo marcador ({PESSOA1}, {PESSOA2}…), exatamente assim, e só com a categoria informada " +
     "(sem registro no CRC: nunca 'contador(a)', 'técnico(a)' nem 'especialista'); 'desde 1984' é da Artecon, não da pessoa; nada de vida pessoal, " +
     "saúde, religião ou família; sem pessoa informada, não fale de ninguém da equipe em particular" + (comFoto ? "; você não vê a foto: não descreva o que há nela" : "") + "; " +
-    (agenda ? "" : "(c) arte: 'chamada' com 8 a 10 palavras (até 70 caracteres, sem ponto final) e 'apoio' com até 140 caracteres; ") +
+    (agenda ? "" : reel ? "(c) reel de 30 a 45 segundos, para uma pessoa da equipe falar olhando para a câmera: o 'gancho' é a frase que prende nos 3 " +
+      "primeiros segundos, feita a partir do TÍTULO do plano (pode ajustar para soar natural na fala, sem mudar o sentido; sem título, a partir " +
+      "do assunto); de 3 a 8 'cenas' contínuas, com 'de' e 'ate' em segundos (a primeira começa em 0, com o gancho como fala, e cada uma " +
+      "começa onde a anterior termina), a 'fala' (até 3 palavras por segundo) e o 'texto_tela' (até 42 caracteres, a ideia da cena em poucas " +
+      "palavras); a 'chamada_final' diz o que fazer agora" + (p.tipo === "captacao" || p.tipo === "comercial" ? ", com um convite moderado ('Fale com a gente')"
+      : ", sem convite para contratar a Artecon") + "; o número ou a data que não estiver nas informações conferidas não entra na fala nem na tela; "
+      : "(c) arte: 'chamada' com 8 a 10 palavras (até 70 caracteres, sem ponto final) e 'apoio' com até 140 caracteres; ") +
     // v0.24.0 (etapa 5, item 6): o convite moderado no fim só na Captação (o tipo de peça que o plano faz para isso); nas outras, nenhum
     "(d) Instagram: uma primeira linha que prenda a atenção, com até 110 caracteres; o texto todo com até 1.300 caracteres" +
     (p.tipo === "captacao" ? ", terminando com um convite moderado ('Fale com a gente', 'Agende uma conversa'), que é o objetivo desta " +
@@ -2442,7 +2504,12 @@ async function peca(token: string, reg: Registro, pecaId: unknown, lido: unknown
   const texto = { type: "string" }, legenda = { type: "object", additionalProperties: false, required: ["texto", "hashtags"],
     properties: { texto, hashtags: { type: "array", items: texto } } };
   const campos: Record<string, unknown> = {
-    ...(agenda ? {} : { arte: { type: "object", additionalProperties: false, required: ["chamada", "apoio"], properties: { chamada: texto, apoio: texto } } }),
+    ...(agenda || reel ? {} : { arte: { type: "object", additionalProperties: false, required: ["chamada", "apoio"], properties: { chamada: texto, apoio: texto } } }),
+    // v0.146.0: o roteiro do reel (o mesmo formato do roteiro do kit das notícias, sem a legenda própria: a do Instagram serve)
+    ...(reel ? { reel: { type: "object", additionalProperties: false, required: ["gancho", "cenas", "chamada_final"],
+      properties: { gancho: texto, chamada_final: texto,
+        cenas: { type: "array", items: { type: "object", additionalProperties: false, required: ["de", "ate", "fala", "texto_tela"],
+          properties: { de: { type: "number" }, ate: { type: "number" }, fala: texto, texto_tela: texto } } } } } } : {}),
     instagram: legenda, facebook: legenda,
     ...(cartoes ? { cartoes: { type: "array", items: { type: "object", additionalProperties: false, required: ["titulo", "texto"], properties: { titulo: texto, texto } } } } : {}),
     pendencias: { type: "array", items: texto },
@@ -2460,7 +2527,12 @@ async function peca(token: string, reg: Registro, pecaId: unknown, lido: unknown
   if (novo.arte) novo.arte = { chamada: marcar(novo.arte.chamada), apoio: marcar(novo.arte.apoio) };
   novo.instagram.texto = marcar(novo.instagram.texto); novo.facebook.texto = marcar(novo.facebook.texto);
   novo.cartoes = novo.cartoes.map((c) => ({ titulo: marcar(c.titulo), texto: marcar(c.texto) }));
-  const partes = [novo.arte?.chamada ?? "", novo.arte?.apoio ?? "", novo.instagram.texto, novo.facebook.texto, ...novo.cartoes.flatMap((c) => [c.titulo, c.texto])]
+  if (novo.reel) {
+    novo.reel = { ...novo.reel, gancho: marcar(novo.reel.gancho), chamada_final: marcar(novo.reel.chamada_final),
+      cenas: novo.reel.cenas.map((c: any) => ({ ...c, fala: marcar(c.fala), texto_tela: marcar(c.texto_tela) })) };
+  }
+  const doReel = novo.reel ? [novo.reel.gancho, ...novo.reel.cenas.flatMap((c: any) => [c.fala, c.texto_tela]), novo.reel.chamada_final] : [];
+  const partes = [novo.arte?.chamada ?? "", novo.arte?.apoio ?? "", ...doReel, novo.instagram.texto, novo.facebook.texto, ...novo.cartoes.flatMap((c) => [c.titulo, c.texto])]
     .filter(Boolean);
   const textoDaPeca = partes.join("\n\n"), hashtags = [...novo.instagram.hashtags, ...novo.facebook.hashtags].join(" ");
   const avisos: string[] = [], publicidade = termosPublicidade(...partes, hashtags);
@@ -2503,7 +2575,7 @@ async function peca(token: string, reg: Registro, pecaId: unknown, lido: unknown
   avisos.push(...doLimpo);
   // os textos ficam com {PESSOA1}, {PESSOA2}… (a tela troca pelo nome na peça); "base": com o que a sugestão foi feita
   const salvo: any = { versao: 1, gerado_em: new Date().toISOString(), modelo: reg.uso?.modelo ?? MODELO, base: { tipo: p.tipo, formato: p.formato, pessoas: marcadas },
-    ...(novo.arte ? { arte: novo.arte } : {}), instagram: novo.instagram, facebook: novo.facebook, cartoes: novo.cartoes, pendencias: novo.pendencias,
+    ...(novo.arte ? { arte: novo.arte } : {}), ...(novo.reel ? { reel: novo.reel } : {}), instagram: novo.instagram, facebook: novo.facebook, cartoes: novo.cartoes, pendencias: novo.pendencias,
     avisos: [...new Set(avisos)].map((a) => avisoCurto(a)).slice(0, 12) };
   // o banco aceita até 30.000 caracteres: num caso extremo, saem os últimos avisos e depois as últimas pendências
   while (JSON.stringify(salvo).length > 28000 && (salvo.avisos.length || salvo.pendencias.length)) (salvo.avisos.length ? salvo.avisos : salvo.pendencias).pop();
