@@ -39,7 +39,7 @@
    v0.44.0: só a versão e o recado do banco. O teleprompter com gravação pelo navegador fica em radar-video.js (o quadro do reel
    desta peça); as letras grandes, no index.html.
    ==================================================================== */
-const PAUTA_VERSAO = "0.146.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const PAUTA_VERSAO = "0.147.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 
 const TIPOS_PAUTA = {noticia:"Notícia do Radar", reel:"Reel da semana", quem_cuida:"Série Quem cuida", agenda:"Agenda da semana",
   bastidor:"Bastidor", educativo:"Educativo", captacao:"Captação", comercial:"Comercial (venda de serviços)", data_equipe:"Data com a equipe", sem_post:"Sem post no feed"};
@@ -107,6 +107,8 @@ function depoisDeDesenharPauta(){
   if(typeof depoisDeDesenharVideo === "function") depoisDeDesenharVideo();      // v0.22.0: a situação do vídeo do reel (radar-video.js)
   // v0.146.0: o Story animado da peça de formato "story" (radar-stories.js): a prévia, as miniaturas dos 24 moldes e as conferências
   if(typeof montarStory === "function") montarStory(E.pauta.story?.peca || {}, E.pauta.story?.ctx || {}).catch(e => recado(e.message || String(e), "erro"));
+  // v0.147.0: o reel animado (radar-stories.js), na peça de reel
+  if(typeof montarReelAnimado === "function") montarReelAnimado({id:E.pauta.aberta?.id, data:E.pauta.aberta?.data}).catch(e => recado(e.message || String(e), "erro"));
 }
 
 /* "Publicada" não é situação gravada: sai dos envios (radar_redes_envios) e do registro manual; o resto é a situação da peça. A aprovada
@@ -623,7 +625,9 @@ async function telaPeca(id){
   const semPauta = p.tipo === "sem_post" || ["story", "nenhum"].includes(p.formato), vaiAoAr = !semPauta && p.tipo !== "noticia";
   // v0.146.0: a peça de Story (não "sem post") tem o Story animado (radar-stories.js), com quem aparece e as informações conferidas
   const ehStory = p.formato === "story" && p.tipo !== "sem_post", comStory = ehStory && ed && typeof blocoStory === "function";
-  E.pauta.story = comStory ? {peca:p, ctx:{conferidas:conferidasDe(p), pessoas:p.pessoas, termoFalha:termos.some(t => t.motivo_instagram || t.motivo_facebook)}} : null;
+  // v0.147.0: na Imagem 4:5 e no Carrossel (não agenda), o Estilo da arte: o padrão do Radar ou um dos 24 moldes (radar-stories.js)
+  const comEstilo = vaiAoAr && ed && typeof storyNoFeed === "function" && storyNoFeed(p);
+  E.pauta.story = comStory || comEstilo ? {peca:p, ctx:{conferidas:conferidasDe(p), pessoas:p.pessoas, termoFalha:termos.some(t => t.motivo_instagram || t.motivo_facebook)}} : null;
   const comFotos = ["foto", "carrossel_fotos"].includes(p.formato) || p.fotos.length > 0;
   const comCartoes = ["carrossel", "carrossel_fotos"].includes(p.formato) || cartoesDe(p).length > 0;
   const comRoteiro = p.formato === "reel" || !!p.roteiro;
@@ -639,7 +643,7 @@ async function telaPeca(id){
     ${p.situacao === "aprovada" ? `<div class="aviso info" id="peca-aprovada">A peça está aprovada: o que vai ao ar e a hora não mudam. Para mudar, use Desfazer aprovação.${ed ? " O plano (assunto, objetivo, observação e quem aparece) continua livre." : ""}</div>` : ""}
     ${p.situacao === "cancelada" ? `<div class="aviso alerta" id="peca-cancelada">Peça cancelada.${ed ? " Para voltar a trabalhar nela, clique em Reabrir." : ""}</div>` : ""}
     ${erros.map(e => `<div class="aviso erro peca-erro"><b>${h(NOME_REDE[e.canal] || e.canal)}: não saiu.</b> ${h(e.erro || "A publicação não foi concluída.")}</div>`).join("")}
-    ${p.tipo === "noticia" ? `<div class="aviso info">Dia de notícia: publique por <button class="link" type="button" data-acao="aba" data-aba="assuntos">Assuntos</button> ou <button class="link" type="button" data-acao="aba" data-aba="publicacoes">Publicações</button> (o kit das redes do conteúdo).</div>` : ""}
+    ${p.tipo === "noticia" && !ehStory ? `<div class="aviso info">Dia de notícia: publique por <button class="link" type="button" data-acao="aba" data-aba="assuntos">Assuntos</button> ou <button class="link" type="button" data-acao="aba" data-aba="publicacoes">Publicações</button> (o kit das redes do conteúdo).</div>` : ""}
     ${semPauta && !ehStory ? `<div class="aviso info">Sem publicação pela Pauta nesta versão (story ou dia sem post no feed).</div>` : ""}
     ${ehStory ? `<div class="aviso info" id="peca-story-aviso">Story: monte abaixo e baixe o vídeo para postar pelo celular nos Stories do Instagram e do Facebook. A publicação automática dos Stories vem numa próxima versão.${ed && typeof blocoStory !== "function" ? " <b>O arquivo radar-stories.js não carregou: aperte Ctrl+F5.</b>" : ""}${ed && typeof STORY_VERSAO === "string" && STORY_VERSAO !== VERSAO ? ` <b>O arquivo do Story (radar-stories.js, v${h(STORY_VERSAO)}) é de outra versão: aperte Ctrl+F5.</b>` : ""}</div>` : ""}
     ${ehAdmin() && p.situacao !== "cancelada" ? `<div class="painel" id="peca-mudar-data"><h3 style="margin:0 0 4px">Mudar o dia e a hora</h3>
@@ -696,9 +700,11 @@ async function telaPeca(id){
           <div class="acoes"><button class="btn verde" type="button" data-acao="peca-venda-gerar" data-id="${p.id}">Escrever o roteiro de venda com a IA</button></div></div>` : ""}
         ${comRoteiro ? `<label for="peca-roteiro">Roteiro do reel (colado do plano ou trazido do Gerar com IA: a “Fala” é o que o corretor de vídeo compara com a gravação; a cartela final com a identificação legal o corretor grava)</label>
           <textarea id="peca-roteiro" name="roteiro" maxlength="6000" rows="8"${desAr}>${h(p.roteiro)}</textarea>` : ""}
+        ${p.formato === "reel" && ed && typeof blocoReelAnimado === "function" ? blocoReelAnimado(p, travada) : ""}
         <p class="sub">Legenda vazia: o canal não entra. Cada legenda leva no fim a identificação legal: ${faltaIdentificacao().length
           ? `<b>falta ${faltaIdentificacao().join(" e ")} em Configurações → Assinatura</b> (o administrador preenche; sem isso a peça não fica pronta).` : h(linhaIdentificacao()) + "."}</p>
         <div class="peca-legendas">${legenda("instagram")}${legenda("facebook")}</div>
+        ${comEstilo ? blocoStory(p, ed, travada) : ""}
         ${blocoArtePeca(p, ed)}
         <div id="peca-conferencia" class="peca-conferencia" hidden></div>` : ""}
       <details class="peca-plano"${vaiAoAr ? "" : " open"}><summary>Plano (assunto, objetivo, observação e quem aparece)</summary>
@@ -777,7 +783,7 @@ function corpoDaPeca(f){
   // v0.146.0: o Story animado (radar-stories.js): vai quando mudou ou quando a peça ainda não tem Story gravado (o molde sugerido)
   const story = f.elements.story;
   if(story && !story.disabled && (story.value !== story.defaultValue || story.dataset.novo)){
-    try{ corpo.story = JSON.parse(story.value); }catch(e){ throw new ErroApi("O Story da tela não pôde ser lido: recarregue a página e refaça."); }
+    try{ corpo.story = story.value.trim() ? JSON.parse(story.value) : {}; }catch(e){ throw new ErroApi("O Story da tela não pôde ser lido: recarregue a página e refaça."); }
   }
   return corpo;
 }
@@ -975,6 +981,25 @@ async function desenharPeca(d){
     if(junto && cx.measureText(junto).width <= LARG) linhasLegal[linhasLegal.length - 1] = junto; else linhasLegal.push(p); }
   if(linhasLegal.length > 3 || larga(linhasLegal)){ cortes.add("identificacao"); linhasLegal = quebrar(legal, 3); }
   const passoLegal = Math.round(pxL * 1.3), TOPO = A - linhasLegal.length * passoLegal - 48;
+  // a faixa legal e o arquivo (o fim de toda lâmina)
+  const fechar = () => {
+    cx.fillStyle = "#fff"; cx.fillRect(0, TOPO, L, A - TOPO); cx.fillStyle = "#011F48"; cx.font = fonte(500, pxL); cx.textBaseline = "middle";
+    linhasLegal.forEach((l, i) => escrever(l, M, TOPO + 24 + passoLegal * (i + .5)));
+    let dados = "";
+    for(const q of [0.9, 0.85, 0.8, 0.7, 0.6]){ dados = cv.toDataURL("image/jpeg", q); if(dados.length <= LIMITE_IMAGEM) break; }
+    if(dados.length > LIMITE_IMAGEM) throw new ErroApi("A lâmina ficou grande demais para guardar (a foto tem detalhe demais): troque a foto.");
+    return {dados, textos, cortes:[...cortes]};
+  };
+  // v0.147.0: a lâmina num dos 24 moldes (radar-stories.js): o desenho do molde acima da faixa legal e a página ("2/6") no canto
+  if(d.modelo === "molde"){
+    if(typeof storyLamina !== "function") throw new ErroApi("O arquivo radar-stories.js (os moldes) não carregou: aperte Ctrl+F5 ou volte ao Estilo “Padrão do Radar”.");
+    const r = await storyLamina(d, L, TOPO);
+    if(r.erro) throw new ErroApi(r.erro);
+    cx.drawImage(r.canvas, 0, 0); textos.push(...r.textos); r.cortes.forEach(c => cortes.add(c));
+    if(d.pagina){ cx.font = fonte(700, 28); cx.textBaseline = "middle"; const w = cx.measureText(d.pagina).width + 40;
+      cx.fillStyle = "rgba(1,31,72,.55)"; caixa(L - M - w, 40, w, 56, 28); cx.fillStyle = "#fff"; escrever(d.pagina, L - M - w + 20, 68); }
+    return fechar();
+  }
   // o fundo: marinho; no modelo "foto", a foto em capa cheia até a faixa legal, com sombra no alto (o logotipo) e o véu embaixo (o texto)
   const foto = d.modelo === "foto" && d.imagem ? await carregar(d.imagem) : null;
   if(d.modelo === "foto" && d.imagem && !(foto && foto.naturalWidth && foto.naturalHeight)) throw new ErroApi("Não foi possível ler a foto da peça: envie de novo.");
@@ -1044,13 +1069,7 @@ async function desenharPeca(d){
         for(const l of quebrar(d.texto, Math.max(1, Math.floor((fim - y) / passo)), "texto")){ escrever(l, M, y); y += passo; } }
     }
   }
-  // a faixa legal
-  cx.fillStyle = "#fff"; cx.fillRect(0, TOPO, L, A - TOPO); cx.fillStyle = "#011F48"; cx.font = fonte(500, pxL); cx.textBaseline = "middle";
-  linhasLegal.forEach((l, i) => escrever(l, M, TOPO + 24 + passoLegal * (i + .5)));
-  let dados = "";
-  for(const q of [0.9, 0.85, 0.8, 0.7, 0.6]){ dados = cv.toDataURL("image/jpeg", q); if(dados.length <= LIMITE_IMAGEM) break; }
-  if(dados.length > LIMITE_IMAGEM) throw new ErroApi("A lâmina ficou grande demais para guardar (a foto tem detalhe demais): troque a foto.");
-  return {dados, textos, cortes:[...cortes]};
+  return fechar();
 }
 /* O que vai na arte, lido do formulário da peça (o que está na tela, salvo ou não) */
 function dadosPeca(f){
@@ -1060,7 +1079,7 @@ function dadosPeca(f){
   return {tipo:f.elements.tipo?.value || f.dataset.tipo, formato:f.elements.formato?.value || f.dataset.formato, chamada:v("chamada"), apoio:v("apoio"),
     cartoes:linhas("#peca-cartoes", [["titulo", "[name=cartao-titulo]"], ["texto", "[name=cartao-texto]"]]),
     lista:linhas("#peca-conferidas", [["informacao", "[name=conf-informacao]"]]).map(c => c.informacao),
-    fotos:JSON.parse(f.dataset.fotos || "[]"), ...linhasDasPessoas(pessoasDoForm(f).map(id => (E.pauta.pessoas || {})[id]).filter(Boolean))};
+    fotos:JSON.parse(f.dataset.fotos || "[]"), estilo:typeof storyEstiloDoForm === "function" ? storyEstiloDoForm(f) : null, ...linhasDasPessoas(pessoasDoForm(f).map(id => (E.pauta.pessoas || {})[id]).filter(Boolean))};
 }
 /* As linhas das pessoas na arte: uma por pessoa ("pessoas") e, para quando não cabem, as sem registro da mesma área numa linha só
    ("pessoasJuntas": "Ana, Bruno e Carla · Departamento Pessoal"; quem tem registro fica na própria linha, com a categoria e o CRC) */
@@ -1080,6 +1099,9 @@ function linhasDasPessoas(lista){
 function laminasPeca(d){
   let l;
   if(["reel", "story", "nenhum"].includes(d.formato) || ["noticia", "sem_post"].includes(d.tipo)) l = [];
+  // v0.147.0: o Estilo da arte com um dos 24 moldes (Imagem 4:5 e Carrossel): a capa no molde e os cartões no mesmo estilo
+  else if(d.estilo && ["imagem", "carrossel"].includes(d.formato) && d.tipo !== "agenda")
+    l = [{modelo:"molde", estilo:d.estilo, titulo:d.chamada, texto:d.apoio}, ...(d.formato === "carrossel" ? d.cartoes.map(c => ({modelo:"molde", estilo:d.estilo, cartao:true, titulo:c.titulo, texto:c.texto})) : [])];
   else if(d.formato === "carrossel_fotos") l = d.fotos.map((id, i) => ({modelo:"foto", foto:id, titulo:d.cartoes[i]?.titulo || (i ? "" : d.chamada), texto:d.cartoes[i]?.texto || (i ? "" : d.apoio)}));
   else if(d.formato === "carrossel") l = [{modelo:d.fotos.length ? "foto" : "texto", foto:d.fotos[0] || null, titulo:d.chamada, texto:d.apoio},
     ...d.cartoes.map(c => ({modelo:"texto", titulo:c.titulo, texto:c.texto}))];
@@ -1205,7 +1227,7 @@ function textosDaPeca(f, canais){
     ...[...f.querySelectorAll("#peca-cartoes .cartao-linha")].map((l, i) => [`no cartão nº ${i + 1}`,
       (l.querySelector("[name=cartao-titulo]")?.value || "") + "\n" + (l.querySelector("[name=cartao-texto]")?.value || "")]),
     ...(naAgenda ? [...f.querySelectorAll("#peca-conferidas [name=conf-informacao]")].map((c, i) => [`na linha ${i + 1} da agenda (na arte)`, c.value]) : []),
-    ["roteiro", v("roteiro")]].filter(([, t]) => t.trim());
+    ["roteiro", v("roteiro")], ["no molde da arte (Estilo da arte)", typeof storyTextosFeed === "function" ? storyTextosFeed(f) : ""]].filter(([, t]) => t.trim());
 }
 /* A conferência antes de marcar como pronta e de aprovar (a peça salva): a lista do banco (radar_pauta_conferir: travam) e o que só a
    tela confere — os termos que a publicidade da profissão não usa (as travas da lista compartilhada e todos os de TERMOS_PECA) e a
@@ -1215,6 +1237,13 @@ async function conferirPecaTela(f, canais, artes){
   const travas = (Array.isArray(r?.problemas) ? r.problemas : []).map(String), avisos = [], onde = textosDaPeca(f, canais);
   const achados = onde.map(([lugar, t]) => [lugar, [...new Set([...termosPublicidade(t).trava, ...termosPeca(t)])]]).filter(([, l]) => l.length);
   if(achados.length) travas.push(msgTermosPeca(achados));
+  // v0.147.0: os números dos campos do molde (Estilo da arte) também precisam estar nas informações conferidas salvas
+  const doMolde = typeof storyTextosFeed === "function" ? storyTextosFeed(f) : "";
+  if(doMolde){
+    const fonte = JSON.parse(f.dataset.conferidas || "[]").map(c => `${c.informacao || ""} ${c.fonte || ""}`).join(" "), dig = x => String(x).replace(/[^\d]/g, "");
+    const sem = [...new Set(doMolde.match(/\d+(?:[.,\/]\d+)*%?/g) || [])].filter(n => !fonte.includes(n) && !(dig(n).length >= 2 && dig(fonte).includes(dig(n))));
+    if(sem.length) travas.push(`Números que não estão nas informações conferidas: ${sem.join(", ")} (no molde da arte). Acrescente cada um em Informações conferidas, com a fonte (ou tire do molde)`);
+  }
   (artes || []).forEach((a, i) => { if((a.cortes || []).includes("identificacao")) travas.push(msgCortePeca(i + 1, ["identificacao"]));
     const outros = (a.cortes || []).filter(k => k !== "identificacao"); if(outros.length) avisos.push(msgCortePeca(i + 1, outros)); });
   const travados = achados.flatMap(([, l]) => l), aviso = termosPublicidade(...onde.map(([, t]) => t)).aviso.filter(x => !travados.some(y => y.includes(x)));

@@ -1,4 +1,20 @@
-# Radar Artecon — Relatório de testes (v0.146.0)
+# Radar Artecon — Relatório de testes (v0.147.0)
+
+**v0.147.0 — Os 24 moldes na notícia, na Imagem 4:5 e no Carrossel; reel animado; música e narração (tela + função radar-voz)**
+(03/12/2026): `test_radar_funcao_voz.py` (novo) — a função `radar-voz` de verdade no Deno, com o banco real e um Azure de mentira: só
+o editor e o administrador pedem (o leitor, o visitante e a chave interna não; o diagnóstico só o administrador); um pedido ao Azure por
+texto, com a voz fixa (outra não passa), o SSML escapado e sem as marcas do roteiro; o texto vazio volta vazio sem pedido; os limites
+(14 trechos, 400 por trecho, 3.000 no total); o 429 tenta de novo uma vez; a chave recusada e os segredos faltando dão o recado em
+português; a chave e o texto nunca vão ao registro. A função também foi conferida contra o Azure de verdade (região brazilsouth):
+devolveu MP3 de 24 kHz para as duas falas. `test_radar_telas.py` — “Criar Story desta notícia” (administrador) cria o Story de hoje
+montado, com as frases com número nas Informações conferidas (sem as marcas do texto) e sem duplicar; o “Estilo da arte” do Carrossel
+e da Imagem 4:5 (o molde sugerido sem os exemplos, as lâminas redesenhadas, a faixa legal branca no pé, o molde salvo com `feed: true`,
+o número e o termo de publicidade de um campo do molde travando a conferência, a volta ao padrão com as lâminas de antes; agenda, foto
+e carrossel de fotos sem o Estilo); o reel animado (as cenas do roteiro com a fonte do número, as conferências, o download com a faixa
+de áudio e a narração das 3 falas pedida uma vez só, a duração pela fala, as escolhas salvas, o número sem fonte e o roteiro sem
+cenas em vermelho); o Story com música e narração (salvos no Story, a fala do título e do apoio, o vídeo com áudio, sem som sem a
+faixa). O áudio dos testes é um tom WAV gerado na hora (nenhum áudio entra no repositório).
+
 
 **v0.146.0 — Reel com Gerar com IA (título e assunto) e Story animado com 24 moldes (tela + banco + radar-ia)**
 (02/12/2026): `test_radar_funcao_ia.py` — o “peca” do reel gera o roteiro do título e do assunto (`test_peca_reel_gera_roteiro_do_titulo_e_do_assunto`:

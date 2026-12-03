@@ -1,4 +1,4 @@
-/* Radar Artecon — o Story animado (v0.146.0).
+/* Radar Artecon — o Story animado (v0.146.0; v0.147.0: os moldes na Imagem 4:5 e no Carrossel, o reel animado do roteiro e o som).
    Os 24 moldes de Story (1080 × 1920, 9:16) desenhados no navegador, em canvas, com a animação do texto (palavra por palavra, máquina
    de escrever, linhas deslizando, cortina, tudo junto), as 5 paletas e as faixas que o Instagram cobre (250 px no topo, 340 px na
    base). Na peça da Pauta de formato "story": a galeria dos moldes, os campos, a prévia animada, as conferências (zona segura, texto
@@ -7,9 +7,13 @@
    peça (radar_pauta_pecas.story, sql/radar-stories-v0.146.0.sql) pelo Salvar de sempre.
    Fotos: só as do acervo da Artecon (radar_fotos_acervo), inteiras, numa moldura; nenhuma foto sai do Radar para serviço externo e nada
    altera o rosto de ninguém. A publicação automática nos Stories (Instagram e Facebook) fica para uma próxima versão.
+   v0.147.0: "Criar Story desta notícia" (o conteúdo aprovado vira um Story de hoje, já montado); o "Estilo da arte" da Imagem 4:5 e do
+   Carrossel (um dos 24 moldes, parado, em 1080 × 1350, com a faixa legal: vai pela aprovação e pela agenda de sempre); o reel animado
+   (as cenas do roteiro, sem gravar) e o som do Story e do reel: a música feita no navegador (WebAudio) e a narração pela função
+   radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.146.0";
+const STORY_VERSAO = "0.147.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -531,7 +535,41 @@ const STORY_MOTOR = (() => {
   // "especialista" não pode aparecer na peça (não há título registrado): o molde passa a se chamar Palavra da equipe
   M.especialista.nome="Palavra da equipe";M.especialista.uso="Uma orientação curta assinada por alguém da equipe, com nome e categoria (contador, técnico) e o registro.";
 
-  return {W, H, ZT, ZB, C, IMG, IMGF, PAL, ANIM, TERMOS, MOLDES, M};
+  /* ---------------- v0.147.0: o reel animado (o roteiro da peça, cena a cena) ----------------
+     Não é um dos 24 moldes: desenha as cenas do roteiro (d.cenas: {tipo "gancho" | "cena" | "cta", tela, fala, fonte, p0, p1}, p0 e p1
+     em fração da duração d.dur), com a barra de progresso das cenas, o texto na tela animado palavra por palavra (o número em destaque),
+     a fonte da informação conferida e a identificação legal em toda cena. Sem pessoa e sem câmera. */
+  function cenaAtual(cs,t,D){let i=cs.findIndex(c=>t<c.p1*D);return i<0?cs.length-1:i;}
+  function ctaReel(R,c,P,y){const {cx}=R;const L=fit(cx,c.tela,{x:90,y,w:900,align:"center",weight:900,lh:1.08},76,48,3,260);drawText(R,L,{color:P.texto,start:0.3,name:"Chamada final"});
+    R.fim=Math.max(R.fim,1.4);}
+  const REEL={id:"reelanim",nome:"Reel animado",
+   draw(R){const {cx,d,P}=R;const cs=d.cenas||[];if(!cs.length)return;const D=+d.dur;const i=cenaAtual(cs,R.t,D),c=cs[i];const s0=c.p0*D;
+    const R2={...R,t:R.t-s0,fim:0};
+    const g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,P.bg1);g.addColorStop(1,P.bg2);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    cx.fillStyle=rgba(P.destaque,0.08);cx.beginPath();cx.arc(900+40*Math.sin(R.t*0.6),420,300,0,Math.PI*2);cx.fill();cx.beginPath();cx.arc(140,1300+30*Math.cos(R.t*0.5),220,0,Math.PI*2);cx.fill();
+    // a barra de progresso das cenas
+    cs.forEach((x,k)=>{const w=(900-(cs.length-1)*8)/cs.length,xx=90+k*(w+8);cx.fillStyle=rgba(P.texto,0.25);rr(cx,xx,262,w,6,3);cx.fill();const f=k<i?1:k>i?0:Math.max(0,Math.min(1,(R.t-x.p0*D)/((x.p1-x.p0)*D)));cx.fillStyle=P.texto;rr(cx,xx,262,w*f,6,3);cx.fill();});
+    const num=(String(c.tela||"").match(/\d[\d.,\/]*%?/)||[])[0]||"";
+    if(c.tipo==="gancho"){
+     pill(R2,90,310,"REEL · "+Math.round(D)+" s",P.chip,P.chipTxt,0);
+     const L=fit(cx,c.tela,{x:90,y:420,w:900,align:"left",weight:900,lh:1.04},110,56,6,620);
+     drawText(R2,L,{color:P.texto,hi:num,hiColor:P.destaque,start:0.15,step:0.07,name:"Gancho",shadow:P.escuro});
+     logo(R2,790,1440,190,0.6);
+    }else if(c.tipo==="cta"){
+     logo(R2,(W-300)/2,520,300,0.1);ctaReel(R2,c,P,880);
+    }else{
+     tricolor(R2,90,330,260,0);
+     const L=fit(cx,c.tela,{x:90,y:440,w:900,align:"left",weight:900,lh:1.06},96,54,6,640);
+     const e=drawText(R2,L,{color:P.texto,hi:num,hiColor:P.destaque,start:0.2,step:0.07,name:"Texto da cena",shadow:P.escuro});
+     if(c.fonte){const y=440+L.h+40;const ef=E(R2,e,0.4);caixa(R2,90,y,900,70,16,P.escuro?"#FFFFFF":"#0B1B3F",0.1*ef);setFont(cx,600,26);cx.globalAlpha=ef;cx.fillStyle=P.sec;cx.textBaseline="top";cx.fillText("Fonte: "+c.fonte,116,y+22,850);cx.globalAlpha=1;R.boxes.push({name:"Fonte",x:90,y,w:900,h:70});}
+     logo(R2,790,1440,190,0.6);
+    }
+    legal({...R2,t:99},1552,P.sec);          // a identificação legal visível desde o começo de toda cena (a cena curta não espera o efeito)
+    // no fim (a conferência), o texto de todas as cenas tem de caber
+    if(R.t>D){cs.forEach((x,k)=>{const L=fit(cx,x.tela,{x:90,y:0,w:900,align:"left",weight:900,lh:1.04},x.tipo==="cta"?76:96,48,x.tipo==="cta"?3:6,x.tipo==="cta"?260:640);if(L.cut||L.wide)R.cortes.push("Cena "+(k+1));});}
+    R.fim=s0+R2.fim;R.temLegal=R2.temLegal;R.boxes.push(...R2.boxes.filter(b=>!R.boxes.includes(b)));}};
+
+  return {W, H, ZT, ZB, C, IMG, IMGF, PAL, ANIM, TERMOS, MOLDES, M, REEL};
 })();
 
 /* ================================================================== a tela: o Story animado na peça da Pauta (formato "story") */
@@ -592,7 +630,8 @@ function storyDados(m, d, novo){
   if(!SM.PAL[r.paleta]) r.paleta = pad.paleta;
   if(!SM.ANIM[r.anim]) r.anim = pad.anim;
   r.dur = Math.min(15, Math.max(4, Math.round(Number(r.dur) || pad.dur)));
-  r.caps = !!r.caps; r.legal = true;                                        // a identificação legal vai em todo Story (como em toda arte)
+  r.caps = !!r.caps; r.legal = true;
+  r.musica = STORY_MUSICAS[d.musica] ? d.musica : "nenhuma"; r.voz = STORY_VOZES[d.voz] ? d.voz : "nenhuma";     // v0.147.0: o som                                        // a identificação legal vai em todo Story (como em toda arte)
   for(const k of ["tel", "end1", "end2"]) r[k] = storyLimpo(d[k] ?? STORY_FONE[k]).slice(0, 40);
   return r;
 }
@@ -600,7 +639,7 @@ function storyDados(m, d, novo){
 function storyTrocarMolde(st, id){
   const m = SM.M[id]; if(!m) return st;
   const d = storyDados(m, {}, true);
-  for(const k of [...STORY_TEXTOS, "paleta", "anim", "tel", "end1", "end2"]) if(k in d && st.d[k] !== undefined && (STORY_TEXTOS.includes(k) ? st.d[k] : true)) d[k] = st.d[k];
+  for(const k of [...STORY_TEXTOS, "paleta", "anim", "tel", "end1", "end2", "musica", "voz"]) if(k in d && st.d[k] !== undefined && (STORY_TEXTOS.includes(k) ? st.d[k] : true)) d[k] = st.d[k];
   if(!storyUsaPessoa(m)) delete d.pessoa;
   return {molde:id, d:storyDados(m, d, false), fotos:st.fotos};
 }
@@ -695,6 +734,11 @@ function conferirStory(st, ctx){
     : ctx.termoFalha ? ["err", "Termo de imagem", "O termo de uso de imagem de alguém marcado não vale no dia da peça: confira em Pauta → Pessoas e termos."]
     : ["ok", "Termo de imagem", "As pessoas marcadas têm o termo valendo no dia da peça."]);
   if(storyUsaPessoa(m) && d.pessoa !== "nenhuma" && !st.fotos.pessoa) out.push(["warn", "Foto da pessoa", "Escolha a foto da pessoa no acervo (ou marque “Sem pessoa”)."]);
+  if(d.musica !== "nenhuma" || d.voz !== "nenhuma"){
+    const fala = storyFalaDoStory(st);
+    out.push(d.voz !== "nenhuma" && fala.length > 400 ? ["err", "Som", "A narração lê o título e o apoio: juntos passam de 400 caracteres. Encurte ou tire a narração."]
+      : ["ok", "Som", [d.musica !== "nenhuma" ? "Música: " + STORY_MUSICAS[d.musica].toLowerCase() : "", d.voz !== "nenhuma" ? STORY_VOZES[d.voz] + " (o vídeo dura o que a fala pedir)" : ""].filter(Boolean).join(". ") + "."]);
+  }
   const fim = R.fim || 0, sobra = +d.dur - fim, s = v => v.toFixed(1).replace(".", ",");
   out.push(sobra < 1.5 ? ["warn", "Tempo de leitura", `O texto termina de aparecer em ${s(fim)} s: aumente a duração ou encurte.`]
     : ["ok", "Tempo de leitura", `Tudo aparece em ${s(fim)} s e fica ${s(sobra)} s parado para leitura.`]);
@@ -703,19 +747,9 @@ function conferirStory(st, ctx){
 const storyTipoVideo = () => typeof MediaRecorder === "undefined" ? "" :
   ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(t => MediaRecorder.isTypeSupported(t)) || "";
 /* O vídeo do Story (1080 × 1920), gravado do próprio desenho em tempo real: MP4 quando o navegador grava MP4, senão WebM. */
-async function gravarVideoStory(st, segundos){
-  const tipo = storyTipoVideo();
-  if(!tipo) throw new ErroApi("Este navegador não grava vídeo. Use o Chrome, o Edge ou o Safari atualizado no computador.");
-  const cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
-  const stream = cv.captureStream(30), partes = [];
-  const rec = new MediaRecorder(stream, {mimeType:tipo, videoBitsPerSecond:8000000});
-  rec.ondataavailable = e => { if(e.data?.size) partes.push(e.data); };
-  const parou = new Promise(ok => { rec.onstop = ok; });
-  desenharStory(cv, st, 0); rec.start(250);
-  const dur = segundos ?? (+st.d.dur + 0.5), t0 = performance.now();
-  await new Promise(ok => { const passo = () => { const t = (performance.now() - t0) / 1000; desenharStory(cv, st, t); t < dur ? setTimeout(passo, 1000 / 30) : ok(); }; passo(); });
-  rec.stop(); await parou; stream.getTracks().forEach(x => x.stop());
-  return new Blob(partes, {type:tipo.split(";")[0]});
+async function gravarVideoStory(st, segundos, aviso, ac){
+  const som = await storySomDoStory(st, aviso);
+  return storyGravar((cv, t) => desenharStory(cv, st, t), segundos ?? som.dur, som, ac);
 }
 function storyBaixar(blob, nome){
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
@@ -750,29 +784,33 @@ const storyCampoHtml = (k, d, pad, des) => {
   if(c.tipo === "area") return `<div>${rot}<textarea id="${id}" data-story-campo="${k}" maxlength="${c.max}" rows="${c.linhas || 2}"${ex}${des}>${h(v ?? "")}</textarea>${dica}</div>`;
   return `<div>${rot}<input id="${id}" type="text" data-story-campo="${k}" maxlength="${c.max}" value="${h(v ?? "")}"${ex}${des}>${dica}</div>`;
 };
-function storyCamposHtml(st, des){
+function storyCamposHtml(st, des, feed = !!STORY_ATIVO?.feed){
   const m = SM.M[st.molde], d = st.d, pad = m.padrao;
   const ordem = ["eyebrow", "titulo", "destaque", "numero", "unidade", "dia", "mes", "semana", "faltam", "veredito", "antes", "depois", "apoio", "itens", "pilula", "saudacao", "nome", "cargo", "nota"];
-  const textos = ordem.filter(k => m.campos.includes(k) || (k === "titulo"));
+  // v0.147.0: na publicação (feed), o título e o apoio são a Chamada e a Linha de apoio da peça; sem botão desenhado, sem foto de pessoa
+  const textos = ordem.filter(k => feed ? m.campos.includes(k) && !STORY_FEED_FORA.includes(k) : m.campos.includes(k) || (k === "titulo"));
   const fotoSel = (k, rot, lista) => `<div><label for="story-foto-${k}">${rot}</label><select id="story-foto-${k}" data-story-foto="${k}"${des}>
       <option value="">— nenhuma —</option>${lista.map(a => `<option value="${a.imagem_id}"${st.fotos[k] === a.imagem_id ? " selected" : ""}>${h(a.rotulo)}</option>`).join("")}</select></div>`;
-  const acervo = STORY_ATIVO?.acervo || [];
+  const acervo = (STORY_ATIVO?.acervo || []).filter(a => !feed || a.grupo !== "socios");
   return `<p class="sub" style="margin:0 0 6px"><b>${h(m.nome)}</b>: ${h(m.uso)}</p>
     <div class="grade">
       <div><label for="story-paleta">Cores</label><select id="story-paleta" data-story-campo="paleta"${des}>${Object.entries(SM.PAL).map(([k, p]) => `<option value="${k}"${k === d.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>
-      <div><label for="story-anim">Animação do texto</label><select id="story-anim" data-story-campo="anim"${des}>${Object.entries(SM.ANIM).map(([k, n]) => `<option value="${k}"${k === d.anim ? " selected" : ""}>${h(n)}</option>`).join("")}</select></div>
-      <div><label for="story-dur">Duração (segundos)</label><input id="story-dur" type="number" min="4" max="15" step="1" data-story-campo="dur" value="${h(d.dur)}"${des}></div></div>
+      ${feed ? "" : `<div><label for="story-anim">Animação do texto</label><select id="story-anim" data-story-campo="anim"${des}>${Object.entries(SM.ANIM).map(([k, n]) => `<option value="${k}"${k === d.anim ? " selected" : ""}>${h(n)}</option>`).join("")}</select></div>
+      <div><label for="story-dur">Duração (segundos)</label><input id="story-dur" type="number" min="4" max="15" step="1" data-story-campo="dur" value="${h(d.dur)}"${des}></div>`}</div>
+    ${feed ? "" : `<div class="grade"><div><label for="story-musica">Música</label><select id="story-musica" data-story-campo="musica"${des}>${Object.entries(STORY_MUSICAS).map(([k, n]) => `<option value="${k}"${k === d.musica ? " selected" : ""}>${h(n)}</option>`).join("")}</select></div>
+      <div><label for="story-voz">Narração (o título e o apoio)</label><select id="story-voz" data-story-campo="voz"${des}>${Object.entries(STORY_VOZES).map(([k, n]) => `<option value="${k}"${k === d.voz ? " selected" : ""}>${h(n)}</option>`).join("")}</select></div></div>`}
     <label><input type="checkbox" data-story-campo="caps"${d.caps ? " checked" : ""}${des}> Título em letras maiúsculas</label>
     ${textos.map(k => storyCampoHtml(k, d, pad, des)).join("")}
-    ${storyUsaPessoa(m) ? `<div class="grade">${storyCampoHtml("pessoa", d, pad, des)}${fotoSel("pessoa", "Foto da pessoa (acervo, grupo Sócios)", acervo.filter(a => a.grupo === "socios"))}</div>` : ""}
-    ${storyUsaFundo(m) ? `<div class="grade">${fotoSel("fundo", "Foto de fundo (acervo da Artecon)", acervo)}</div>` : ""}
-    ${["cta", "contato", "zoom", "efeito"].filter(k => m.campos.includes(k)).map(k => storyCampoHtml(k, d, pad, des)).join("")}
+    ${storyUsaPessoa(m) && !feed ? `<div class="grade">${storyCampoHtml("pessoa", d, pad, des)}${fotoSel("pessoa", "Foto da pessoa (acervo, grupo Sócios)", acervo.filter(a => a.grupo === "socios"))}</div>` : ""}
+    ${storyUsaFundo(m) ? `<div class="grade">${fotoSel("fundo", feed ? "Foto de fundo (acervo da Artecon, grupo Ambiente: sem pessoas)" : "Foto de fundo (acervo da Artecon)", acervo)}</div>` : ""}
+    ${["cta", "contato", "zoom", "efeito"].filter(k => m.campos.includes(k) && !(feed && STORY_FEED_FORA.includes(k))).map(k => storyCampoHtml(k, d, pad, des)).join("")}
     ${m.campos.includes("contato") ? `<div class="grade">${["tel", "end1", "end2"].map(k => `<div><label for="story-c-${k}">${{tel:"Telefone", end1:"Endereço (linha 1)", end2:"Endereço (linha 2)"}[k]}</label>
       <input id="story-c-${k}" type="text" maxlength="40" data-story-campo="${k}" value="${h(d[k] || "")}"${des}></div>`).join("")}</div>` : ""}`;
 }
 /* O bloco do Story na peça (só quem edita). A configuração vai num campo escondido do formulário da peça ("story"): o Salvar de sempre
    grava junto com o resto, com a mesma trava da versão; o que não foi salvo aparece como alteração não salva. */
 function blocoStory(p, ed, travada){
+  if(ed && storyNoFeed(p)) return blocoEstiloArte(p, travada);
   if(!ed || p.formato !== "story") return "";
   storyEstilo();
   const st = storyDe(p), des = travada ? " disabled" : "", novo = !(p.story && typeof p.story === "object" && Object.keys(p.story).length);
@@ -785,6 +823,7 @@ function blocoStory(p, ed, travada){
       <div><div class="story-tela" id="story-tela"><canvas width="540" height="960" id="story-canvas" role="img" aria-label="Prévia do Story"></canvas>
           <div class="story-zona" style="top:0;height:${(SM.ZT / SM.H * 100).toFixed(2)}%" hidden></div><div class="story-zona" style="bottom:0;height:${((SM.H - SM.ZB) / SM.H * 100).toFixed(2)}%" hidden></div></div>
         <div class="acoes"><button class="btn peq sec" type="button" data-acao="story-repetir">↻ Repetir</button>
+          <button class="btn peq sec" type="button" data-acao="story-tocar">▶ Com som</button>
           <label class="sub" style="margin:0"><input type="checkbox" id="story-ver-zonas"> Ver as faixas do Instagram</label></div></div>
       <div>
         <details id="story-moldes"${p.story && Object.keys(p.story).length ? "" : " open"}><summary><b>Molde: <span id="story-molde-nome">${h(SM.M[st.molde].nome)}</span></b> (trocar: 24 moldes)</summary>
@@ -805,9 +844,10 @@ async function montarStory(p, ctx){
   const box = $("#story-estudio"); if(!box) { STORY_ATIVO = null; return; }
   const lista = (typeof listaAcervo === "function" ? await listaAcervo() : null) || [];
   const acervo = lista.map(a => ({imagem_id:a.imagem_id, grupo:a.grupo, rotulo:`${a.grupo === "socios" ? "Sócios" : "Ambiente"} · ${a.nome || "foto " + a.id}`}));
-  const st = storyDe(p);
-  STORY_ATIVO = {peca:p.id, data:p.data, st, acervo, ctx:{...ctx, grupoFoto:id => acervo.find(a => a.imagem_id === id)?.grupo}, t0:performance.now(), vez:(STORY_ATIVO?.vez || 0) + 1};
-  if(acervo.length) $("#story-campos").innerHTML = storyCamposHtml(st, $("#story-estudio [data-story-campo]")?.disabled ? " disabled" : "");
+  const feed = box.dataset.feed === "1", st = feed ? storyDoFeed(p) : storyDe(p);
+  if(feed) st.fotos.pessoa = null;
+  STORY_ATIVO = {peca:p.id, data:p.data, st, acervo, feed, ligado:feed && storyFeedLigado(p), ctx:{...ctx, grupoFoto:id => acervo.find(a => a.imagem_id === id)?.grupo}, t0:performance.now(), vez:(STORY_ATIVO?.vez || 0) + 1};
+  if(acervo.length) $("#story-campos").innerHTML = storyCamposHtml(st, $("#story-estudio [data-story-campo]")?.disabled ? " disabled" : "", feed);
   await storyMontarImagens(st);
   storyAtualizar(false);
   storyMiniaturas();
@@ -830,6 +870,12 @@ function storyMiniaturas(){
 /* Uma mudança nos campos: o estado, o campo escondido do formulário (só se mudou de verdade), a prévia e as conferências */
 function storyAtualizar(gravar = true){
   const a = STORY_ATIVO; if(!a) return;
+  if(a.feed){
+    if(a.st.d.cta !== "nenhum") a.st = {...a.st, d:{...a.st.d, cta:"nenhum"}};       // no feed, sem botão desenhado (nem depois de trocar o molde)
+    const campo = $("#story-dados"), novo = a.ligado ? JSON.stringify({...a.st, feed:true}) : "";
+    if(gravar && campo && campo.value !== novo){ campo.value = novo; if(typeof pecaArteMudou === "function") pecaArteMudou(); }
+    a.erros = 0; return;
+  }
   if(gravar){
     const campo = $("#story-dados"), novo = JSON.stringify(a.st);
     if(campo && campo.value !== novo) campo.value = novo;
@@ -870,7 +916,8 @@ const STORY = {
       a.st = storyTrocarMolde(a.st, el.dataset.molde); a.t0 = performance.now();
       document.querySelectorAll("[data-acao=story-molde]").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
       $("#story-molde-nome").textContent = SM.M[a.st.molde].nome;
-      $("#story-campos").innerHTML = storyCamposHtml(a.st, "");
+      $("#story-campos").innerHTML = storyCamposHtml(a.st, "", a.feed);
+      if(a.feed && !a.ligado){ a.ligado = true; const t = $("#estilo-tipo"); if(t) t.value = "molde"; }
       storyAtualizar(); },
     "story-grupo": el => { document.querySelectorAll("[data-acao=story-grupo]").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
       document.querySelectorAll("#story-galeria [data-acao=story-molde]").forEach(b => { b.hidden = !!el.dataset.grupo && b.dataset.grupo !== el.dataset.grupo; }); },
@@ -878,16 +925,430 @@ const STORY = {
     "story-png": el => { const a = storyPodeBaixar(el), cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
       desenharStory(cv, a.st, +a.st.d.dur + 3);
       return new Promise(ok => cv.toBlob(b => { storyBaixar(b, storyNomeArquivo(a, "png")); recado("Imagem do Story baixada (1080 × 1920)."); ok(); }, "image/png")); },
-    "story-video": async el => { const a = storyPodeBaixar(el), and = $("#story-andamento");
+    "story-video": async el => { const a = storyPodeBaixar(el), and = $("#story-andamento"), ac = storyNovoAudio(a.st.d);
       if(and) and.textContent = `Gravando o vídeo (${a.st.d.dur} s)…`;
-      try{ const b = await gravarVideoStory(a.st); storyBaixar(b, storyNomeArquivo(a, b.type === "video/mp4" ? "mp4" : "webm"));
-        recado(`Vídeo do Story baixado (${b.type === "video/mp4" ? "MP4" : "WebM"}, 1080 × 1920). Poste pelo celular nos Stories do Instagram e do Facebook.`); }
-      finally{ if(and) and.textContent = ""; } }},
-  forms:{}, navegacao:["story-grupo", "story-repetir"]
+      try{ const b = await gravarVideoStory(a.st, undefined, t => { if(and) and.textContent = t; }, ac); storyBaixar(b, storyNomeArquivo(a, b.type === "video/mp4" ? "mp4" : "webm"));
+        recado(`Vídeo do Story baixado (${b.type === "video/mp4" ? "MP4" : "WebM"}, 1080 × 1920${b.comSom ? ", com som" : ""}). Poste pelo celular nos Stories do Instagram e do Facebook.`); }
+      finally{ if(and) and.textContent = ""; } },
+    "story-tocar": async () => { const a = STORY_ATIVO; if(!a) return; storyPararSom();
+      const ac = storyNovoAudio(a.st.d);
+      if(!ac) return recado("Escolha a música ou a narração para ouvir o Story com som.", "aviso");
+      const som = await storySomDoStory(a.st);
+      if(!(await storyAudioPronto(ac))) throw new ErroApi("O navegador não liberou o som: clique de novo em “Com som”.");
+      const t0 = storyAgendarSom(ac, ac.destination, som);
+      STORY_SOM.tocando = ac; a.t0 = performance.now() + (t0 - ac.currentTime) * 1000;
+      setTimeout(() => { if(STORY_SOM.tocando === ac) storyPararSom(); }, (som.dur + 1) * 1000); }},
+  forms:{}, navegacao:["story-grupo", "story-repetir", "story-tocar"]
 };
 document.addEventListener("input", ev => { if(ev.target.matches?.("#story-estudio [data-story-campo]")) storyLerCampo(ev.target); });
 document.addEventListener("change", ev => {
   if(ev.target.matches?.("#story-estudio select[data-story-campo], #story-estudio input[type=checkbox][data-story-campo]")) storyLerCampo(ev.target);
   if(ev.target.matches?.("#story-estudio [data-story-foto]")) storyLerFoto(ev.target);
+  if(ev.target.id === "estilo-tipo" && STORY_ATIVO?.feed){ STORY_ATIVO.ligado = ev.target.value === "molde"; const c = $("#estilo-corpo"); if(c) c.hidden = !STORY_ATIVO.ligado; storyAtualizar(); }
   if(ev.target.id === "story-ver-zonas") document.querySelectorAll("#story-tela .story-zona").forEach(z => { z.hidden = !ev.target.checked; });
+});
+
+/* ---------------------------------------------------------------- v0.147.0: "Criar Story desta notícia" (o conteúdo aprovado) */
+/* A notícia aprovada vira uma peça da Pauta de tipo "notícia" e formato "story", de hoje, já com o Story montado: o molde pela relevância
+   (alta: Alerta; as outras: Radar Notícias), o título, a primeira frase do texto como apoio e a fonte na nota. As frases do texto com
+   número ou data vão para as Informações conferidas, com a fonte da notícia (o texto aprovado já passou pela conferência do Radar):
+   assim o Story não pede para digitar de novo. A mesma notícia não vira dois Stories: o segundo clique abre o que já existe. */
+const storySemMarcas = t => String(t || "").replace(/\*\*/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*-\s+/gm, "").replace(/\\\|/g, "|");
+const storyFrases = t => storySemMarcas(t).split("\n").filter(l => !/^\s*\|/.test(l)).join("\n")
+  .split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9"“])|\n+/u).map(s => s.replace(/\s+/g, " ").trim()).filter(s => s.length >= 12);
+const storyCortar = (t, max) => { t = String(t || "").trim(); if(t.length <= max) return t; const c = t.slice(0, max - 1); return (c.includes(" ") ? c.replace(/\s+\S*$/, "") : c).replace(/[\s,;:.]+$/, "") + "…"; };
+function storyDaNoticiaDados(c){
+  const alta = c.radar_assuntos?.relevancia === "alta", m = SM.M[alta ? "alerta" : "noticias"], fonte = storyCortar(c.fonte_credito || "", 120);
+  const frases = storyFrases(c.corpo), titulo = storyCortar(storySemMarcas(c.titulo).replace(/\s+/g, " "), 140);
+  const apoio = storyCortar(frases.find(f => f.toLowerCase() !== titulo.toLowerCase()) || "", 220);
+  const d = storyDados(m, {eyebrow:alta ? "Atenção" : "Radar Notícias", titulo, apoio, nota:fonte ? "Fonte: " + fonte : "", cta:"Confira a notícia completa"}, true);
+  const conferidas = [...new Set([titulo, ...frases].filter(f => /\d/.test(f)))].slice(0, 12)
+    .map(f => ({informacao:storyCortar(f, 300), fonte:storyCortar(fonte ? `${fonte} (notícia aprovada no Radar)` : "Notícia aprovada no Radar", 300)}));
+  return {story:{molde:m.id, d, fotos:{pessoa:null, fundo:null}}, conferidas, titulo};
+}
+async function storyDaNoticia(id){
+  if(typeof podeEditar === "function" && !podeEditar()) throw new ErroApi("Só quem edita cria o Story.");
+  const [c] = await ler("radar_conteudos", {select:"id,titulo,corpo,fonte_credito,status,radar_assuntos(relevancia)", id:"eq." + Number(id)});
+  if(!c) throw new ErroApi("Conteúdo não encontrado (atualize a página).");
+  if(c.status !== "aprovado") throw new ErroApi("Só a notícia aprovada vira Story: aprove o texto antes.");
+  const marca = `[notícia ${c.id}]`, abrir = async (pid, msg) => {
+    E.etapa = null; E.assunto = null; E.aba = "pauta"; E.pauta.peca = Number(pid); E.pauta.vista = "semana"; E.pauta.nova = null; E.pauta.novaReel = null; window.scrollTo(0, 0);
+    await desenhar(); recado(msg); };
+  const [ja] = await ler("radar_pauta_pecas", {select:"id", formato:"eq.story", situacao:"neq.cancelada", observacao:"like.*" + marca + "*", order:"id.desc", limit:"1"});
+  if(ja) return abrir(ja.id, "Esta notícia já tem um Story: abri o que já existe.");
+  if(typeof ehAdmin === "function" && !ehAdmin()) throw new ErroApi("Esta notícia ainda não tem Story e só o administrador cria peça nova na Pauta: peça a ele (o botão é este mesmo). Depois de criado, você abre e edita por aqui.");
+  const x = storyDaNoticiaDados(c);
+  const pid = Number(await rpc("radar_pauta_criar", {p_peca:{data:hojeBrasilia(), tipo:"noticia", formato:"story", assunto:storyCortar(x.titulo, 1000),
+    objetivo:"Informar", quem_aparece:"", observacao:`Story criado da notícia aprovada ${marca}`}}));
+  await alterar("radar_pauta_pecas", {id:"eq." + pid, select:"id"}, {story:x.story, conferidas:x.conferidas});
+  return abrir(pid, `Story criado para hoje com o molde ${SM.M[x.story.molde].nome}${x.conferidas.length ? ` e ${x.conferidas.length} informação(ões) conferida(s) da notícia` : ""}. Confira a prévia, salve se mudar algo e baixe o vídeo.`);
+}
+STORY.acoes["story-da-noticia"] = el => storyDaNoticia(el.dataset.id);
+
+/* ---------------------------------------------------------------- v0.147.0: os 24 moldes na publicação (Imagem 4:5) e no carrossel */
+/* Na peça de Imagem 4:5 ou Carrossel (não agenda), o "Estilo da arte": o padrão do Radar ou um dos 24 moldes, parado (o último quadro
+   da animação), em 1080 × 1350. Vai na mesma coluna do Story (radar_pauta_pecas.story, com feed:true; vazio = o padrão do Radar).
+   A Chamada e a Linha de apoio da peça são o título e o apoio do molde; os cartões do carrossel saem no mesmo estilo (no molde que não é
+   de texto corrido, no Radar Notícias com as mesmas cores). Sem botão desenhado (no feed não faz sentido), sem a foto de pessoa (a foto
+   da peça segue o termo de imagem da Pauta) e a identificação legal na faixa branca de toda lâmina, como no padrão. A lâmina passa
+   pela mesma prévia, conferência, aprovação e publicação automática de sempre. */
+const STORY_FEED_FORA = ["titulo", "apoio", "cta", "pessoa"];
+const STORY_FEED_FORMATOS = ["imagem", "carrossel"];
+const STORY_CARTAO_OK = m => m.campos.every(k => ["eyebrow", "titulo", "destaque", "apoio", "nota", "cta", "pessoa", "contato", "zoom", "efeito", "saudacao"].includes(k));
+const storyNoFeed = p => STORY_FEED_FORMATOS.includes(p.formato) && !["agenda", "noticia", "sem_post"].includes(p.tipo);
+const storyFeedLigado = p => !!(p.story && typeof p.story === "object" && SM.M[p.story.molde]);
+// o molde sugerido no feed pelo tipo da peça (só moldes sem foto de pessoa); os textos de exemplo do molde não vão ao ar sem querer
+const STORY_FEED_SUGERIDO = {educativo:"vocesabia", comercial:"solucoes", captacao:"solucoes", bastidor:"bastidores"};
+function storyDoFeed(p){
+  if(storyFeedLigado(p)){ const st = storyDe(p); st.d = storyDados(SM.M[st.molde], {...st.d, cta:"nenhum"}, false); return st; }
+  const m = SM.M[STORY_FEED_SUGERIDO[p.tipo]] || SM.M.noticias;
+  return {molde:m.id, d:storyDados(m, {titulo:p.chamada || "", apoio:p.apoio || "", cta:"nenhum"}, true), fotos:{pessoa:null, fundo:null}};
+}
+function blocoEstiloArte(p, travada){
+  storyEstilo();
+  const st = storyDoFeed(p), des = travada ? " disabled" : "", ligado = storyFeedLigado(p);
+  return `<section class="story-estudio" id="story-estudio" data-feed="1" data-peca="${p.id}">
+    <h3>Estilo da arte</h3>
+    <p class="sub">O padrão do Radar ou um dos 24 moldes dos Stories, parado, em 1080 × 1350. A Chamada da arte e a Linha de apoio são o título e o apoio do molde${p.formato === "carrossel" ? "; os cartões saem no mesmo estilo" : ""}.
+      A identificação legal vai na faixa branca de toda lâmina. A prévia é a da Arte, abaixo: o que aparece lá é o que se aprova e o que a agenda publica.</p>
+    <textarea name="story" id="story-dados" hidden${des}>${ligado ? h(JSON.stringify({...st, feed:true})) : ""}</textarea>
+    <div><label for="estilo-tipo">Estilo</label><select id="estilo-tipo"${des}><option value=""${ligado ? "" : " selected"}>Padrão do Radar</option>
+      <option value="molde"${ligado ? " selected" : ""}>Um dos 24 moldes</option></select></div>
+    <div id="estilo-corpo"${ligado ? "" : " hidden"}>
+      <details id="story-moldes"${ligado ? "" : " open"}><summary><b>Molde: <span id="story-molde-nome">${h(SM.M[st.molde].nome)}</span></b> (trocar: 24 moldes)</summary>
+        <div class="story-filtro" role="group" aria-label="Grupos de moldes"><button class="chip" type="button" data-acao="story-grupo" data-grupo="" aria-pressed="true">Todos (24)</button>
+          ${STORY_GRUPOS.map(([n, ids]) => `<button class="chip" type="button" data-acao="story-grupo" data-grupo="${h(n)}" aria-pressed="false">${h(n)} (${ids.length})</button>`).join("")}</div>
+        <div class="story-galeria" id="story-galeria">${STORY_GRUPOS.flatMap(([n, ids]) => ids.map(id => `<button type="button" data-acao="story-molde" data-molde="${id}" data-grupo="${h(n)}"
+          aria-pressed="${id === st.molde}"${des}><canvas width="180" height="320" data-story-mini="${id}" aria-hidden="true"></canvas>${h(SM.M[id].nome)}</button>`)).join("")}</div></details>
+      <div id="story-campos">${storyCamposHtml(st, des, true)}</div>
+      <p class="sub">Número ou data nos campos do molde também precisa estar nas Informações conferidas (a conferência da peça trava como na chamada).</p></div></section>`;
+}
+/* O estilo salvo/na tela (o campo escondido): {molde, d, fotos} ou null (o padrão do Radar) */
+function storyEstiloDoForm(f){
+  const c = f?.elements?.story; if(!c || !$("#story-estudio[data-feed='1']")) return null;
+  let x = null; try{ x = c.value.trim() ? JSON.parse(c.value) : null; }catch(e){ return null; }
+  return x && SM.M[x.molde] ? x : null;
+}
+/* Os textos do molde além do título e do apoio (o que também vai ao ar na lâmina): para os termos e os números da conferência */
+function storyTextosFeed(f){
+  const est = storyEstiloDoForm(f); if(!est) return "";
+  const m = SM.M[est.molde];
+  return STORY_TEXTOS.filter(k => m.campos.includes(k) && !STORY_FEED_FORA.includes(k)).map(k => String(est.d?.[k] || "").trim()).filter(Boolean).join("\n");
+}
+/* Uma lâmina do molde (a capa ou um cartão) em larg × alt (a área acima da faixa legal): a zona segura do Story (de 250 a 1580 px),
+   inteira e centrada, com as laterais preenchidas pelo próprio desenho desfocado. Devolve {canvas, textos, cortes} ou {erro}. */
+async function storyLamina(l, larg, alt){
+  const est = l.estilo || {}, m0 = SM.M[est.molde];
+  if(!m0) return {erro:"O molde escolhido não existe mais: escolha outro no Estilo da arte."};
+  const base = storyDados(m0, est.d && typeof est.d === "object" ? est.d : {}, false);
+  const m = l.cartao && !STORY_CARTAO_OK(m0) ? SM.M.noticias : m0;
+  const d = l.cartao ? storyDados(m, {paleta:base.paleta, caps:base.caps, eyebrow:m === m0 ? base.eyebrow : "", titulo:l.titulo || "", apoio:l.texto || ""}, true)
+    : storyDados(m0, {...base, titulo:l.titulo || "", apoio:l.texto || ""}, false);
+  d.cta = "nenhum"; d.legal = false; if("pessoa" in d) d.pessoa = "nenhuma";
+  if(l.cartao){ d.nota = ""; d.destaque = ""; }
+  const fundo = Number.isInteger(est.fotos?.fundo) ? est.fotos.fundo : null, grupo = STORY_ATIVO?.ctx?.grupoFoto?.(fundo);
+  const st = {molde:m.id, d, fotos:{pessoa:null, fundo:grupo === "socios" ? null : fundo}};
+  await storyMontarImagens(st);
+  const cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
+  const R = desenharStory(cv, st, +d.dur + 3);
+  if(R.erro) return {erro:"O molde não conseguiu desenhar com estes textos: " + R.erro};
+  const out = document.createElement("canvas"); out.width = larg; out.height = alt;
+  const x = out.getContext("2d"), zh = SM.ZB - SM.ZT, k = Math.min(larg / SM.W, alt / zh), w = SM.W * k, a = zh * k;
+  x.fillStyle = (SM.PAL[d.paleta] || SM.PAL.marinho).bg1; x.fillRect(0, 0, larg, alt);
+  try{ x.filter = "blur(26px)"; }catch(e){}
+  const kc = Math.max(larg / SM.W, alt / zh); x.drawImage(cv, 0, SM.ZT, SM.W, zh, (larg - SM.W * kc) / 2 - 30, (alt - zh * kc) / 2 - 30, SM.W * kc + 60, zh * kc + 60);
+  try{ x.filter = "none"; }catch(e){}
+  x.drawImage(cv, 0, SM.ZT, SM.W, zh, (larg - w) / 2, (alt - a) / 2, w, a);
+  const nomes = {"Título":"titulo", "Apoio":"texto"};
+  const textos = STORY_TEXTOS.filter(k => m.campos.includes(k) || k === "titulo" || k === "apoio").map(k => String(d[k] || "").trim()).filter(Boolean);
+  return {canvas:out, textos, cortes:[...new Set(R.cortes.map(c => nomes[c] || "texto"))]};
+}
+
+/* ---------------------------------------------------------------- v0.147.0: o som (a música e a narração) */
+/* A música é sintetizada no navegador (WebAudio: acordes, baixo e arpejo, sem arquivo e sem direito autoral de terceiros), em 4 estilos;
+   ela abaixa sozinha enquanto a narração fala. A narração vem da função radar-voz (a voz neural do Azure, em português do Brasil):
+   só o texto que vai ao ar sai do Radar; o áudio volta, fica guardado só nesta página (para não pedir de novo) e entra no vídeo. */
+const STORY_MUSICAS = {nenhuma:"Sem música", calma:"Calma", corporativa:"Corporativa", animada:"Animada", festiva:"Festiva"};
+const STORY_VOZES = {nenhuma:"Sem narração", feminina:"Voz feminina", masculina:"Voz masculina"};
+const STORY_TRILHAS = {
+  calma:{bpm:68, acordes:[[48, 55, 64, 71], [45, 52, 60, 67], [41, 48, 57, 64], [43, 50, 59, 65]], onda:"sine", arpejo:0, sino:false},
+  corporativa:{bpm:96, acordes:[[48, 55, 64, 67], [43, 50, 59, 62], [45, 52, 60, 64], [41, 48, 57, 60]], onda:"triangle", arpejo:2, sino:false},
+  animada:{bpm:116, acordes:[[48, 55, 64, 67], [45, 52, 57, 64], [41, 48, 57, 60], [43, 50, 55, 62]], onda:"triangle", arpejo:4, sino:false},
+  festiva:{bpm:120, acordes:[[53, 60, 65, 69], [48, 55, 64, 67], [50, 57, 62, 65], [46, 53, 58, 62]], onda:"triangle", arpejo:4, sino:true}};
+const STORY_SOM = {cache:{}, tocando:null};
+const storyHz = n => 440 * Math.pow(2, (n - 69) / 12);
+function storyNota(ac, saida, f, t, d, onda, vol, ataque, solta){
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = onda; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + ataque); g.gain.setValueAtTime(vol, t + Math.max(ataque, d - solta));
+  g.gain.linearRampToValueAtTime(0, t + d + 0.05); o.connect(g); g.connect(saida); o.start(t); o.stop(t + d + 0.1);
+}
+function storyToque(ac, saida, f, t, d, vol, onda = "triangle"){
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = onda; o.frequency.value = f;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g); g.connect(saida); o.start(t); o.stop(t + d + 0.05);
+}
+/* A trilha de "dur" segundos a partir de t0, abaixando durante as falas ([[início, fim], …], em segundos a partir de t0) */
+function storyTrilha(ac, destino, estilo, t0, dur, falas){
+  const tr = STORY_TRILHAS[estilo]; if(!tr) return;
+  const filtro = ac.createBiquadFilter(); filtro.type = "lowpass"; filtro.frequency.value = 2600; filtro.connect(destino);
+  const mestre = ac.createGain(), alto = 0.16, baixo = 0.05; mestre.connect(filtro);
+  mestre.gain.setValueAtTime(0, t0); mestre.gain.linearRampToValueAtTime(falas.length && falas[0][0] < 1.2 ? baixo : alto, t0 + 1);
+  for(const [a, b] of falas){ mestre.gain.setTargetAtTime(baixo, t0 + Math.max(1, a - 0.25), 0.08); mestre.gain.setTargetAtTime(alto, t0 + b + 0.15, 0.3); }
+  mestre.gain.setTargetAtTime(0, t0 + Math.max(1.2, dur - 1.3), 0.35);
+  const compasso = 4 * 60 / tr.bpm;
+  for(let i = 0, t = t0; t < t0 + dur; i++, t += compasso){
+    const ac_ = tr.acordes[i % tr.acordes.length];
+    for(const n of ac_.slice(1)) storyNota(ac, mestre, storyHz(n), t, compasso, tr.onda, 0.05, Math.min(0.6, compasso / 3), Math.min(0.8, compasso / 3));
+    storyNota(ac, mestre, storyHz(ac_[0] - 12), t, compasso, "sine", 0.1, 0.05, 0.4);
+    if(tr.arpejo){ const passo = compasso / (tr.arpejo * 2);
+      for(let k = 0; k < tr.arpejo * 2; k++) storyToque(ac, mestre, storyHz(ac_[k % ac_.length] + 12), t + k * passo, passo * 1.8, 0.04); }
+    if(tr.sino && i % 2 === 0) storyToque(ac, mestre, storyHz(ac_[3] + 24), t, 1.2, 0.03, "sine");
+  }
+}
+/* Os áudios da narração (um por texto; "" = sem fala): os que já vieram nesta página não são pedidos de novo */
+async function storyNarracao(textos, voz){
+  const chave = t => voz + "|" + t, faltam = [...new Set(textos.filter(t => t && !STORY_SOM.cache[chave(t)]))];
+  if(faltam.length){
+    const r = await pedir("POST", "/functions/v1/radar-voz", {corpo:{acao:"falar", voz, textos:faltam}, tempo:120000});
+    const lista = Array.isArray(r?.audios) ? r.audios : [];
+    if(lista.length !== faltam.length) throw new ErroApi("A narração voltou incompleta: tente de novo.");
+    const dec = new OfflineAudioContext(1, 1, 24000);
+    for(const [i, b64] of lista.entries()){
+      const bin = atob(String(b64 || "")), bytes = new Uint8Array(bin.length); for(let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+      try{ STORY_SOM.cache[chave(faltam[i])] = await dec.decodeAudioData(bytes.buffer); }
+      catch(e){ throw new ErroApi("Não foi possível ler o áudio da narração: tente de novo."); }
+    }
+  }
+  return textos.map(t => t ? STORY_SOM.cache[chave(t)] : null);
+}
+/* Agenda a música e as falas no contexto de áudio; devolve o instante (do relógio do áudio) em que o vídeo começa */
+function storyAgendarSom(ac, destino, som){
+  const t0 = ac.currentTime + 0.15;
+  if(som.musica !== "nenhuma") storyTrilha(ac, destino, som.musica, t0, som.dur, som.falas.map(f => [f.inicio, f.inicio + f.buf.duration]));
+  for(const f of som.falas){ const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1; s.buffer = f.buf; s.connect(g); g.connect(destino); s.start(t0 + f.inicio); }
+  return t0;
+}
+function storyPararSom(){ const ac = STORY_SOM.tocando; STORY_SOM.tocando = null; try{ ac?.close(); }catch(e){} }
+const storyFalaDoStory = st => [st.d.titulo, st.d.apoio].map(t => storySemMarcas(t).replace(/\s+/g, " ").trim()).filter(Boolean)
+  .map(t => /[.!?…]$/.test(t) ? t : t + ".").join(" ");
+/* O som do Story: a música e a narração do título e do apoio (começa em 0,5 s); o vídeo dura o que a fala pedir */
+async function storySomDoStory(st, aviso){
+  const d = st.d, som = {musica:d.musica || "nenhuma", falas:[], dur:+d.dur + 0.5};
+  if(d.voz && d.voz !== "nenhuma"){
+    const texto = storyFalaDoStory(st);
+    if(texto){ aviso?.("Pedindo a narração…"); const [buf] = await storyNarracao([texto], d.voz);
+      if(buf){ som.falas.push({buf, inicio:0.5}); som.dur = Math.max(som.dur, 0.5 + buf.duration + 1.2); } }
+  }
+  return som;
+}
+const storyTipoVideoSom = () => typeof MediaRecorder === "undefined" ? "" :
+  ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+/* Grava o desenho (1080 × 1920) em tempo real, com o som quando há música ou narração: MP4 (H.264 + AAC) quando o navegador grava
+   MP4, senão WebM (VP9 + Opus). O relógio é o do áudio: a imagem fica sincronizada com a fala. */
+/* O contexto de áudio nasce no clique (o navegador só libera o som com o gesto de quem clicou); null sem música e sem narração */
+const storyNovoAudio = d => (d.musica && d.musica !== "nenhuma") || (d.voz && d.voz !== "nenhuma") ? (typeof AudioContext === "function" ? new AudioContext() : null) : null;
+async function storyAudioPronto(ac){
+  try{ await Promise.race([ac.resume(), new Promise(ok => setTimeout(ok, 1500))]); }catch(e){}
+  return ac.state === "running";
+}
+async function storyGravar(desenhar, dur, som, acPronto){
+  const comSom = !!som && (som.musica !== "nenhuma" || som.falas.length > 0) && !!storyTipoVideoSom();
+  let ac = null, destino = null;
+  if(comSom){ ac = acPronto || (typeof AudioContext === "function" ? new AudioContext() : null);
+    if(ac && !(await storyAudioPronto(ac))){ try{ await ac.close(); }catch(e){} ac = null; } }        // sem o som liberado: grava sem som
+  else if(acPronto){ try{ await acPronto.close(); }catch(e){} }
+  const tipo = ac ? storyTipoVideoSom() : storyTipoVideo();
+  if(!tipo) throw new ErroApi("Este navegador não grava vídeo. Use o Chrome, o Edge ou o Safari atualizado no computador.");
+  const cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
+  const stream = cv.captureStream(30), partes = [];
+  if(ac){ destino = ac.createMediaStreamDestination(); destino.stream.getAudioTracks().forEach(t => stream.addTrack(t)); }
+  const rec = new MediaRecorder(stream, {mimeType:tipo, videoBitsPerSecond:8000000, ...(ac ? {audioBitsPerSecond:128000} : {})});
+  rec.ondataavailable = e => { if(e.data?.size) partes.push(e.data); };
+  const parou = new Promise(ok => { rec.onstop = ok; });
+  desenhar(cv, 0); rec.start(250);
+  const t0 = ac ? storyAgendarSom(ac, destino, som) : 0, p0 = performance.now();
+  const agora = () => ac ? ac.currentTime - t0 : (performance.now() - p0) / 1000;
+  await new Promise(ok => { const passo = () => { const t = agora(); desenhar(cv, Math.max(0, t)); t < dur ? setTimeout(passo, 1000 / 30) : ok(); }; passo(); });
+  rec.stop(); await parou; stream.getTracks().forEach(x => x.stop()); try{ await ac?.close(); }catch(e){}
+  const b = new Blob(partes, {type:tipo.split(";")[0]}); b.comSom = !!ac;
+  return b;
+}
+
+/* ---------------------------------------------------------------- v0.147.0: o reel animado (o roteiro da peça, sem gravar) */
+/* Na peça de reel, o Radar monta o vídeo com o roteiro (o formato do Gerar com IA e do kit: "0–3 s — Fala: … | Na tela: …", o
+   "Gancho:" e a "Chamada final:"): uma cena por linha, com o texto na tela animado, a fonte da informação conferida do número e a
+   identificação legal; a música e a narração da fala de cada cena (cada cena dura o tempo da sua fala). Baixado, o vídeo vai pelo
+   corretor de vídeo (abaixo) como um vídeo gravado: ele confere a fala com o roteiro e só então a peça segue para a aprovação. */
+const REEL_CORES = ["marinho", "eletrico", "premium", "claro", "festivo"];
+let REEL_ATIVO = null;
+function reelCfgDe(p){
+  const r = p.story && typeof p.story === "object" && p.story.reel && typeof p.story.reel === "object" ? p.story.reel : {};
+  return {paleta:REEL_CORES.includes(r.paleta) ? r.paleta : "marinho", musica:STORY_MUSICAS[r.musica] ? r.musica : "corporativa",
+    voz:STORY_VOZES[r.voz] ? r.voz : "feminina"};
+}
+const reelNum = t => String(t).replace(",", ".");
+/* As cenas do roteiro (no máximo 12, mais a chamada final) */
+function reelCenas(roteiro, gancho){
+  const linhas = String(roteiro || "").replace(/\r\n/g, "\n").split("\n").map(l => l.trim());
+  const g = (linhas.map(l => /^Gancho:\s*(.+)$/i.exec(l)).find(Boolean)?.[1] || gancho || "").trim();
+  const fim = (linhas.map(l => /^Chamada final:\s*(.+)$/i.exec(l)).find(Boolean)?.[1] || "").trim();
+  const cenas = [];
+  for(const l of linhas){
+    const m = /^(\d+(?:[.,]\d+)?)\s*[–-]\s*(\d+(?:[.,]\d+)?)\s*s\s*[—–-]\s*Fala:\s*(.+?)(?:\s+\|\s*Na tela:\s*(.+))?$/i.exec(l); if(!m) continue;
+    const de = Number(reelNum(m[1])), ate = Number(reelNum(m[2])), fala = storySemMarcas(m[3]).trim(), tela = storySemMarcas(m[4] || "").trim();
+    cenas.push({tipo:"cena", tela:tela || fala, fala, seg:Math.min(15, Math.max(2, ate - de || 3))});
+  }
+  if(cenas.length && g){ cenas[0].tipo = "gancho"; cenas[0].tela = storySemMarcas(g).trim(); }
+  const lista = cenas.slice(0, 12);
+  if(fim) lista.push({tipo:"cta", tela:storySemMarcas(fim).trim(), fala:storySemMarcas(fim).trim(), seg:3.5});
+  return lista;
+}
+/* A fonte do número da cena: a 1ª informação conferida com o mesmo número */
+function reelFonte(c, conferidas){
+  const n = (String(c.tela).match(/\d[\d.,\/]*%?/) || [])[0]; if(!n) return "";
+  const dig = storySoDigitos(n), x = conferidas.find(k => String(k.informacao || "").includes(n) || (dig.length >= 2 && storySoDigitos(k.informacao).includes(dig)));
+  return x?.fonte ? storyCortar(x.fonte, 60) : "";
+}
+/* O plano do vídeo: as cenas com p0/p1 (a fração da duração), a duração e as falas (com a narração: cada cena dura a fala + 0,6 s) */
+function reelPlano(cfg, cenas, bufs){
+  const durs = cenas.map((c, i) => bufs?.[i] ? Math.max(c.tipo === "cta" ? 3.2 : 2.2, bufs[i].duration + 0.6) : c.seg);
+  const D = durs.reduce((a, b) => a + b, 0) || 1; let acc = 0; const falas = [];
+  const cs = cenas.map((c, i) => { const p0 = acc / D; if(bufs?.[i]) falas.push({buf:bufs[i], inicio:acc + 0.25}); acc += durs[i]; return {...c, p0, p1:acc / D}; });
+  return {paleta:cfg.paleta, cenas:cs, D, som:{musica:cfg.musica, falas, dur:D + 0.4}};
+}
+function desenharReel(canvas, pl, t){
+  const cx = canvas.getContext("2d"), k = canvas.width / SM.W;
+  cx.setTransform(k, 0, 0, k, 0, 0); cx.globalAlpha = 1; cx.shadowBlur = 0; cx.shadowColor = "transparent"; cx.textBaseline = "top"; cx.textAlign = "left";
+  try{ cx.letterSpacing = "0px"; }catch(e){}
+  cx.clearRect(0, 0, SM.W, SM.H);
+  Object.assign(SM.C, {legal:storyLegal()});
+  const R = {cx, t, d:{paleta:pl.paleta, anim:"palavra", dur:pl.D, cenas:pl.cenas, legal:true}, P:SM.PAL[pl.paleta] || SM.PAL.marinho, A:"palavra", dur:pl.D, boxes:[], cortes:[], fim:0};
+  if(!pl.cenas.length){ cx.fillStyle = R.P.bg1; cx.fillRect(0, 0, SM.W, SM.H); cx.fillStyle = R.P.sec; cx.font = '600 40px Montserrat, "DM Sans", Arial, sans-serif';
+    cx.fillText("O reel animado aparece aqui", 90, 900); cx.fillText("quando o roteiro tiver as cenas.", 90, 956); return R; }
+  try{ SM.REEL.draw(R); }catch(e){ R.erro = String(e?.message || e); }
+  return R;
+}
+function blocoReelAnimado(p, travada){
+  storyEstilo();
+  const cfg = reelCfgDe(p), des = travada ? " disabled" : "", salvo = p.story?.reel ? JSON.stringify({reel:cfg}) : "";
+  const sel = (id, campo, rot, ops, v) => `<div><label for="${id}">${rot}</label><select id="${id}" data-reel-campo="${campo}"${des}>${ops.map(([k, n]) => `<option value="${k}"${k === v ? " selected" : ""}>${h(n)}</option>`).join("")}</select></div>`;
+  return `<section class="story-estudio" id="reel-animado" data-peca="${p.id}">
+    <h3>Reel animado (sem gravar)</h3>
+    <p class="sub">O Radar monta o reel com o roteiro acima: cada cena com o texto na tela animado, a fonte do número e a identificação legal, a música e, se quiser,
+      a narração da fala de cada cena por uma voz neural (cada cena dura o tempo da fala). Sem câmera e sem pessoa. Baixe o vídeo (1080 × 1920) e, para a agenda
+      publicar, envie o arquivo no corretor de vídeo (abaixo), como um vídeo gravado: ele confere a fala com o roteiro.</p>
+    <textarea name="story" id="reel-dados" hidden${des}>${h(salvo)}</textarea>
+    <div class="story-grade">
+      <div><div class="story-tela"><canvas width="540" height="960" id="reel-canvas" role="img" aria-label="Prévia do reel animado"></canvas></div>
+        <div class="acoes"><button class="btn peq sec" type="button" data-acao="reel-repetir">↻ Repetir</button>
+          <button class="btn peq sec" type="button" data-acao="reel-tocar">▶ Com som</button></div></div>
+      <div>
+        <div class="grade">${sel("reel-paleta", "paleta", "Cores", REEL_CORES.map(k => [k, SM.PAL[k].nome]), cfg.paleta)}
+          ${sel("reel-musica", "musica", "Música", Object.entries(STORY_MUSICAS), cfg.musica)}
+          ${sel("reel-voz", "voz", "Narração (a fala de cada cena)", Object.entries(STORY_VOZES), cfg.voz)}</div>
+        <p class="sub" id="reel-cenas-info"></p>
+        <h4 style="margin:12px 0 2px">Conferências</h4><ul class="story-confs" id="reel-confs" aria-live="polite"></ul>
+        <div class="acoes"><button class="btn verde" type="button" data-acao="reel-video">Baixar o vídeo do reel animado</button>
+          <span class="sub" id="reel-andamento" role="status" aria-live="polite"></span></div>
+        <p class="sub">A narração usa a voz do Azure (Microsoft): só o texto das falas sai do Radar para virar áudio. A música é feita no próprio navegador.</p>
+      </div></div></section>`;
+}
+/* O que está na tela agora: o roteiro e o gancho do formulário, as informações conferidas das linhas e as escolhas */
+function reelDaTela(){
+  const f = $("form[data-form=peca]"), a = REEL_ATIVO; if(!f || !a) return null;
+  const conferidas = [...f.querySelectorAll("#peca-conferidas .conf-linha")].map(l => ({informacao:(l.querySelector("[name=conf-informacao]")?.value || "").trim(),
+    fonte:(l.querySelector("[name=conf-fonte]")?.value || "").trim()})).filter(c => c.informacao);
+  const cenas = reelCenas(f.elements.roteiro?.value, f.elements.chamada?.value).map(c => ({...c, fonte:reelFonte(c, conferidas)}));
+  return {f, cfg:a.cfg, cenas, conferidas};
+}
+function conferirReel(x){
+  const out = [], pl = reelPlano(x.cfg, x.cenas, null);
+  if(!x.cenas.length) return [["err", "Cenas", "O roteiro não tem cenas no formato “0–3 s — Fala: … | Na tela: …” (o do Gerar com IA). Gere com IA ou escreva assim."]];
+  out.push(["ok", "Cenas", `${x.cenas.length} cena(s)${x.cenas.some(c => c.tipo === "cta") ? ", com a chamada final" : ""}; sem narração, ${pl.D.toFixed(1).replace(".", ",")} s.`]);
+  const R = desenharReel(document.createElement("canvas"), pl, pl.D + 1);
+  if(R.erro) out.push(["err", "Desenho", "O reel não conseguiu desenhar: " + R.erro]);
+  const cortes = [...new Set(R.cortes)];
+  out.push(cortes.length ? ["err", "Texto que coube", `Encurte o texto na tela: ${cortes.join(", ")}.`] : ["ok", "Texto que coube", "O texto de todas as cenas coube."]);
+  const legal = storyLegal(), falta = typeof faltaIdentificacao === "function" ? faltaIdentificacao() : [];
+  out.push(falta.length || !legal ? ["err", "Identificação legal", `Falta ${falta.join(" e ") || "a identificação"} em Configurações → Assinatura (o administrador preenche).`]
+    : ["ok", "Identificação legal", legal + " (em toda cena)."]);
+  const fonte = x.conferidas.map(c => `${c.informacao} ${c.fonte}`).join(" "), fonteDig = storySoDigitos(fonte);
+  const textos = x.cenas.map(c => c.tela + " " + (x.cfg.voz !== "nenhuma" ? c.fala : "")).join("\n");
+  const semFonte = [...new Set(storyNumeros(textos))].filter(n => !fonte.includes(n) && !(storySoDigitos(n).length >= 2 && fonteDig.includes(storySoDigitos(n))));
+  out.push(semFonte.length ? ["err", "Números conferidos", `Sem fonte nas Informações conferidas da peça: ${semFonte.join(", ")}. Acrescente a informação com a fonte oficial ou tire o número.`]
+    : ["ok", "Números conferidos", storyNumeros(textos).length ? "Todo número do reel está nas Informações conferidas." : "O reel não tem número."]);
+  const termo = textos.match(SM.TERMOS);
+  if(termo) out.push(["warn", "Publicidade contábil", `“${termo[0]}”: confira o contexto (a conferência da peça trava oferta e promessa).`]);
+  if(x.cfg.voz !== "nenhuma"){
+    const longa = x.cenas.findIndex(c => c.fala.length > 400), total = x.cenas.reduce((s, c) => s + c.fala.length, 0);
+    out.push(longa >= 0 ? ["err", "Narração", `A fala da cena ${longa + 1} passa de 400 caracteres: divida a cena.`]
+      : total > 3000 ? ["err", "Narração", "As falas passam de 3.000 caracteres: encurte o roteiro."]
+      : ["ok", "Narração", `${STORY_VOZES[x.cfg.voz]}: ${total.toLocaleString("pt-BR")} caracteres; cada cena dura o tempo da fala.`]);
+  }
+  if(pl.D > 90 && x.cfg.voz === "nenhuma") out.push(["warn", "Duração", "Passa de 90 s: o Facebook não publica reel assim (o Instagram, sim)."]);
+  return out;
+}
+function reelAtualizar(gravar = true){
+  const a = REEL_ATIVO, x = reelDaTela(); if(!a || !x) return;
+  if(gravar){ const c = $("#reel-dados"), novo = JSON.stringify({reel:a.cfg}); if(c && !c.disabled && c.value !== novo) c.value = novo; }
+  a.x = x; a.plano = a.planoSom && a.planoSom.chave === JSON.stringify([x.cenas, a.cfg]) ? a.planoSom : reelPlano(a.cfg, x.cenas, null);
+  const confs = conferirReel(x), ic = {ok:"✓", warn:"!", err:"×"}, ul = $("#reel-confs");
+  if(ul) ul.innerHTML = confs.map(([s, t, y]) => `<li class="${s}"><i aria-hidden="true">${ic[s]}</i><div><b>${h(t)}</b> <span>${h(y)}</span></div></li>`).join("");
+  const info = $("#reel-cenas-info"); if(info) info.textContent = x.cenas.length ? `Lidas do roteiro: ${x.cenas.length} cena(s). Mudou o roteiro? A prévia acompanha.` : "";
+  a.erros = confs.filter(c => c[0] === "err").length;
+}
+async function montarReelAnimado(p){
+  const box = $("#reel-animado"); if(!box){ REEL_ATIVO = null; return; }
+  await storyLogos();
+  let salvo = {}; try{ salvo = JSON.parse($("#reel-dados")?.value || "{}"); }catch(e){}         // as escolhas salvas na peça (o campo escondido)
+  REEL_ATIVO = {peca:p.id, data:p.data, cfg:reelCfgDe({story:salvo}), t0:performance.now(), vez:(REEL_ATIVO?.vez || 0) + 1};
+  reelAtualizar(false);
+  const vez = REEL_ATIVO.vez, cv = $("#reel-canvas");
+  const passo = now => {
+    if(!REEL_ATIVO || REEL_ATIVO.vez !== vez || !document.body.contains(cv)) return;
+    const a = REEL_ATIVO, dur = a.plano.D + 1; let t = (now - a.t0) / 1000;
+    if(t > dur){ a.t0 = now; t = 0; }
+    desenharReel(cv, a.plano, matchMedia("(prefers-reduced-motion: reduce)").matches ? a.plano.D : t);
+    requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+}
+/* O plano com o som (pede a narração das falas, quando escolhida) */
+async function reelPlanoComSom(aviso){
+  const a = REEL_ATIVO, x = reelDaTela(); if(!a || !x) throw new ErroApi("Abra a peça de novo.");
+  const chave = JSON.stringify([x.cenas, a.cfg]);
+  if(a.planoSom?.chave === chave) return a.planoSom;
+  let bufs = null;
+  if(a.cfg.voz !== "nenhuma" && x.cenas.length){ aviso?.("Pedindo a narração das cenas…"); bufs = await storyNarracao(x.cenas.map(c => c.fala), a.cfg.voz); }
+  a.planoSom = {...reelPlano(a.cfg, x.cenas, bufs), chave}; a.plano = a.planoSom;
+  return a.planoSom;
+}
+const reelNomeArquivo = (a, ext) => `reel-animado-${a.data}-peca-${a.peca}.${ext}`;
+Object.assign(STORY.acoes, {
+  "reel-repetir": () => { if(REEL_ATIVO) REEL_ATIVO.t0 = performance.now(); },
+  "reel-tocar": async () => { const a = REEL_ATIVO; if(!a) return; storyPararSom(); reelAtualizar(false);
+    if(a.erros) throw new ErroApi("Corrija o que está em vermelho nas Conferências do reel animado.");
+    const ac = storyNovoAudio(a.cfg);
+    if(!ac) return recado("Escolha a música ou a narração para ouvir o reel com som.", "aviso");
+    const pl = await reelPlanoComSom(t => recado(t));
+    if(!(await storyAudioPronto(ac))) throw new ErroApi("O navegador não liberou o som: clique de novo em “Com som”.");
+    const t0 = storyAgendarSom(ac, ac.destination, pl.som);
+    STORY_SOM.tocando = ac; a.t0 = performance.now() + (t0 - ac.currentTime) * 1000;
+    setTimeout(() => { if(STORY_SOM.tocando === ac) storyPararSom(); }, (pl.som.dur + 1) * 1000); },
+  "reel-video": async () => { const a = REEL_ATIVO, and = $("#reel-andamento"); if(!a) throw new ErroApi("Abra a peça de novo.");
+    reelAtualizar(false);
+    if(a.erros) throw new ErroApi("Corrija o que está em vermelho nas Conferências do reel animado antes de baixar.");
+    const ac = storyNovoAudio(a.cfg);
+    try{ const pl = await reelPlanoComSom(t => { if(and) and.textContent = t; });
+      if(and) and.textContent = `Gravando o vídeo (${Math.round(pl.som.dur)} s)…`;
+      const b = await storyGravar((cv, t) => desenharReel(cv, pl, t), pl.som.dur, pl.som, ac);
+      storyBaixar(b, reelNomeArquivo(a, b.type === "video/mp4" ? "mp4" : "webm"));
+      recado(`Vídeo do reel animado baixado (${b.type === "video/mp4" ? "MP4" : "WebM"}, 1080 × 1920, ${Math.round(pl.som.dur)} s${b.comSom ? ", com som" : ""}). Para a agenda publicar, envie o arquivo no corretor de vídeo.`); }
+    finally{ if(and) and.textContent = ""; } }});
+STORY.navegacao.push("reel-repetir", "reel-tocar");
+document.addEventListener("change", ev => {
+  if(ev.target.matches?.("#reel-animado [data-reel-campo]") && REEL_ATIVO){ REEL_ATIVO.cfg = {...REEL_ATIVO.cfg, [ev.target.dataset.reelCampo]:ev.target.value}; REEL_ATIVO.t0 = performance.now(); reelAtualizar(); }
+});
+document.addEventListener("input", ev => {
+  if(REEL_ATIVO && ev.target.closest?.("form[data-form=peca]") && (ev.target.name === "roteiro" || ev.target.name === "chamada" || ev.target.closest("#peca-conferidas"))){
+    clearTimeout(REEL_ATIVO.relogio); REEL_ATIVO.relogio = setTimeout(() => reelAtualizar(false), 300); }
 });

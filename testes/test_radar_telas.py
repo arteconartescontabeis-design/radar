@@ -403,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.146.0"
+    assert pagina.inner_text(".versao") == "v0.147.0"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.146.0" and data == "02/12/2026" and len(itens) == 3
+    assert topo == pagina.evaluate("VERSAO") == "0.147.0" and data == "03/12/2026" and len(itens) == 3
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2479,7 +2479,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.146.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.147.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3408,7 +3408,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.146.0" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.147.0" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -14482,3 +14482,239 @@ def test_pauta_story_animado_24_moldes_conferencias_e_download_v146(pagina, paut
     assert Path(d2.value.path()).stat().st_size > 10000
     pagina.wait_for_selector("#recado >> text=Vídeo do Story baixado")
 
+
+
+def test_story_da_noticia_aprovada_ja_montado_e_sem_duplicar_v147(pagina, pauta):
+    """v0.147.0: no conteúdo aprovado, "Criar Story desta notícia" cria na Pauta uma peça de hoje, tipo notícia e formato story, com o Story
+    montado (Radar Notícias; Alerta na relevância alta): o título, a primeira frase como apoio, a fonte na nota e as frases com número nas
+    Informações conferidas (com a fonte). Os números do Story já têm fonte: as conferências ficam verdes. O 2º clique abre o mesmo Story.
+    Só o administrador cria (a peça nova na Pauta é dele); o editor vê "Abrir o Story desta notícia" e abre o que já existe."""
+    db = pauta
+    a, c = artigo_aprovado(db)
+    db.execute("update radar_conteudos set fonte_credito = 'Comitê Gestor do Simples Nacional' where id = %s", (c,))
+    with como_editor(db) as ed:  # alterar o conteúdo o devolve à revisão: aprova de novo
+        ed.execute("update radar_conteudos set status = 'aprovado' where id = %s", (c,))
+    entrar(pagina, "admin@artecon.test")  # só o administrador cria peça nova na Pauta (RADAR191)
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_assunto(pagina, "CGSN prorroga prazo")
+    pagina.click("[data-acao=story-da-noticia]")
+    pagina.wait_for_selector("#recado >> text=Story criado para hoje com o molde Radar Notícias")
+    pagina.wait_for_selector("#story-estudio #story-confs li")
+    pid, tipo, formato, story, conf, obs = db.execute("select id, tipo, formato, story, conferidas, observacao from radar_pauta_pecas where formato = 'story'").fetchone()
+    assert (tipo, formato) == ("noticia", "story") and f"[notícia {c}]" in obs
+    assert story["molde"] == "noticias" and story["d"]["titulo"] == "CGSN prorroga prazo para adesão ao Simples Nacional até 15 de outubro"
+    assert story["d"]["apoio"] == "O Comitê Gestor do Simples Nacional prorrogou os prazos para ingresso no regime."
+    assert story["d"]["nota"] == "Fonte: Comitê Gestor do Simples Nacional"
+    assert {"informacao": "Até 15 de outubro de 2026: prazo para solicitar o ingresso.",
+            "fonte": "Comitê Gestor do Simples Nacional (notícia aprovada no Radar)"} in conf
+    assert all("|" not in x["informacao"] and "**" not in x["informacao"] for x in conf)
+    assert pagina.locator("#peca-story-aviso").count() == 1 and "Dia de notícia" not in pagina.inner_text("main")
+    assert pagina.locator("#story-confs li.err").count() == 0, pagina.inner_text("#story-confs")
+    # o 2º clique abre o mesmo Story (e a relevância alta escolhe o Alerta numa notícia nova)
+    abrir_assunto(pagina, "CGSN prorroga prazo")
+    pagina.click("[data-acao=story-da-noticia]")
+    pagina.wait_for_selector("#recado >> text=Esta notícia já tem um Story: abri o que já existe.")
+    assert db.execute("select count(*) from radar_pauta_pecas where formato = 'story'").fetchone()[0] == 1
+    assert pagina.get_attribute("form[data-form=peca]", "data-id") == str(pid)
+    _, c2 = artigo_aprovado(db, "Receita muda regra do IRPF a partir de 2027", "A Receita Federal mudou a regra.\n\nA mudança vale a partir de 2027.")
+    db.execute("update radar_assuntos set relevancia = 'alta' where id = (select assunto_id from radar_conteudos where id = %s)", (c2,))
+    assert pagina.evaluate("""async id => { const [c] = await ler("radar_conteudos", {select:"id,titulo,corpo,fonte_credito,status,radar_assuntos(relevancia)", id:"eq." + id});
+        return storyDaNoticiaDados(c).story.molde; }""", c2) == "alerta"
+
+
+def test_estilo_da_arte_com_os_24_moldes_no_carrossel_e_na_imagem_v147(pagina, pauta):
+    """v0.147.0: na Imagem 4:5 e no Carrossel, o “Estilo da arte”: o padrão do Radar (nada muda) ou um dos 24 moldes, parado, em
+    1080 × 1350. A Chamada e a Linha de apoio são o título e o apoio do molde; os cartões saem no mesmo estilo; a faixa legal branca
+    continua em toda lâmina. O molde vai na peça (story, com feed:true) pelo Salvar; o número de um campo do molde sem fonte nas
+    Informações conferidas trava a conferência; de volta ao padrão, a peça guarda {} e as lâminas voltam a ser as de antes."""
+    db = pauta
+    cartoes = [{"titulo": "Separe as notas", "texto": "Junte as notas fiscais do mês."}, {"titulo": "Confira a folha", "texto": "Revise os pagamentos da equipe."}]
+    car = nova_peca(db, dias=2, tipo="educativo", formato="carrossel", cartoes=cartoes)
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    entrar(pagina)
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_peca(pagina, car, data_peca(db, car))
+    pagina.wait_for_function(ARTES_PRONTAS)
+    padrao = pagina.evaluate("() => [...document.querySelectorAll('#peca-artes img.peca-arte')].map(i => i.getAttribute('src'))")
+    assert len(padrao) == 3
+    assert pagina.input_value("#estilo-tipo") == "" and pagina.is_hidden("#estilo-corpo") and pagina.input_value("#story-dados") == ""
+    # liga o molde: o sugerido para o tipo (educativo: Você sabia?), sem os textos de exemplo; a arte é redesenhada no molde
+    pagina.select_option("#estilo-tipo", "molde")
+    pagina.wait_for_selector("#estilo-corpo:not([hidden])")
+    st = json.loads(pagina.input_value("#story-dados"))
+    assert st["molde"] == "vocesabia" and st["feed"] is True and st["d"]["cta"] == "nenhum" and st["fotos"]["pessoa"] is None
+    assert pagina.locator("#story-campos [data-story-campo=titulo], #story-campos [data-story-campo=apoio], #story-campos [data-story-campo=cta]").count() == 0
+    pagina.wait_for_function(ARTES_PRONTAS)
+    molde = pagina.evaluate("() => [...document.querySelectorAll('#peca-artes img.peca-arte')].map(i => i.getAttribute('src'))")
+    assert len(molde) == 3 and all(a != b for a, b in zip(molde, padrao))
+    # troca para o Radar Notícias e põe um número no rótulo (sem fonte nas informações conferidas)
+    pagina.click("#story-moldes summary") if not pagina.is_visible("#story-galeria") else None
+    pagina.click("[data-acao=story-molde][data-molde=noticias]")
+    pagina.fill("#story-c-eyebrow", "Fechamento 2026")
+    pagina.wait_for_function(ARTES_PRONTAS)
+    # a faixa legal branca no pé de cada lâmina e a página ("2/3") no canto
+    cores = pagina.evaluate("""async () => Promise.all([...document.querySelectorAll('#peca-artes img.peca-arte')].map(async i => {
+        await i.decode(); const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+        return [...x.getImageData(20, 1340, 1, 1).data].slice(0, 3); }))""")
+    assert all(min(c) > 240 for c in cores), cores
+    salvar_peca(pagina)
+    story = db.execute("select story from radar_pauta_pecas where id = %s", (car,)).fetchone()[0]
+    assert story["molde"] == "noticias" and story["feed"] is True and story["d"]["eyebrow"] == "Fechamento 2026" and story["d"]["cta"] == "nenhum"
+    pagina.click("[data-acao=peca-conferir]")
+    pagina.wait_for_selector("#peca-conferencia:not([hidden])")
+    assert "Números que não estão nas informações conferidas: 2026 (no molde da arte)" in pagina.inner_text("#peca-conferencia")
+    # o termo de publicidade no campo do molde também trava
+    pagina.fill("#story-c-eyebrow", "Brinde de fim de ano")
+    salvar_peca(pagina)
+    pagina.click("[data-acao=peca-conferir]")
+    pagina.wait_for_selector("#peca-conferencia >> text=no molde da arte (Estilo da arte)")
+    # de volta ao padrão do Radar: a peça guarda {} e as lâminas voltam a ser as de antes
+    pagina.select_option("#estilo-tipo", "")
+    assert pagina.input_value("#story-dados") == ""
+    salvar_peca(pagina)
+    assert db.execute("select story from radar_pauta_pecas where id = %s", (car,)).fetchone()[0] == {}
+    pagina.wait_for_function(ARTES_PRONTAS)
+    assert pagina.evaluate("() => [...document.querySelectorAll('#peca-artes img.peca-arte')].map(i => i.getAttribute('src'))") == padrao
+    # a Imagem 4:5 também tem o Estilo; a agenda, a foto e o carrossel de fotos não
+    img = nova_peca(db, dias=3, tipo="educativo", formato="imagem")
+    abrir_peca(pagina, img, data_peca(db, img))
+    pagina.select_option("#estilo-tipo", "molde")
+    pagina.wait_for_function(ARTES_PRONTAS)
+    assert pagina.locator("#peca-artes img.peca-arte").count() == 1
+    for tipo, formato in [("agenda", "imagem"), ("bastidor", "foto"), ("bastidor", "carrossel_fotos")]:
+        x = nova_peca(db, dias=4, tipo=tipo, formato=formato)
+        pagina.evaluate("id => { E.aba = 'pauta'; E.pauta.peca = id; return desenhar(); }", x)
+        pagina.wait_for_selector(f"form[data-form=peca][data-id='{x}']")
+        assert pagina.locator("#estilo-tipo").count() == 0, (tipo, formato)
+    assert not erros, erros
+
+
+def _wav_de_teste(segundos=1.0, taxa=24000):
+    """Um WAV de tom (sintético, gerado na hora: nenhum áudio de verdade entra no repositório) no lugar do MP3 da voz do Azure."""
+    import io, math, wave
+    b = io.BytesIO()
+    with wave.open(b, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(taxa)
+        w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / taxa))) for i in range(int(segundos * taxa))))
+    return base64.b64encode(b.getvalue()).decode()
+
+
+def _voz_falsa(pagina, pedidos):
+    wav = _wav_de_teste()
+    def responder(rota):
+        corpo = json.loads(rota.request.post_data)
+        pedidos.append(corpo)
+        rota.fulfill(status=200, content_type="application/json",
+                     body=json.dumps({"versao": "0.147.0", "voz": corpo.get("voz"), "formato": "audio/mpeg", "audios": [wav if t else "" for t in corpo["textos"]]}))
+    pagina.route("**/functions/v1/radar-voz", responder)
+    # o gravador de verdade, anotando o tipo e as faixas de áudio do que grava
+    pagina.add_init_script("""(() => { const Orig = window.MediaRecorder; window.__gravacoes = [];
+      window.MediaRecorder = class extends Orig { constructor(s, o){ super(s, o); window.__gravacoes.push({tipo:o?.mimeType || "", audio:s.getAudioTracks().length, video:s.getVideoTracks().length}); } };
+      window.MediaRecorder.isTypeSupported = t => Orig.isTypeSupported(t); })()""")
+
+
+ROTEIRO_ANIMADO = ("Roteiro do reel (11 s)\n\nGancho: Simples Nacional: prazo até 15/10\n\n"
+                   "0–3 s — Fala: O prazo do Simples Nacional mudou. | Na tela: Simples Nacional: prazo até 15/10\n\n"
+                   "3–8 s — Fala: Até 15 de outubro dá para pedir o ingresso. | Na tela: Ingresso até 15/10/2026\n\n"
+                   "Chamada final: Fale com a Artecon")
+
+
+def test_reel_animado_do_roteiro_com_musica_e_narracao_v147(pagina, pauta):
+    """v0.147.0: na peça de reel, o “Reel animado”: as cenas saem do roteiro (o formato do Gerar com IA: o gancho, “0–3 s — Fala: … |
+    Na tela: …” e a chamada final), com a fonte do número tirada das Informações conferidas; as conferências (cenas, texto que coube,
+    identificação legal, números com fonte, narração); a música feita no navegador e a narração pela radar-voz (só as falas vão; uma vez
+    por página: o 2º uso não pede de novo); com a narração, cada cena dura a fala + 0,6 s; o vídeo sai com a faixa de áudio; as
+    escolhas (cores, música, voz) vão na peça pelo Salvar."""
+    db = pauta
+    pedidos = []
+    _voz_falsa(pagina, pedidos)
+    conf = [{"informacao": "Prazo para solicitar o ingresso no Simples Nacional: até 15/10/2026", "fonte": "Resolução CGSN nº 999/2026"}]
+    reel = nova_peca(db, dias=2, tipo="educativo", formato="reel", chamada="Simples Nacional: prazo até 15/10", roteiro=ROTEIRO_ANIMADO, conferidas=conf)
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    entrar(pagina)
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_peca(pagina, reel, data_peca(db, reel))
+    pagina.wait_for_selector("#reel-animado #reel-confs li")
+    cenas = pagina.evaluate("() => REEL_ATIVO.x.cenas")
+    assert [(c["tipo"], c["tela"], c["fala"], c["fonte"]) for c in cenas] == [
+        ("gancho", "Simples Nacional: prazo até 15/10", "O prazo do Simples Nacional mudou.", "Resolução CGSN nº 999/2026"),
+        ("cena", "Ingresso até 15/10/2026", "Até 15 de outubro dá para pedir o ingresso.", "Resolução CGSN nº 999/2026"),
+        ("cta", "Fale com a Artecon", "Fale com a Artecon", "")]
+    assert [c["seg"] for c in cenas] == [3, 5, 3.5]
+    assert pagina.locator("#reel-confs li.err").count() == 0, pagina.inner_text("#reel-confs")
+    assert "Voz feminina" in pagina.inner_text("#reel-confs") and pagina.input_value("#reel-musica") == "corporativa"
+    assert pedidos == []                                                               # a narração só é pedida para tocar ou baixar
+    # o vídeo: a narração das 3 falas (uma vez), a música e a faixa de áudio na gravação
+    with pagina.expect_download(timeout=60000) as d:
+        pagina.click("[data-acao=reel-video]")
+    assert d.value.suggested_filename.startswith(f"reel-animado-{data_peca(db, reel)}-peca-{reel}.")
+    assert Path(d.value.path()).stat().st_size > 10000
+    pagina.wait_for_selector("#recado >> text=Vídeo do reel animado baixado")
+    assert "com som" in pagina.inner_text("#recado")
+    assert pedidos == [{"acao": "falar", "voz": "feminina", "textos": ["O prazo do Simples Nacional mudou.", "Até 15 de outubro dá para pedir o ingresso.", "Fale com a Artecon"]}]
+    grav = pagina.evaluate("() => window.__gravacoes")
+    assert len(grav) == 1 and grav[0]["audio"] == 1 and grav[0]["video"] == 1 and re.search(r"mp4a|opus", grav[0]["tipo"]), grav
+    # com a narração, cada cena dura a fala (1 s no teste) + 0,6 s (no mínimo 2,2 s; a chamada final, 3,2 s)
+    assert pagina.evaluate("() => [+REEL_ATIVO.planoSom.D.toFixed(2), REEL_ATIVO.planoSom.som.falas.map(f => +f.inicio.toFixed(2))]") == [7.6, [0.25, 2.45, 4.65]]
+    # tocar com som: a narração já está na página (não pede de novo)
+    pagina.click("[data-acao=reel-tocar]")
+    pagina.wait_for_function("() => STORY_SOM.tocando !== null")
+    assert len(pedidos) == 1
+    pagina.evaluate("() => storyPararSom()")
+    # as escolhas vão na peça pelo Salvar
+    pagina.select_option("#reel-paleta", "premium")
+    pagina.select_option("#reel-musica", "calma")
+    pagina.select_option("#reel-voz", "masculina")
+    salvar_peca(pagina)
+    assert db.execute("select story from radar_pauta_pecas where id = %s", (reel,)).fetchone()[0] == {"reel": {"paleta": "premium", "musica": "calma", "voz": "masculina"}}
+    pagina.wait_for_selector("#reel-animado #reel-confs li")
+    assert pagina.input_value("#reel-voz") == "masculina" and pagina.evaluate("() => REEL_ATIVO.cfg.paleta") == "premium"
+    # número sem fonte e roteiro sem cenas: vermelho, e o download recusa
+    pagina.fill("#peca-roteiro", ROTEIRO_ANIMADO.replace("Ingresso até 15/10/2026", "Multa de R$ 500"))
+    pagina.wait_for_selector("#reel-confs li.err >> text=Números conferidos")
+    assert "500" in pagina.inner_text("#reel-confs li.err")
+    pagina.fill("#peca-roteiro", "Gravar falando do prazo.")
+    pagina.wait_for_selector("#reel-confs li.err >> text=O roteiro não tem cenas")
+    pagina.click("[data-acao=reel-video]")
+    pagina.wait_for_selector("#recado >> text=Corrija o que está em vermelho nas Conferências do reel animado antes de baixar.")
+    assert len(pedidos) == 1 and not erros, erros
+
+
+def test_story_com_musica_e_narracao_do_titulo_e_do_apoio_v147(pagina, pauta):
+    """v0.147.0: no Story, a música e a narração (o título e o apoio, numa fala só): vão no Story salvo; o vídeo dura o que a fala pedir
+    (a fala começa em 0,5 s e o vídeo segue 1,2 s depois dela, no mínimo a duração do Story) e sai com a faixa de áudio; a conferência
+    mostra o som; sem música e sem narração, a gravação continua sem áudio (como na v0.146.0)."""
+    db = pauta
+    pedidos = []
+    _voz_falsa(pagina, pedidos)
+    pid = nova_peca(db, dias=2, tipo="educativo", formato="story")
+    entrar(pagina)
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_peca(pagina, pid, data_peca(db, pid))
+    pagina.wait_for_selector("#story-estudio #story-confs li")
+    assert pagina.input_value("#story-musica") == "nenhuma" and pagina.input_value("#story-voz") == "nenhuma"
+    pagina.fill("#story-c-titulo", "Separe as contas da empresa")
+    pagina.fill("#story-c-apoio", "Retirada dos sócios com orientação")
+    pagina.select_option("#story-musica", "calma")
+    pagina.select_option("#story-voz", "feminina")
+    pagina.wait_for_selector("#story-confs li.ok >> text=Som")
+    assert "Música: calma. Voz feminina" in pagina.inner_text("#story-confs")
+    salvar_peca(pagina)
+    story = db.execute("select story from radar_pauta_pecas where id = %s", (pid,)).fetchone()[0]
+    assert story["d"]["musica"] == "calma" and story["d"]["voz"] == "feminina"
+    pagina.wait_for_selector("#story-estudio #story-confs li")
+    with pagina.expect_download(timeout=60000) as d:
+        pagina.click("[data-acao=story-video]")
+    assert Path(d.value.path()).stat().st_size > 10000
+    pagina.wait_for_selector("#recado >> text=Vídeo do Story baixado")
+    assert "com som" in pagina.inner_text("#recado")
+    assert pedidos == [{"acao": "falar", "voz": "feminina", "textos": ["Separe as contas da empresa. Retirada dos sócios com orientação."]}]
+    grav = pagina.evaluate("() => window.__gravacoes")
+    assert grav[-1]["audio"] == 1, grav
+    som = pagina.evaluate("async () => { const s = await storySomDoStory(STORY_ATIVO.st); return [s.musica, s.falas.length, +s.dur.toFixed(2)]; }")
+    dur = pagina.evaluate("() => +STORY_ATIVO.st.d.dur")
+    assert som == ["calma", 1, max(dur + 0.5, 2.7)] and len(pedidos) == 1        # 0,5 + 1 s de fala + 1,2 s; a fala veio da página
+    # sem som: grava sem a faixa de áudio
+    assert pagina.evaluate("async () => { const b = await gravarVideoStory({...STORY_ATIVO.st, d:{...STORY_ATIVO.st.d, musica:'nenhuma', voz:'nenhuma'}}, 1); return [b.comSom, window.__gravacoes.at(-1).audio]; }") == [False, 0]

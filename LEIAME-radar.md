@@ -1,4 +1,4 @@
-# Radar Artecon — v0.146.0
+# Radar Artecon — v0.147.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,19 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.147.0 leva os **24 moldes** à notícia, à publicação e ao carrossel e põe **som** no que o Radar monta. (1) No conteúdo
+aprovado, **“Criar Story desta notícia”** (administrador) cria na Pauta um Story de hoje já montado (molde Radar Notícias; Alerta na
+relevância alta), com as frases com número levadas às Informações conferidas com a fonte; o 2º clique abre o mesmo Story. (2) Na
+**Imagem 4:5** e no **Carrossel**, o **“Estilo da arte”**: o padrão do Radar ou um dos 24 moldes, parado, em 1080 × 1350 (a Chamada e
+a Linha de apoio viram o título e o apoio; os cartões no mesmo estilo; a faixa legal branca em toda lâmina); a lâmina passa pela
+conferência, aprovação e publicação automática de sempre (o molde fica em `radar_pauta_pecas.story`, com `feed: true`). (3) Na peça
+de **reel**, o **reel animado** (sem gravar): as cenas saem do roteiro no formato do Gerar com IA, com o texto na tela animado, a
+fonte do número e a identificação legal em toda cena; baixado, vai pelo corretor de vídeo como um vídeo gravado. (4) **Som** no
+Story e no reel animado: a **música** é feita no navegador (WebAudio, 4 estilos, abaixa durante a fala) e a **narração** vem da
+função nova **`radar-voz`** (voz neural do Azure, feminina ou masculina; só o texto das falas sai do Radar; segredos
+`AZURE_FALA_CHAVE` e `AZURE_FALA_REGIAO`). O banco não muda (usa a coluna `story` da v0.146.0). Muda a tela e há a função nova
+**radar-voz** (Deploy).
 
 A v0.146.0 traz duas novidades na Pauta. (1) **Reel com Gerar com IA**: o “+ Nova peça (Reel)” pede o **título** (o gancho
 dos 3 primeiros segundos, gravado na chamada da peça) e o assunto, e a IA (função `radar-ia` v0.69.0, ação `peca`) escreve o
@@ -1346,6 +1359,7 @@ tela**, inclusão de **texto oficial pela equipe**, visual no padrão da Artecon
 | `radar-video.js` | O corretor de vídeo do reel (v0.22.0), a aba Vídeo (v0.33.0), a correção avulsa (v0.36.0) e o "Aceitar (quis dizer o mesmo)" com o veredito do juiz de sentido (v0.40.0), carregado pelo `index.html` depois do `radar-pauta.js`. Vai sempre junto com os dois. |
 | `radar-setor.js` | A aba Setor (v0.34.0): a análise das publicações do setor no Instagram. Carregado pelo `index.html` depois do `radar-video.js`; vai sempre junto. |
 | `radar-respostas.js` | A aba Respostas (v0.35.0): as respostas automáticas dos comentários com palavra-chave. Carregado pelo `index.html` depois do `radar-setor.js`; vai sempre junto. |
+| `radar-stories.js` | O Story animado (v0.146.0: os 24 moldes na peça de formato `story`), carregado pelo `index.html` depois do `radar-video.js`; desde a v0.147.0, também o “Criar Story desta notícia”, o Estilo da arte (os moldes na Imagem 4:5 e no Carrossel), o reel animado e o som (a música feita no navegador e a narração da `radar-voz`). Vai sempre junto com o `index.html`. |
 | `informativo.html` | Informativo Mensal para imprimir / salvar em PDF (uso interno, usa o login do dashboard). |
 | `radar-logo-artecon.png` | Logotipo usado no topo do painel e na tela de entrada (recortado do timbrado). |
 | `radar-timbrado-topo.png`, `radar-timbrado-rodape.png` | Papel timbrado do informativo (recortado do seu PDF). Para trocar, substitua os arquivos mantendo os nomes. |
@@ -1356,6 +1370,7 @@ tela**, inclusão de **texto oficial pela equipe**, visual no padrão da Artecon
 | `supabase/functions/radar-itc/index.ts` | Função que lê o boletim da ITC no e-mail (v0.12.0; desde a v0.23.0, na caixa inteira, menos o Lixo Eletrônico e os Itens Excluídos). |
 | `supabase/functions/radar-redes/index.ts` | Função que publica no Instagram e no Facebook (v0.13.0; a peça da Pauta e a chamada da agenda desde a v0.21.0; desde a v0.29.0, também aciona, a pedido da agenda do banco, o robô dos lembretes por e-mail; desde a v0.42.0, publica também o carrossel — as lâminas que o banco devolve; desde a v0.43.0, publica também a nova tentativa automática que o banco marcou depois de uma recusa clara da Meta; desde a v0.45.0, publica a notícia com hora marcada e, a pedido da agenda, aciona o robô do site na hora certa — ação `acionar_site`). |
 | `supabase/functions/radar-video/index.ts` | Função do corretor de vídeo (v0.22.0): o envio dos clipes, a prévia, o baixar, a conversa com o robô e a agenda; desde a v0.36.0, também o envio e o baixar do vídeo avulso. É a única que toca no armazenamento privado `radar-videos`. |
+| `supabase/functions/radar-voz/index.ts` | Função da narração (v0.147.0): recebe os textos das falas (do Story ou do reel animado) e devolve o áudio de cada um, falado por uma voz neural do Azure em português (FranciscaNeural ou AntonioNeural). Só o editor e o administrador chamam; nada é gravado. Segredos `AZURE_FALA_CHAVE` e `AZURE_FALA_REGIAO`. |
 | `supabase/functions/radar-copia/index.ts` | Função da cópia de segurança mensal do banco no OneDrive (v0.32.0; v0.57.0: inclui a tabela `radar_polimento_uso`): exporta as tabelas, monta o .zip e grava na pasta das cópias pelo Microsoft Graph. O arquivo nunca passa pelo GitHub nem pelo armazenamento do Supabase. |
 | `supabase/functions/radar-polir/index.ts` | Função do corretor de polimento de vídeos SEM roteiro (v0.57.0): recebe o arquivo por um envio assinado, manda ao Cleanvoice (vícios/pausas/som) e ao AssemblyAI (legenda pt-BR) e devolve o vídeo tratado e a legenda, registrando o uso (minutos e custo) para a cota do mês. Precisa dos segredos `CLEANVOICE_API_KEY` e `ASSEMBLYAI_API_KEY`. |
 | `sql/radar-itc-agenda.sql` | Agenda (1 vez por dia, às 02h55) da leitura do boletim da ITC; roda uma vez no Supabase (desde a v0.23.0, pode rodar de novo, como as outras agendas). |
@@ -3287,6 +3302,17 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.146.0 para a v0.147.0** (**a tela e uma função nova**). Supõe a v0.146.0 instalada (o `sql/radar-stories-v0.146.0.sql`
+rodado e a `radar-ia` v0.69.0 no ar; se não, faça isso antes):
+
+1. Supabase → Edge Functions → **Deploy new function** → nome `radar-voz`, com o conteúdo de `supabase/functions/radar-voz/index.ts`.
+2. Supabase → Edge Functions → **Secrets**: `AZURE_FALA_CHAVE` (a chave do recurso de **Fala** do Azure; o gratuito F0 dá 500 mil
+   caracteres por mês) e `AZURE_FALA_REGIAO` (a região do recurso, ex.: `brazilsouth`). Sem eles, tudo funciona, menos a narração
+   (a tela avisa).
+3. Publique o `index.html` com os demais `.js` (juntos, inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. O banco não muda.
+4. Confira: no conteúdo aprovado, “Criar Story desta notícia”; numa peça de Imagem 4:5, “Estilo da arte” → “Um dos 24 moldes”; numa
+   peça de reel com roteiro do Gerar com IA, o “Reel animado” com a narração (“▶ Com som”).
 
 **Da v0.98.0 para a v0.99.0** (**só a tela — correção importante**). Supõe a v0.98.0 instalada:
 
