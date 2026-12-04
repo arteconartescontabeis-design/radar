@@ -401,14 +401,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.145.0"
+    assert pagina.inner_text(".versao") == "v0.146.0"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.145.0" and data == "29/11/2026" and len(itens) == 3
+    assert topo == pagina.evaluate("VERSAO") == "0.146.0" and data == "04/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2477,7 +2477,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.145.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.146.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3291,7 +3291,7 @@ def test_administrador_cadastra_fonte_nova_pela_tela_e_o_robo_passa_a_ver(pagina
     form.locator("[name=url]").fill("https://www.palhoca.sc.gov.br/noticias")
     form.locator("button", has_text="Cadastrar fonte").click()
     pagina.wait_for_selector("#recado .erro >> text=informe o padrão dos links")
-    assert limpo.execute("select count(*) from radar_fontes").fetchone()[0] == 18
+    assert limpo.execute("select count(*) from radar_fontes").fetchone()[0] == 17
     assert form.locator("[name=nome]").input_value() == "Prefeitura de Palhoça — Notícias"        # nada do que foi digitado se perdeu
     assert form.locator("[name=tipo_coletor] option").all_inner_texts() == ["Página com lista de links", "Feed RSS"]
     form.locator("[name=padrao_url]").fill("/noticias/(\\d+)+$")
@@ -3314,7 +3314,7 @@ def test_administrador_cadastra_fonte_nova_pela_tela_e_o_robo_passa_a_ver(pagina
         form.locator("[name=config]").fill(config)
         form.locator("button", has_text="Cadastrar fonte").click()
         pagina.wait_for_selector(f"#recado .erro >> text={erro}")
-    assert limpo.execute("select count(*) from radar_fontes").fetchone()[0] == 18
+    assert limpo.execute("select count(*) from radar_fontes").fetchone()[0] == 17
     form.locator("[name=config]").fill("{}")
     assert not form.locator("[name=oficial]").is_checked()                                   # v0.16.0: fonte nova começa como NÃO oficial
     form.locator("[name=oficial]").check()
@@ -3330,7 +3330,7 @@ def test_administrador_cadastra_fonte_nova_pela_tela_e_o_robo_passa_a_ver(pagina
     pagina.screenshot(path=str(FOTOS / "26-fontes-cadastro.png"), full_page=True)
     # o robô lê as fontes ativas do banco: a nova já entra na próxima coleta
     lidas = requests.get(f"{BASE}/rest/v1/radar_fontes?select=slug&ativo=eq.true&order=id", headers={"Authorization": "Bearer " + jwt("service_role")}).json()
-    assert lidas[-1]["slug"] == "prefeitura-de-palhoca-noticias" and len(lidas) == 19
+    assert lidas[-1]["slug"] == "prefeitura-de-palhoca-noticias" and len(lidas) == 18
     # mesmo nome de novo: recusado com explicação
     pagina.click("text=Nova fonte")
     form = pagina.locator("#nova-fonte form[data-form=fonte]")
@@ -3367,13 +3367,13 @@ def test_administrador_cadastra_fonte_nova_pela_tela_e_o_robo_passa_a_ver(pagina
     tr_nova.locator("text=Configurar").click()
     pagina.locator("#tab-fontes form[data-form=fonte] >> text=Excluir fonte").click()
     pagina.wait_for_selector("text=Fonte excluída.")
-    assert limpo.execute("select count(*) from radar_fontes").fetchone()[0] == 18
+    assert limpo.execute("select count(*) from radar_fontes").fetchone()[0] == 17
     # fonte que já tem captura não é excluída: a tela explica o que fazer
     captura(limpo)
     pagina.locator("#tab-fontes tr", has_text="Receita Federal — Atos normativos").locator("text=Configurar").click()
     pagina.locator("#tab-fontes form[data-form=fonte] >> text=Excluir fonte").click()
     pagina.wait_for_selector("#recado .erro >> text=desmarque “Fonte ativa”")
-    assert limpo.execute("select count(*) from radar_fontes").fetchone()[0] == 18
+    assert limpo.execute("select count(*) from radar_fontes").fetchone()[0] == 17
 
 
 def test_fonte_com_dados_maliciosos_aparece_como_texto(pagina, limpo):
@@ -3406,7 +3406,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.145.0" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.146.0" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
