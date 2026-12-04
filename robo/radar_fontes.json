@@ -228,21 +228,6 @@
     }
   },
   {
-    "slug": "contabeis-legislacao",
-    "nome": "Portal Contábeis — Legislação",
-    "orgao": "Portal Contábeis",
-    "abrangencia": "federal",
-    "oficial": false,
-    "tipo_coletor": "rss",
-    "url": "https://www.contabeis.com.br/rss/legislacao/",
-    "categoria_padrao": "federal",
-    "frequencia_horas": 12,
-    "config": {
-      "janela_dias": 30,
-      "excluir_url": "\\.(png|jpe?g|gif|pdf|mp4)$"
-    }
-  },
-  {
     "slug": "jornalcontabil-noticias",
     "nome": "Jornal Contábil — Notícias",
     "orgao": "Jornal Contábil",

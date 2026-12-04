@@ -1,7 +1,8 @@
 # Radar Artecon — Relatório de testes (v0.147.0)
 
 **v0.147.0 — Os 24 moldes na notícia, na Imagem 4:5 e no Carrossel; reel animado; música e narração (tela + função radar-voz)**
-(03/12/2026): `test_radar_funcao_voz.py` (novo) — a função `radar-voz` de verdade no Deno, com o banco real e um Azure de mentira: só
+(03/12/2026; publicada em 04/12/2026 junto com o que foi preparado como v0.146.0, abaixo — o número v0.146.0 do `main` ficou com a
+remoção da fonte Portal Contábeis — Legislação, 18 → 17 fontes, e a junção manteve as contagens dela nos testes): `test_radar_funcao_voz.py` (novo) — a função `radar-voz` de verdade no Deno, com o banco real e um Azure de mentira: só
 o editor e o administrador pedem (o leitor, o visitante e a chave interna não; o diagnóstico só o administrador); um pedido ao Azure por
 texto, com a voz fixa (outra não passa), o SSML escapado e sem as marcas do roteiro; o texto vazio volta vazio sem pedido; os limites
 (14 trechos, 400 por trecho, 3.000 no total); o 429 tenta de novo uma vez; a chave recusada e os segredos faltando dão o recado em
@@ -16,7 +17,7 @@ cenas em vermelho); o Story com música e narração (salvos no Story, a fala do
 faixa). O áudio dos testes é um tom WAV gerado na hora (nenhum áudio entra no repositório).
 
 
-**v0.146.0 — Reel com Gerar com IA (título e assunto) e Story animado com 24 moldes (tela + banco + radar-ia)**
+**v0.146.0 (preparada; publicada na v0.147.0) — Reel com Gerar com IA (título e assunto) e Story animado com 24 moldes (tela + banco + radar-ia)**
 (02/12/2026): `test_radar_funcao_ia.py` — o “peca” do reel gera o roteiro do título e do assunto (`test_peca_reel_gera_roteiro_do_titulo_e_do_assunto`:
 o esquema com `reel` e sem `arte`, a data fora das conferidas marcada [VERIFICAR], os avisos de duração/fala/texto na tela, o
 convite só na captação, o 502 sem gravar nada) e as recusas novas (reel sem título nem assunto). `test_radar_telas.py` — o

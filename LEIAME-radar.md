@@ -22,10 +22,11 @@ de **reel**, o **reel animado** (sem gravar): as cenas saem do roteiro no format
 fonte do número e a identificação legal em toda cena; baixado, vai pelo corretor de vídeo como um vídeo gravado. (4) **Som** no
 Story e no reel animado: a **música** é feita no navegador (WebAudio, 4 estilos, abaixa durante a fala) e a **narração** vem da
 função nova **`radar-voz`** (voz neural do Azure, feminina ou masculina; só o texto das falas sai do Radar; segredos
-`AZURE_FALA_CHAVE` e `AZURE_FALA_REGIAO`). O banco não muda (usa a coluna `story` da v0.146.0). Muda a tela e há a função nova
+`AZURE_FALA_CHAVE` e `AZURE_FALA_REGIAO`). Muda a tela, o banco (a coluna `story`), a função **radar-ia** e há a função nova
 **radar-voz** (Deploy).
 
-A v0.146.0 traz duas novidades na Pauta. (1) **Reel com Gerar com IA**: o “+ Nova peça (Reel)” pede o **título** (o gancho
+A v0.147.0 traz também as duas novidades preparadas como v0.146.0 (o número v0.146.0 publicado ficou com a remoção da fonte
+Portal Contábeis — Legislação, de feed parado desde 2020: 18 → 17 fontes). (1) **Reel com Gerar com IA**: o “+ Nova peça (Reel)” pede o **título** (o gancho
 dos 3 primeiros segundos, gravado na chamada da peça) e o assunto, e a IA (função `radar-ia` v0.69.0, ação `peca`) escreve o
 roteiro do reel (gancho, 3 a 8 cenas com fala e texto na tela, chamada final, 30–45 s) e as legendas; “Usar a sugestão” leva o
 roteiro ao campo do roteiro no formato do kit (o corretor de vídeo lê a “Fala”). Fato fora das Informações conferidas vem marcado
@@ -3303,9 +3304,11 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
 
 ## Atualizações futuras
 
-**Da v0.146.0 para a v0.147.0** (**a tela e uma função nova**). Supõe a v0.146.0 instalada (o `sql/radar-stories-v0.146.0.sql`
-rodado e a `radar-ia` v0.69.0 no ar; se não, faça isso antes):
+**Da v0.146.0 para a v0.147.0** (**a tela, o banco e duas funções**). Supõe a v0.146.0 instalada (a remoção da fonte Portal
+Contábeis — Legislação, já feita direto no banco). Os passos 0 a 2 já foram feitos em produção em 04/12/2026:
 
+0. Supabase → SQL Editor → rode `sql/radar-stories-v0.146.0.sql` (a coluna `story` da peça e o gatilho; pode rodar de novo; reversão
+   em `sql/radar-stories-reversao.sql`). Depois, Edge Functions → Deploy da **`radar-ia`** v0.69.0 (o Gerar com IA do reel).
 1. Supabase → Edge Functions → **Deploy new function** → nome `radar-voz`, com o conteúdo de `supabase/functions/radar-voz/index.ts`.
 2. Supabase → Edge Functions → **Secrets**: `AZURE_FALA_CHAVE` (a chave do recurso de **Fala** do Azure; o gratuito F0 dá 500 mil
    caracteres por mês) e `AZURE_FALA_REGIAO` (a região do recurso, ex.: `brazilsouth`). Sem eles, tudo funciona, menos a narração
