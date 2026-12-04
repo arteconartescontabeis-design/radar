@@ -403,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.147.2"
+    assert pagina.inner_text(".versao") == "v0.147.3"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.147.2" and data == "04/12/2026" and len(itens) == 2
+    assert topo == pagina.evaluate("VERSAO") == "0.147.3" and data == "04/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2479,7 +2479,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.147.2"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.147.3"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3408,7 +3408,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.147.2" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.147.3" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -14668,7 +14668,7 @@ def test_reel_animado_do_roteiro_com_musica_e_narracao_v147(pagina, pauta):
     pagina.select_option("#reel-musica", "calma")
     pagina.select_option("#reel-voz", "masculina")
     salvar_peca(pagina)
-    assert db.execute("select story from radar_pauta_pecas where id = %s", (reel,)).fetchone()[0] == {"reel": {"paleta": "premium", "musica": "calma", "voz": "masculina"}}
+    assert db.execute("select story from radar_pauta_pecas where id = %s", (reel,)).fetchone()[0] == {"reel": {"paleta": "premium", "musica": "calma", "voz": "masculina", "fundo": "cor", "escurecer": "forte"}}
     pagina.wait_for_selector("#reel-animado #reel-confs li")
     assert pagina.input_value("#reel-voz") == "masculina" and pagina.evaluate("() => REEL_ATIVO.cfg.paleta") == "premium"
     # número sem fonte e roteiro sem cenas: vermelho, e o download recusa
@@ -14734,22 +14734,21 @@ def test_reel_animado_le_o_roteiro_em_tabela_v1471(pagina, pauta):
     assert len(pedidos) == 1 and len(pedidos[0]["textos"]) == 6 and not erros, erros
 
 
-def test_reel_animado_com_a_foto_da_pessoa_e_a_de_fundo_v1472(pagina, pauta):
-    """v0.147.2: o reel animado com as fotos do acervo: a da pessoa (grupo Sócios), numa moldura, no gancho e na cena da tarja, e a de
-    fundo (grupo Ambiente, sem pessoas), escurecida, com zoom lento. Sem escolha salva, o Radar sugere: a foto da pessoa usada por último
-    numa peça com a mesma pessoa e uma foto do grupo Ambiente; dá para trocar. Com a foto da pessoa, a conferência do termo de imagem
-    (quem aparece marcado e com o termo valendo); sem ela, o aviso para escolher. As escolhas vão na peça pelo Salvar."""
+def test_reel_animado_com_a_foto_tirada_do_video_v1473(pagina, pauta, tmp_path):
+    """v0.147.3: a foto do reel animado sai de um quadro do PRÓPRIO VÍDEO (o acervo é das notícias): escolhe o vídeo (fica só no
+    navegador), pausa e “Usar este quadro: foto da pessoa” — o quadro vira imagem (JPEG) em radar_imagens e a pessoa aparece numa moldura no
+    gancho e na cena da tarja; “Fundo das cenas”: só a cor, o quadro da pessoa ou outro quadro do vídeo (“Usar este quadro: fundo”);
+    “Escurecer o fundo”: forte, leve ou não escurecer. Com a foto da pessoa, o termo de imagem; sem ela, o aviso. As escolhas vão na peça
+    pelo Salvar, e a próxima peça com a mesma pessoa já vem com a foto. “Com som” toca a prévia mesmo com vermelho (só o download trava)."""
+    if shutil.which("ffmpeg") is None:
+        pytest.skip("ffmpeg não instalado (gera o vídeo do teste)")
+    video = tmp_path / "gravacao.webm"                     # o vídeo do teste é gerado na hora (nenhum vídeo entra no repositório)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=360x640:rate=10", "-t", "3", "-c:v", "libvpx",
+                    "-b:v", "300k", str(video)], check=True)
     db = pauta
     pedidos = []
     _voz_falsa(pagina, pedidos)
     ana = nova_pessoa(db, "Ana Teste", "Ana")
-    foto = lambda cor: db.execute("insert into radar_imagens (dados, largura, altura) values (%s, 800, 1000) returning id",
-                                  (jpeg_base64((800, 1000), cor),)).fetchone()[0]
-    retrato, amb1, amb2 = foto((200, 160, 120)), foto((40, 90, 160)), foto((90, 140, 60))
-    for grupo, nome, i in (("socios", "Retrato Ana", retrato), ("ambiente", "Sala", amb1), ("ambiente", "Recepção", amb2)):
-        db.execute("insert into radar_fotos_acervo (grupo, nome, imagem_id) values (%s, %s, %s)", (grupo, nome, i))
-    antiga = nova_peca(db, dias=1, tipo="educativo", formato="reel", pessoas=[ana])          # a foto da Ana já escolhida noutra peça
-    db.execute("update radar_pauta_pecas set story = %s::jsonb where id = %s", (json.dumps({"reel": {"fotos": {"pessoa": retrato}}}), antiga))
     conf = [{"informacao": "13º salário: 1ª parcela até 30/11 e 2ª até 20/12; em 2026, o 20/12 cai no domingo (pagar até 18/12)", "fonte": "Lei nº 4.749/1965, art. 1º"}]
     reel = nova_peca(db, dias=2, tipo="educativo", formato="reel", chamada="13º: por que a 2ª parcela é menor", roteiro=ROTEIRO_TABELA,
                      conferidas=conf, pessoas=[ana])
@@ -14759,36 +14758,62 @@ def test_reel_animado_com_a_foto_da_pessoa_e_a_de_fundo_v1472(pagina, pauta):
     pagina.wait_for_selector("text=Painel do dia")
     abrir_peca(pagina, reel, data_peca(db, reel))
     pagina.wait_for_selector("#reel-animado #reel-confs li")
-    pagina.wait_for_selector("#reel-foto-pessoa")
-    # a sugestão: a foto da Ana (da outra peça) e uma do grupo Ambiente; as opções da pessoa só do grupo Sócios
-    fotos = pagina.evaluate("() => REEL_ATIVO.cfg.fotos")
-    assert fotos["pessoa"] == retrato and fotos["fundo"] in (amb1, amb2), fotos
-    assert pagina.input_value("#reel-foto-pessoa") == str(retrato) and pagina.input_value("#reel-foto-fundo") == str(fotos["fundo"])
-    assert pagina.locator("#reel-foto-pessoa option").all_inner_texts() == ["— nenhuma —", "Sócios · Retrato Ana"]
-    assert pagina.evaluate("() => !!(REEL_ATIVO.img.pessoa && REEL_ATIVO.img.fundo)")
-    assert [c.get("tarja", False) for c in pagina.evaluate("() => REEL_ATIVO.x.cenas")] == [False, True, False, False, False, False]
-    assert pagina.locator("#reel-confs li.err").count() == 0, pagina.inner_text("#reel-confs")
-    assert "Termo de imagem" in pagina.inner_text("#reel-confs li.ok >> nth=-1") or "Termo de imagem" in pagina.inner_text("#reel-confs")
-    # a foto entra no desenho: o gancho com e sem as fotos sai diferente
-    desenho = """() => { const c = document.createElement('canvas'); c.width = 270; c.height = 480; desenharReel(c, REEL_ATIVO.plano, 2.5);
-                         return c.toDataURL(); }"""
-    com = pagina.evaluate(desenho)
-    sem = pagina.evaluate("(d) => { const g = REEL_ATIVO.img; REEL_ATIVO.img = {}; const r = (" + desenho + ")(); REEL_ATIVO.img = g; return r; }", None)
-    assert com != sem
-    # sem ninguém marcado em Quem aparece, o termo de imagem trava; sem a foto da pessoa, só o aviso para escolher
-    assert ["err", "Termo de imagem"] in [c[:2] for c in pagina.evaluate("() => conferirReel({...reelDaTela(), ctx:{pessoas:[]}})")]
-    pagina.select_option("#reel-foto-pessoa", "")
+    # sem acervo no reel; sem a foto, o aviso; o fundo começa só na cor e o escurecer, forte
+    assert pagina.locator("#reel-animado [data-reel-foto]").count() == 0
+    assert pagina.input_value("#reel-fundo") == "cor" and pagina.input_value("#reel-escurecer") == "forte"
     pagina.wait_for_selector("#reel-confs li.warn >> text=Foto da pessoa")
-    pagina.select_option("#reel-foto-pessoa", str(retrato))
-    pagina.select_option("#reel-foto-fundo", str(amb2 if fotos["fundo"] == amb1 else amb1))
-    pagina.wait_for_function("() => !document.querySelector('#reel-confs li.warn')?.textContent.includes('Foto da pessoa')")
-    # o vídeo baixa com as fotos; as escolhas vão na peça pelo Salvar
-    with pagina.expect_download(timeout=60000) as d:
-        pagina.click("[data-acao=reel-video]")
-    assert Path(d.value.path()).stat().st_size > 10000
+    # o vídeo: pausa no segundo 1 e usa o quadro como a foto da pessoa
+    pagina.set_input_files("#reel-video-arquivo", str(video))
+    pagina.wait_for_function("() => document.querySelector('#reel-video-ver').readyState >= 1")
+    pagina.evaluate("() => new Promise(ok => { const v = document.querySelector('#reel-video-ver'); v.onseeked = () => ok(); v.currentTime = 1; })")
+    antes = db.execute("select count(*) from radar_imagens").fetchone()[0]
+    pagina.click("[data-acao=reel-quadro-pessoa]")
+    pagina.wait_for_selector("#recado >> text=Quadro guardado como a foto da pessoa")
+    assert db.execute("select count(*) from radar_imagens").fetchone()[0] == antes + 1
+    fotos = pagina.evaluate("() => REEL_ATIVO.cfg.fotos")
+    img = db.execute("select largura, altura, left(dados, 23) from radar_imagens where id = %s", (fotos["pessoa"],)).fetchone()
+    assert img == (360, 640, "data:image/jpeg;base64,")
+    assert pagina.input_value("#reel-fundo") == "pessoa"                       # a 1ª foto já vira o fundo (dá para trocar)
+    assert pagina.evaluate("() => !!(REEL_ATIVO.img.pessoa && REEL_ATIVO.img.fundo)")
+    assert "Foto da pessoa: escolhida ✓" in pagina.inner_text("#reel-quadro-info")
+    assert pagina.locator("#reel-confs li.err").count() == 0, pagina.inner_text("#reel-confs")
+    assert "Termo de imagem" in pagina.inner_text("#reel-confs")
+    # o desenho muda com o escurecer e com o fundo só na cor
+    desenho = """() => { const c = document.createElement('canvas'); c.width = 270; c.height = 480; desenharReel(c, REEL_ATIVO.plano, 14);
+                         return c.toDataURL(); }"""
+    forte = pagina.evaluate(desenho)
+    pagina.select_option("#reel-escurecer", "nao")
+    assert pagina.evaluate("() => REEL_ATIVO.cfg.escurecer") == "nao" and pagina.evaluate(desenho) != forte
+    pagina.select_option("#reel-fundo", "cor")
+    pagina.wait_for_function("() => REEL_ATIVO.cfg.fundo === 'cor' && !REEL_ATIVO.img.fundo")
+    # outro quadro para o fundo
+    pagina.evaluate("() => new Promise(ok => { const v = document.querySelector('#reel-video-ver'); v.onseeked = () => ok(); v.currentTime = 2; })")
+    pagina.click("[data-acao=reel-quadro-fundo]")
+    pagina.wait_for_selector("#recado >> text=Quadro guardado como o fundo")
+    assert pagina.input_value("#reel-fundo") == "quadro" and pagina.evaluate("() => REEL_ATIVO.cfg.fotos.fundo") not in (None, fotos["pessoa"])
+    # sem ninguém em Quem aparece, o termo de imagem trava
+    assert ["err", "Termo de imagem"] in [c[:2] for c in pagina.evaluate("() => conferirReel({...reelDaTela(), ctx:{pessoas:[]}})")]
+    # Com som toca a prévia mesmo com vermelho (o número sem fonte); o download recusa
+    pagina.fill("#peca-roteiro", ROTEIRO_TABELA.replace("PAGUE ATÉ 18/12", "MULTA DE R$ 500"))
+    pagina.wait_for_selector("#reel-confs li.err >> text=Números conferidos")
+    pagina.click("[data-acao=reel-tocar]")
+    pagina.wait_for_function("() => STORY_SOM.tocando !== null")
+    pagina.evaluate("() => storyPararSom()")
+    pagina.click("[data-acao=reel-video]")
+    pagina.wait_for_selector("#recado >> text=Corrija o que está em vermelho nas Conferências do reel animado antes de baixar.")
+    pagina.fill("#peca-roteiro", ROTEIRO_TABELA)
+    pagina.wait_for_function("() => !document.querySelector('#reel-confs li.err')")
     salvar_peca(pagina)
-    salvo = db.execute("select story from radar_pauta_pecas where id = %s", (reel,)).fetchone()[0]
-    assert salvo["reel"]["fotos"] == {"pessoa": retrato, "fundo": amb2 if fotos["fundo"] == amb1 else amb1}, salvo
+    salvo = db.execute("select story from radar_pauta_pecas where id = %s", (reel,)).fetchone()[0]["reel"]
+    assert salvo["fotos"]["pessoa"] == fotos["pessoa"] and salvo["fundo"] == "quadro" and salvo["escurecer"] == "nao", salvo
+    # a próxima peça de reel com a Ana já vem com a foto dela
+    outra = nova_peca(db, dias=3, tipo="educativo", formato="reel", chamada="Outra", roteiro=ROTEIRO_TABELA, conferidas=conf, pessoas=[ana])
+    pagina.reload()
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_peca(pagina, outra, data_peca(db, outra))
+    pagina.wait_for_selector("#reel-animado #reel-confs li")
+    pagina.wait_for_function(f"() => REEL_ATIVO?.cfg?.fotos?.pessoa === {fotos['pessoa']}")
+    assert pagina.input_value("#reel-fundo") == "pessoa"
     assert not erros, erros
 
 

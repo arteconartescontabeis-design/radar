@@ -1,4 +1,11 @@
-# Radar Artecon — Relatório de testes (v0.147.2)
+# Radar Artecon — Relatório de testes (v0.147.3)
+
+**v0.147.3 — A foto do reel animado sai de um quadro do próprio vídeo (só tela)**
+(04/12/2026): `test_radar_telas.py` — `test_reel_animado_com_a_foto_tirada_do_video_v1473` (substitui o da v0.147.2, do acervo): um
+vídeo WebM gerado na hora pelo ffmpeg (nenhum vídeo no repositório; sem ffmpeg, o teste é pulado) escolhido no campo, o quadro do
+segundo 1 guardado em `radar_imagens` (JPEG, 360 × 640) como a foto da pessoa, o fundo passando a ser o quadro da pessoa, o escurecer
+mudando o desenho, o fundo só na cor, outro quadro (segundo 2) como fundo, o termo de imagem, o “Com som” tocando com vermelho e o
+download recusado, as escolhas salvas (`fotos`, `fundo`, `escurecer`) e a peça seguinte com a mesma pessoa já com a foto.
 
 **v0.147.2 — O reel animado com a foto da pessoa e a de fundo (só tela)**
 (04/12/2026): `test_radar_telas.py` — `test_reel_animado_com_a_foto_da_pessoa_e_a_de_fundo_v1472`: a sugestão (a foto da pessoa

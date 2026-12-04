@@ -1,4 +1,4 @@
-# Radar Artecon — v0.147.2
+# Radar Artecon — v0.147.3
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -12,7 +12,12 @@ obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salv
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
 
-A v0.147.2 põe as **fotos do acervo** no reel animado: “Foto da pessoa” (grupo Sócios), numa moldura no gancho e na cena da
+A v0.147.3 troca a origem da foto do reel animado: ela sai de um **quadro do próprio vídeo** da pessoa (escolhido no navegador;
+só a imagem do quadro vai a `radar_imagens`), e o acervo fica para as notícias. “Fundo das cenas”: só a cor, o quadro da pessoa ou outro
+quadro; “Escurecer o fundo”: forte, leve ou não. Em `story.reel`: `fotos {pessoa, fundo}`, `fundo` e `escurecer`. O “Com som” toca a
+prévia mesmo com vermelho (só o download trava). Só a tela muda.
+
+A v0.147.2 pôs as **fotos do acervo** no reel animado (trocadas na v0.147.3 pelo quadro do vídeo): “Foto da pessoa” (grupo Sócios), numa moldura no gancho e na cena da
 tarja, e “Foto de fundo” (grupo Ambiente, sem pessoas), escurecida e com zoom lento atrás das cenas. O Radar sugere a foto da pessoa
 usada por último numa peça com a mesma pessoa e uma do grupo Ambiente; com a foto da pessoa, a conferência pede o termo de imagem.
 As escolhas ficam em `radar_pauta_pecas.story` (`{reel: {…, fotos: {pessoa, fundo}}}`). Só a tela muda.
@@ -3312,6 +3317,12 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.147.2 para a v0.147.3** (**só a tela**). Supõe a v0.147.2 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: numa peça de reel, em “Foto do vídeo”, escolha um vídeo, pause e “Usar este quadro: foto da pessoa”; a pessoa aparece
+   no gancho e na cena da tarja; troque o “Fundo das cenas” e o “Escurecer o fundo”.
 
 **Da v0.147.1 para a v0.147.2** (**só a tela**). Supõe a v0.147.1 instalada:
 
