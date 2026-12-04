@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.147.1";
+const STORY_VERSAO = "0.147.2";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -546,27 +546,31 @@ const STORY_MOTOR = (() => {
    draw(R){const {cx,d,P}=R;const cs=d.cenas||[];if(!cs.length)return;const D=+d.dur;const i=cenaAtual(cs,R.t,D),c=cs[i];const s0=c.p0*D;
     const R2={...R,t:R.t-s0,fim:0};
     const g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,P.bg1);g.addColorStop(1,P.bg2);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    // v0.147.2: a foto de fundo (acervo), com zoom lento no reel inteiro, escurecida para o texto aparecer
+    if(IMG.reelFundo){cover(cx,IMG.reelFundo,0,0,W,H,1+0.12*Math.min(1,R.t/D),0.5,0.4);band(cx,0,H,rgba(P.bg1,0.78),rgba(P.bg2,0.62));}
+    const comPessoa=!!IMG.reelPessoa&&(c.tipo==="gancho"||c.tarja);   // v0.147.2: a pessoa no gancho e na cena da tarja
     cx.fillStyle=rgba(P.destaque,0.08);cx.beginPath();cx.arc(900+40*Math.sin(R.t*0.6),420,300,0,Math.PI*2);cx.fill();cx.beginPath();cx.arc(140,1300+30*Math.cos(R.t*0.5),220,0,Math.PI*2);cx.fill();
     // a barra de progresso das cenas
     cs.forEach((x,k)=>{const w=(900-(cs.length-1)*8)/cs.length,xx=90+k*(w+8);cx.fillStyle=rgba(P.texto,0.25);rr(cx,xx,262,w,6,3);cx.fill();const f=k<i?1:k>i?0:Math.max(0,Math.min(1,(R.t-x.p0*D)/((x.p1-x.p0)*D)));cx.fillStyle=P.texto;rr(cx,xx,262,w*f,6,3);cx.fill();});
     const num=(String(c.tela||"").match(/\d[\d.,\/]*%?/)||[])[0]||"";
     if(c.tipo==="gancho"){
      pill(R2,90,310,"REEL · "+Math.round(D)+" s",P.chip,P.chipTxt,0);
-     const L=fit(cx,c.tela,{x:90,y:420,w:900,align:"left",weight:900,lh:1.04},110,56,6,620);
+     const L=fit(cx,c.tela,{x:90,y:420,w:900,align:"left",weight:900,lh:1.04},110,56,6,comPessoa?440:620);
      drawText(R2,L,{color:P.texto,hi:num,hiColor:P.destaque,start:0.15,step:0.07,name:"Gancho",shadow:P.escuro});
-     logo(R2,790,1440,190,0.6);
+     if(comPessoa)person(R2,"reelPessoa",540,1530,Math.min(680,1530-(420+L.h+40)),0.25);else logo(R2,790,1440,190,0.6);
     }else if(c.tipo==="cta"){
      logo(R2,(W-300)/2,520,300,0.1);ctaReel(R2,c,P,880);
     }else{
      tricolor(R2,90,330,260,0);
-     const L=fit(cx,c.tela,{x:90,y:440,w:900,align:"left",weight:900,lh:1.06},96,54,6,640);
+     const L=fit(cx,c.tela,{x:90,y:440,w:900,align:"left",weight:900,lh:1.06},96,54,6,comPessoa?420:640);
      const e=drawText(R2,L,{color:P.texto,hi:num,hiColor:P.destaque,start:0.2,step:0.07,name:"Texto da cena",shadow:P.escuro});
+     if(comPessoa)person(R2,"reelPessoa",540,1530,Math.min(680,1530-(440+L.h+40)),0.3);
      if(c.fonte){const y=440+L.h+40;const ef=E(R2,e,0.4);caixa(R2,90,y,900,70,16,P.escuro?"#FFFFFF":"#0B1B3F",0.1*ef);setFont(cx,600,26);cx.globalAlpha=ef;cx.fillStyle=P.sec;cx.textBaseline="top";cx.fillText("Fonte: "+c.fonte,116,y+22,850);cx.globalAlpha=1;R.boxes.push({name:"Fonte",x:90,y,w:900,h:70});}
-     logo(R2,790,1440,190,0.6);
+     if(!comPessoa)logo(R2,790,1440,190,0.6);
     }
     legal({...R2,t:99},1552,P.sec);          // a identificação legal visível desde o começo de toda cena (a cena curta não espera o efeito)
     // no fim (a conferência), o texto de todas as cenas tem de caber
-    if(R.t>D){cs.forEach((x,k)=>{const L=fit(cx,x.tela,{x:90,y:0,w:900,align:"left",weight:900,lh:1.04},x.tipo==="cta"?76:96,48,x.tipo==="cta"?3:6,x.tipo==="cta"?260:640);if(L.cut||L.wide)R.cortes.push("Cena "+(k+1));});}
+    if(R.t>D){cs.forEach((x,k)=>{const L=fit(cx,x.tela,{x:90,y:0,w:900,align:"left",weight:900,lh:1.04},x.tipo==="cta"?76:96,48,x.tipo==="cta"?3:6,x.tipo==="cta"?260:IMG.reelPessoa&&(x.tipo==="gancho"||x.tarja)?420:640);if(L.cut||L.wide)R.cortes.push("Cena "+(k+1));});}
     R.fim=s0+R2.fim;R.temLegal=R2.temLegal;R.boxes.push(...R2.boxes.filter(b=>!R.boxes.includes(b)));}};
 
   return {W, H, ZT, ZB, C, IMG, IMGF, PAL, ANIM, TERMOS, MOLDES, M, REEL};
@@ -1184,8 +1188,9 @@ let REEL_ATIVO = null;
 function reelCfgDe(p){
   const r = p.story && typeof p.story === "object" && p.story.reel && typeof p.story.reel === "object" ? p.story.reel : {};
   return {paleta:REEL_CORES.includes(r.paleta) ? r.paleta : "marinho", musica:STORY_MUSICAS[r.musica] ? r.musica : "corporativa",
-    voz:STORY_VOZES[r.voz] ? r.voz : "feminina"};
+    voz:STORY_VOZES[r.voz] ? r.voz : "feminina", ...(r.fotos && typeof r.fotos === "object" ? {fotos:{pessoa:reelId(r.fotos.pessoa), fundo:reelId(r.fotos.fundo)}} : {})};
 }
+const reelId = v => Number.isInteger(v) && v > 0 ? v : null;
 const reelNum = t => String(t).replace(",", ".");
 /* As cenas do roteiro (no máximo 12, mais a chamada final) */
 /* v0.147.1: o roteiro em tabela (| 0 a 3 s | "Fala" | Texto na tela |), o formato dos roteiros da Pauta: cada "→" do texto na tela
@@ -1200,14 +1205,15 @@ function reelLinhaTabela(l){
   const m = reelTempoTab.exec(cel[0] || ""); if(!m) return null;
   const de = Number(reelNum(m[1])), ate = Number(reelNum(m[2]));
   const fala = reelTirarAspas(storySemMarcas(cel[1] || "")), telaTxt = storySemMarcas(cel.slice(2).join(" | "));
-  const telas = telaTxt.split(/\s*(?:→|->)\s*/).map(x => reelTirarAspas(x).replace(/^Tarja:\s*/i, "").trim()).filter(Boolean);
-  const cta = telas.length > 0 && /^(?:cartela|tela)(?:\s+final)?\.?$/i.test(telas[telas.length - 1]); if(cta) telas.pop();
+  const brutas = telaTxt.split(/\s*(?:→|->)\s*/).map(x => reelTirarAspas(x)).filter(Boolean);
+  const tarjas = brutas.map(x => /^Tarja:/i.test(x)), telas = brutas.map(x => x.replace(/^Tarja:\s*/i, "").trim());
+  const cta = telas.length > 0 && /^(?:cartela|tela)(?:\s+final)?\.?$/i.test(telas[telas.length - 1]); if(cta){ telas.pop(); tarjas.pop(); }
   const frases = reelFrases(fala), out = [];
   const falaCta = cta && (frases.length > 1 || !telas.length) ? frases.pop() : "";
   if(!telas.length && frases.length) telas.push(frases[0]);
   const total = Math.max(2, ate - de || 3) - (cta ? 3.5 : 0), n = frases.length, k = telas.length;
   telas.forEach((t, i) => out.push({tipo:"cena", tela:t, fala:frases.slice(Math.round(i * n / k), Math.round((i + 1) * n / k)).join(" "),
-    seg:Math.min(15, Math.max(2, total / k))}));
+    seg:Math.min(15, Math.max(2, total / k)), ...(tarjas[i] ? {tarja:true} : {})}));
   if(cta) out.push({tipo:"cta", tela:falaCta || "Fale com a Artecon", fala:falaCta, seg:3.5});
   return out;
 }
@@ -1247,6 +1253,8 @@ function desenharReel(canvas, pl, t){
   try{ cx.letterSpacing = "0px"; }catch(e){}
   cx.clearRect(0, 0, SM.W, SM.H);
   Object.assign(SM.C, {legal:storyLegal()});
+  const img = REEL_ATIVO?.img || {};                                  // v0.147.2: a foto da pessoa (em moldura) e a de fundo
+  SM.IMG.reelPessoa = img.pessoa || undefined; SM.IMGF.reelPessoa = img.pessoaF || undefined; SM.IMG.reelFundo = img.fundo || undefined;
   const R = {cx, t, d:{paleta:pl.paleta, anim:"palavra", dur:pl.D, cenas:pl.cenas, legal:true}, P:SM.PAL[pl.paleta] || SM.PAL.marinho, A:"palavra", dur:pl.D, boxes:[], cortes:[], fim:0};
   if(!pl.cenas.length){ cx.fillStyle = R.P.bg1; cx.fillRect(0, 0, SM.W, SM.H); cx.fillStyle = R.P.sec; cx.font = '600 40px Montserrat, "DM Sans", Arial, sans-serif';
     cx.fillText("O reel animado aparece aqui", 90, 900); cx.fillText("quando o roteiro tiver as cenas.", 90, 956); return R; }
@@ -1260,7 +1268,8 @@ function blocoReelAnimado(p, travada){
   return `<section class="story-estudio" id="reel-animado" data-peca="${p.id}">
     <h3>Reel animado (sem gravar)</h3>
     <p class="sub">O Radar monta o reel com o roteiro acima: cada cena com o texto na tela animado, a fonte do número e a identificação legal, a música e, se quiser,
-      a narração da fala de cada cena por uma voz neural (cada cena dura o tempo da fala). Sem câmera e sem pessoa. Baixe o vídeo (1080 × 1920) e, para a agenda
+      a narração da fala de cada cena por uma voz neural (cada cena dura o tempo da fala) e as fotos do acervo da Artecon: a da pessoa no gancho e na cena da tarja,
+      numa moldura, e a de fundo atrás das cenas, com um zoom lento (fotos inteiras, sem IA no rosto). Sem câmera. Baixe o vídeo (1080 × 1920) e, para a agenda
       publicar, envie o arquivo no corretor de vídeo (abaixo), como um vídeo gravado: ele confere a fala com o roteiro.</p>
     <textarea name="story" id="reel-dados" hidden${des}>${h(salvo)}</textarea>
     <div class="story-grade">
@@ -1271,6 +1280,7 @@ function blocoReelAnimado(p, travada){
         <div class="grade">${sel("reel-paleta", "paleta", "Cores", REEL_CORES.map(k => [k, SM.PAL[k].nome]), cfg.paleta)}
           ${sel("reel-musica", "musica", "Música", Object.entries(STORY_MUSICAS), cfg.musica)}
           ${sel("reel-voz", "voz", "Narração (a fala de cada cena)", Object.entries(STORY_VOZES), cfg.voz)}</div>
+        <div class="grade" id="reel-fotos"></div>
         <p class="sub" id="reel-cenas-info"></p>
         <h4 style="margin:12px 0 2px">Conferências</h4><ul class="story-confs" id="reel-confs" aria-live="polite"></ul>
         <div class="acoes"><button class="btn verde" type="button" data-acao="reel-video">Baixar o vídeo do reel animado</button>
@@ -1284,7 +1294,7 @@ function reelDaTela(){
   const conferidas = [...f.querySelectorAll("#peca-conferidas .conf-linha")].map(l => ({informacao:(l.querySelector("[name=conf-informacao]")?.value || "").trim(),
     fonte:(l.querySelector("[name=conf-fonte]")?.value || "").trim()})).filter(c => c.informacao);
   const cenas = reelCenas(f.elements.roteiro?.value, f.elements.chamada?.value).map(c => ({...c, fonte:reelFonte(c, conferidas)}));
-  return {f, cfg:a.cfg, cenas, conferidas};
+  return {f, cfg:a.cfg, cenas, conferidas, ctx:a.ctx || {}};
 }
 function conferirReel(x){
   const out = [], pl = reelPlano(x.cfg, x.cenas, null);
@@ -1312,6 +1322,11 @@ function conferirReel(x){
       : total > 3000 ? ["err", "Narração", "As falas passam de 3.000 caracteres: encurte o roteiro."]
       : ["ok", "Narração", `${STORY_VOZES[x.cfg.voz]}: ${total.toLocaleString("pt-BR")} caracteres; cada cena dura o tempo da fala.`]);
   }
+  // v0.147.2: com a foto da pessoa, quem aparece marcado e com o termo de uso de imagem valendo no dia da peça (como no Story)
+  if(x.cfg.fotos?.pessoa) out.push(!(x.ctx?.pessoas || []).length ? ["err", "Termo de imagem", "Marque em “Quem aparece” quem está na foto (e salve): só aparece quem tem o termo de uso de imagem valendo."]
+    : x.ctx.termoFalha ? ["err", "Termo de imagem", "O termo de uso de imagem de alguém marcado não vale no dia da peça: confira em Pauta → Pessoas e termos."]
+    : ["ok", "Termo de imagem", "A foto da pessoa vai no gancho e na cena da tarja; as pessoas marcadas têm o termo valendo no dia da peça."]);
+  else if(x.cenas.some(c => c.tarja) && (REEL_ATIVO?.acervo || []).some(a => a.grupo === "socios")) out.push(["warn", "Foto da pessoa", "O roteiro tem a tarja de uma pessoa: escolha a foto dela em “Foto da pessoa” (aparece no gancho e na cena da tarja)."]);
   if(pl.D > 90 && x.cfg.voz === "nenhuma") out.push(["warn", "Duração", "Passa de 90 s: o Facebook não publica reel assim (o Instagram, sim)."]);
   return out;
 }
@@ -1328,7 +1343,18 @@ async function montarReelAnimado(p){
   const box = $("#reel-animado"); if(!box){ REEL_ATIVO = null; return; }
   await storyLogos();
   let salvo = {}; try{ salvo = JSON.parse($("#reel-dados")?.value || "{}"); }catch(e){}         // as escolhas salvas na peça (o campo escondido)
-  REEL_ATIVO = {peca:p.id, data:p.data, cfg:reelCfgDe({story:salvo}), t0:performance.now(), vez:(REEL_ATIVO?.vez || 0) + 1};
+  REEL_ATIVO = {peca:p.id, data:p.data, cfg:reelCfgDe({story:salvo}), ctx:{pessoas:p.pessoas || [], termoFalha:!!p.termoFalha}, acervo:[], img:{},
+    t0:performance.now(), vez:(REEL_ATIVO?.vez || 0) + 1};
+  const eu = REEL_ATIVO;
+  // v0.147.2: as fotos do acervo; sem escolha salva, a sugestão (a foto da pessoa usada por último numa peça com a mesma pessoa e
+  // uma foto de fundo do grupo Ambiente, sem pessoas)
+  const lista = (typeof listaAcervo === "function" ? await listaAcervo().catch(() => null) : null) || [];
+  eu.acervo = lista.map(a => ({imagem_id:a.imagem_id, grupo:a.grupo, rotulo:`${a.grupo === "socios" ? "Sócios" : "Ambiente"} · ${a.nome || "foto " + a.id}`}));
+  if(!eu.cfg.fotos && eu.acervo.length) eu.cfg = {...eu.cfg, fotos:await reelSugestao(p, eu.acervo)};
+  if(REEL_ATIVO !== eu) return;
+  reelFotosHtml();
+  await reelImagens();
+  if(REEL_ATIVO !== eu) return;
   reelAtualizar(false);
   const vez = REEL_ATIVO.vez, cv = $("#reel-canvas");
   const passo = now => {
@@ -1339,6 +1365,36 @@ async function montarReelAnimado(p){
     requestAnimationFrame(passo);
   };
   requestAnimationFrame(passo);
+}
+/* v0.147.2: as fotos do reel. A sugestão: a pessoa da peça com a foto escolhida por último (no reel ou no Story) numa peça com a mesma
+   pessoa; o fundo, uma foto do grupo Ambiente (sem pessoas), a mesma para a mesma peça. */
+async function reelSugestao(p, acervo){
+  const socios = new Set(acervo.filter(a => a.grupo === "socios").map(a => a.imagem_id)), amb = acervo.filter(a => a.grupo !== "socios");
+  let pessoa = null;
+  if((p.pessoas || []).length && socios.size){
+    const outras = await ler("radar_pauta_pecas", {select:"story", pessoas:"ov.{" + p.pessoas.join(",") + "}", id:"neq." + p.id, order:"id.desc", limit:"40"}).catch(() => []);
+    for(const o of outras || []){ const st = o.story || {}, id = reelId(st.reel?.fotos?.pessoa) || reelId(st.fotos?.pessoa); if(id && socios.has(id)){ pessoa = id; break; } }
+  }
+  return {pessoa, fundo:amb.length ? amb[Math.abs(Number(p.id) || 0) % amb.length].imagem_id : null};
+}
+function reelFotosHtml(){
+  const a = REEL_ATIVO, box = $("#reel-fotos"); if(!a || !box) return;
+  const des = $("#reel-paleta")?.disabled ? " disabled" : "";
+  const sel = (k, rot, lista) => `<div><label for="reel-foto-${k}">${rot}</label><select id="reel-foto-${k}" data-reel-foto="${k}"${des}>
+      <option value="">— nenhuma —</option>${lista.map(x => `<option value="${x.imagem_id}"${a.cfg.fotos?.[k] === x.imagem_id ? " selected" : ""}>${h(x.rotulo)}</option>`).join("")}</select></div>`;
+  box.innerHTML = a.acervo.length ? sel("pessoa", "Foto da pessoa (acervo, grupo Sócios)", a.acervo.filter(x => x.grupo === "socios"))
+    + sel("fundo", "Foto de fundo (acervo, grupo Ambiente: sem pessoas)", a.acervo.filter(x => x.grupo !== "socios")) : "";
+}
+async function reelImagens(){
+  const a = REEL_ATIVO; if(!a) return;
+  const [pessoa, fundo] = await Promise.all([storyImagem(a.cfg.fotos?.pessoa), storyImagem(a.cfg.fotos?.fundo)]);
+  const ret = pessoa ? storyRetrato(pessoa) : null;
+  a.img = {pessoa:ret, pessoaF:ret ? storyEsfumar(ret) : null, fundo};
+}
+async function reelLerFoto(el){
+  const a = REEL_ATIVO; if(!a) return;
+  a.cfg = {...a.cfg, fotos:{...(a.cfg.fotos || {}), [el.dataset.reelFoto]:Number(el.value) || null}};
+  await reelImagens(); a.t0 = performance.now(); reelAtualizar();
 }
 /* O plano com o som (pede a narração das falas, quando escolhida) */
 async function reelPlanoComSom(aviso){
@@ -1374,6 +1430,7 @@ Object.assign(STORY.acoes, {
     finally{ if(and) and.textContent = ""; } }});
 STORY.navegacao.push("reel-repetir", "reel-tocar");
 document.addEventListener("change", ev => {
+  if(ev.target.matches?.("#reel-animado [data-reel-foto]") && REEL_ATIVO) reelLerFoto(ev.target).catch(e => recado(e.message || String(e), "erro"));
   if(ev.target.matches?.("#reel-animado [data-reel-campo]") && REEL_ATIVO){ REEL_ATIVO.cfg = {...REEL_ATIVO.cfg, [ev.target.dataset.reelCampo]:ev.target.value}; REEL_ATIVO.t0 = performance.now(); reelAtualizar(); }
 });
 document.addEventListener("input", ev => {

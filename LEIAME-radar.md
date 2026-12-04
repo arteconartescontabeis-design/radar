@@ -1,4 +1,4 @@
-# Radar Artecon — v0.147.1
+# Radar Artecon — v0.147.2
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,11 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.147.2 põe as **fotos do acervo** no reel animado: “Foto da pessoa” (grupo Sócios), numa moldura no gancho e na cena da
+tarja, e “Foto de fundo” (grupo Ambiente, sem pessoas), escurecida e com zoom lento atrás das cenas. O Radar sugere a foto da pessoa
+usada por último numa peça com a mesma pessoa e uma do grupo Ambiente; com a foto da pessoa, a conferência pede o termo de imagem.
+As escolhas ficam em `radar_pauta_pecas.story` (`{reel: {…, fotos: {pessoa, fundo}}}`). Só a tela muda.
 
 A v0.147.1 corrige o reel animado: ele passa a ler também o roteiro em **tabela** (Tempo | Fala | Texto na tela, o formato dos
 roteiros da Pauta; cada “→” vira uma cena, “Tarja:” vira o texto, “cartela final” vira a chamada final), e o ordinal (13º, 1ª, 2ª) e
@@ -3307,6 +3312,13 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.147.1 para a v0.147.2** (**só a tela**). Supõe a v0.147.1 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js` e o `radar-pauta.js`) e aperte **Ctrl+F5**. Não muda
+   o banco nem as funções.
+2. Confira: numa peça de reel com a pessoa marcada em “Quem aparece”, o “Reel animado” mostra “Foto da pessoa” e “Foto de fundo”;
+   a pessoa aparece no gancho e na cena da tarja.
 
 **Da v0.147.0 para a v0.147.1** (**só a tela**). Supõe a v0.147.0 instalada:
 

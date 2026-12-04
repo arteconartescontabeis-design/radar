@@ -1,4 +1,11 @@
-# Radar Artecon — Relatório de testes (v0.147.1)
+# Radar Artecon — Relatório de testes (v0.147.2)
+
+**v0.147.2 — O reel animado com a foto da pessoa e a de fundo (só tela)**
+(04/12/2026): `test_radar_telas.py` — `test_reel_animado_com_a_foto_da_pessoa_e_a_de_fundo_v1472`: a sugestão (a foto da pessoa
+escolhida noutra peça com a mesma pessoa; o fundo do grupo Ambiente), as opções da pessoa só do grupo Sócios, as imagens carregadas, a
+cena da tarja marcada, o desenho diferente com e sem as fotos, o termo de imagem (vermelho sem ninguém em Quem aparece), o aviso sem a
+foto da pessoa, a troca das fotos, o download e as escolhas salvas na peça. Sem acervo, nada muda (as escolhas salvas seguem sem
+`fotos`).
 
 **v0.147.1 — Correção: o reel animado lê o roteiro em tabela (só tela)**
 (04/12/2026): em produção, a peça de reel com o roteiro em tabela (Tempo | Fala | Texto na tela) parava em “Corrija o que está em

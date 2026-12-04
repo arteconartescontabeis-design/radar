@@ -39,7 +39,7 @@
    v0.44.0: só a versão e o recado do banco. O teleprompter com gravação pelo navegador fica em radar-video.js (o quadro do reel
    desta peça); as letras grandes, no index.html.
    ==================================================================== */
-const PAUTA_VERSAO = "0.147.1";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const PAUTA_VERSAO = "0.147.2";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 
 const TIPOS_PAUTA = {noticia:"Notícia do Radar", reel:"Reel da semana", quem_cuida:"Série Quem cuida", agenda:"Agenda da semana",
   bastidor:"Bastidor", educativo:"Educativo", captacao:"Captação", comercial:"Comercial (venda de serviços)", data_equipe:"Data com a equipe", sem_post:"Sem post no feed"};
@@ -108,7 +108,7 @@ function depoisDeDesenharPauta(){
   // v0.146.0: o Story animado da peça de formato "story" (radar-stories.js): a prévia, as miniaturas dos 24 moldes e as conferências
   if(typeof montarStory === "function") montarStory(E.pauta.story?.peca || {}, E.pauta.story?.ctx || {}).catch(e => recado(e.message || String(e), "erro"));
   // v0.147.0: o reel animado (radar-stories.js), na peça de reel
-  if(typeof montarReelAnimado === "function") montarReelAnimado({id:E.pauta.aberta?.id, data:E.pauta.aberta?.data}).catch(e => recado(e.message || String(e), "erro"));
+  if(typeof montarReelAnimado === "function") montarReelAnimado({id:E.pauta.aberta?.id, data:E.pauta.aberta?.data, pessoas:E.pauta.aberta?.pessoas, termoFalha:E.pauta.termoFalha}).catch(e => recado(e.message || String(e), "erro"));
 }
 
 /* "Publicada" não é situação gravada: sai dos envios (radar_redes_envios) e do registro manual; o resto é a situação da peça. A aprovada
@@ -614,7 +614,7 @@ async function telaPeca(id){
   E.pauta.pessoas = Object.fromEntries(pessoas.map(x => [x.id, x]));
   E.pauta.aprovadas = p.artes.map(a => artes.find(x => x.id === a)?.dados || "");
   E.pauta.termoFalha = termos.some(t => t.motivo_instagram || t.motivo_facebook);   // o termo de alguém não vale no dia da peça
-  E.pauta.aberta = {id:p.id, data:p.data, hora:String(p.hora).slice(0, 5), tipo:p.tipo, formato:p.formato, roteiro:p.roteiro, artes:p.artes,
+  E.pauta.aberta = {id:p.id, data:p.data, hora:String(p.hora).slice(0, 5), tipo:p.tipo, formato:p.formato, roteiro:p.roteiro, artes:p.artes, pessoas:p.pessoas,
     arte_identificacao:p.arte_identificacao, aprovado_em:p.aprovado_em};
   E.pauta.ia = p.ia && typeof p.ia === "object" && !Array.isArray(p.ia) ? p.ia : null;       // a sugestão da IA (Gerar com IA), só para quem edita
   // v0.22.0: o reel passa pelo corretor de vídeo (radar-video.js), para quem edita; sem o arquivo, o recado
