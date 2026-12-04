@@ -403,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.147.0"
+    assert pagina.inner_text(".versao") == "v0.147.1"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.147.0" and data == "04/12/2026" and len(itens) == 5
+    assert topo == pagina.evaluate("VERSAO") == "0.147.1" and data == "04/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2479,7 +2479,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.147.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.147.1"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3408,7 +3408,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.147.0" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.147.1" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -14680,6 +14680,58 @@ def test_reel_animado_do_roteiro_com_musica_e_narracao_v147(pagina, pauta):
     pagina.click("[data-acao=reel-video]")
     pagina.wait_for_selector("#recado >> text=Corrija o que está em vermelho nas Conferências do reel animado antes de baixar.")
     assert len(pedidos) == 1 and not erros, erros
+
+
+ROTEIRO_TABELA = ("| Tempo | Fala | Texto na tela |\n| --- | --- | --- |\n"
+                  "| 0 a 3 s | \"A segunda parcela do 13º é menor que a primeira. E está certo.\" | POR QUE A 2ª PARCELA É MENOR? |\n"
+                  "| 3 a 12 s | \"Sou Ana Souza, contadora da Artecon. Essa dúvida chega todo dezembro.\" | Tarja: Ana Souza · Artecon · CRC-SC 000123/O-4 |\n"
+                  "| 12 a 35 s | \"A primeira parcela, paga até 30 de novembro, não tem desconto. O INSS sai todo na segunda. Por isso ela vem menor.\" "
+                  "| \"1ª PARCELA: SEM DESCONTOS\" → \"INSS NA 2ª PARCELA\" |\n"
+                  "| 35 a 45 s | \"O prazo é 20 de dezembro: pague até sexta, dia 18. Fale com a gente.\" | \"PAGUE ATÉ 18/12\" → cartela final |")
+
+
+def test_reel_animado_le_o_roteiro_em_tabela_v1471(pagina, pauta):
+    """v0.147.1: o reel animado lê também o roteiro em TABELA (| 0 a 3 s | "Fala" | Texto na tela |), o formato dos roteiros da Pauta
+    (antes, “O roteiro não tem cenas” e o download recusado): a 1ª linha é o gancho com o próprio texto; cada “→” vira uma cena seguida,
+    com a fala dividida pelas frases; “Tarja:” vira o texto da cena; “cartela final” vira a chamada final com a última frase. O ordinal
+    (13º, 1ª, 2ª) e o CRC da tarja não são números a conferir; as datas continuam pedindo a fonte nas Informações conferidas."""
+    db = pauta
+    pedidos = []
+    _voz_falsa(pagina, pedidos)
+    reel = nova_peca(db, dias=2, tipo="educativo", formato="reel", chamada="13º: por que a 2ª parcela é menor", roteiro=ROTEIRO_TABELA)
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    entrar(pagina)
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_peca(pagina, reel, data_peca(db, reel))
+    pagina.wait_for_selector("#reel-animado #reel-confs li")
+    cenas = pagina.evaluate("() => REEL_ATIVO.x.cenas")
+    assert [(c["tipo"], c["tela"], c["fala"]) for c in cenas] == [
+        ("gancho", "POR QUE A 2ª PARCELA É MENOR?", "A segunda parcela do 13º é menor que a primeira. E está certo."),
+        ("cena", "Ana Souza · Artecon · CRC-SC 000123/O-4", "Sou Ana Souza, contadora da Artecon. Essa dúvida chega todo dezembro."),
+        ("cena", "1ª PARCELA: SEM DESCONTOS", "A primeira parcela, paga até 30 de novembro, não tem desconto. O INSS sai todo na segunda."),
+        ("cena", "INSS NA 2ª PARCELA", "Por isso ela vem menor."),
+        ("cena", "PAGUE ATÉ 18/12", "O prazo é 20 de dezembro: pague até sexta, dia 18."),
+        ("cta", "Fale com a gente.", "Fale com a gente.")]
+    assert [c["seg"] for c in cenas] == [3, 9, 11.5, 11.5, 6.5, 3.5]
+    # sem as Informações conferidas, só as datas ficam em vermelho (nem o 13º, nem a 1ª/2ª, nem o CRC)
+    numeros = pagina.inner_text("#reel-confs li.err")
+    assert "Números conferidos" in numeros and "30, 18/12, 20, 18" in numeros and "13" not in numeros and "123" not in numeros, numeros
+    assert pagina.locator("#reel-confs li.err").count() == 1, pagina.inner_text("#reel-confs")
+    pagina.click("[data-acao=reel-video]")
+    pagina.wait_for_selector("#recado >> text=Corrija o que está em vermelho nas Conferências do reel animado antes de baixar.")
+    # com a fonte das datas, tudo verde e o vídeo baixa
+    db.execute("update radar_pauta_pecas set conferidas = %s where id = %s", (json.dumps([
+        {"informacao": "13º salário: 1ª parcela até 30/11 e 2ª até 20/12; em 2026, o 20/12 cai no domingo (pagar até 18/12)", "fonte": "Lei nº 4.749/1965, art. 1º"}]), reel))
+    pagina.reload()
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_peca(pagina, reel, data_peca(db, reel))
+    pagina.wait_for_selector("#reel-animado #reel-confs li")
+    assert pagina.locator("#reel-confs li.err").count() == 0, pagina.inner_text("#reel-confs")
+    with pagina.expect_download(timeout=60000) as d:
+        pagina.click("[data-acao=reel-video]")
+    assert Path(d.value.path()).stat().st_size > 10000
+    assert len(pedidos) == 1 and len(pedidos[0]["textos"]) == 6 and not erros, erros
 
 
 def test_story_com_musica_e_narracao_do_titulo_e_do_apoio_v147(pagina, pauta):

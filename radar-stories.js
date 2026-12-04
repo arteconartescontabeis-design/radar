@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.147.0";
+const STORY_VERSAO = "0.147.1";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -701,7 +701,8 @@ function desenharStory(canvas, st, t){
   try{ m.draw(R); }catch(e){ R.erro = String(e?.message || e); }
   return R;
 }
-const storyNumeros = t => String(t || "").match(/\d+(?:[.,\/]\d+)*%?/g) || [];
+// v0.147.1: o ordinal (13º, 1ª, 2ª) não é um número a conferir
+const storyNumeros = t => String(t || "").match(/\d+(?:[.,\/]\d+)*%?(?![ºª°\d])/g) || [];
 const storySoDigitos = t => String(t).replace(/[^\d]/g, "");
 /* As conferências do Story, a cada mudança: [situacao, título, texto]; "err" trava o download. */
 function conferirStory(st, ctx){
@@ -1187,19 +1188,44 @@ function reelCfgDe(p){
 }
 const reelNum = t => String(t).replace(",", ".");
 /* As cenas do roteiro (no máximo 12, mais a chamada final) */
+/* v0.147.1: o roteiro em tabela (| 0 a 3 s | "Fala" | Texto na tela |), o formato dos roteiros da Pauta: cada "→" do texto na tela
+   vira uma cena seguida (a fala dividida pelas frases, em ordem), "Tarja:" vira o texto da cena e "cartela final" vira a chamada final
+   (com a última frase da fala) */
+const reelTempoTab = /^(\d+(?:[.,]\d+)?)\s*(?:a|até|–|-)\s*(\d+(?:[.,]\d+)?)\s*s(?:eg(?:undos)?)?\.?$/i;
+const reelTirarAspas = t => String(t || "").trim().replace(/^["“”']+/, "").replace(/["“”']+$/, "").trim();
+const reelFrases = t => String(t || "").split(/(?<=[.!?…])\s+(?=["“]?[A-ZÀ-ÖØ-Þ0-9])/).map(x => x.trim()).filter(Boolean);
+function reelLinhaTabela(l){
+  if(!/^\|/.test(l)) return null;
+  const cel = l.replace(/^\|/, "").replace(/\|\s*$/, "").split(/(?<!\\)\|/).map(c => c.trim());
+  const m = reelTempoTab.exec(cel[0] || ""); if(!m) return null;
+  const de = Number(reelNum(m[1])), ate = Number(reelNum(m[2]));
+  const fala = reelTirarAspas(storySemMarcas(cel[1] || "")), telaTxt = storySemMarcas(cel.slice(2).join(" | "));
+  const telas = telaTxt.split(/\s*(?:→|->)\s*/).map(x => reelTirarAspas(x).replace(/^Tarja:\s*/i, "").trim()).filter(Boolean);
+  const cta = telas.length > 0 && /^(?:cartela|tela)(?:\s+final)?\.?$/i.test(telas[telas.length - 1]); if(cta) telas.pop();
+  const frases = reelFrases(fala), out = [];
+  const falaCta = cta && (frases.length > 1 || !telas.length) ? frases.pop() : "";
+  if(!telas.length && frases.length) telas.push(frases[0]);
+  const total = Math.max(2, ate - de || 3) - (cta ? 3.5 : 0), n = frases.length, k = telas.length;
+  telas.forEach((t, i) => out.push({tipo:"cena", tela:t, fala:frases.slice(Math.round(i * n / k), Math.round((i + 1) * n / k)).join(" "),
+    seg:Math.min(15, Math.max(2, total / k))}));
+  if(cta) out.push({tipo:"cta", tela:falaCta || "Fale com a Artecon", fala:falaCta, seg:3.5});
+  return out;
+}
 function reelCenas(roteiro, gancho){
   const linhas = String(roteiro || "").replace(/\r\n/g, "\n").split("\n").map(l => l.trim());
   const g = (linhas.map(l => /^Gancho:\s*(.+)$/i.exec(l)).find(Boolean)?.[1] || gancho || "").trim();
   const fim = (linhas.map(l => /^Chamada final:\s*(.+)$/i.exec(l)).find(Boolean)?.[1] || "").trim();
-  const cenas = [];
+  const cenas = []; let tabela = false;
   for(const l of linhas){
+    const t = reelLinhaTabela(l); if(t){ tabela = true; cenas.push(...t); continue; }
     const m = /^(\d+(?:[.,]\d+)?)\s*[–-]\s*(\d+(?:[.,]\d+)?)\s*s\s*[—–-]\s*Fala:\s*(.+?)(?:\s+\|\s*Na tela:\s*(.+))?$/i.exec(l); if(!m) continue;
     const de = Number(reelNum(m[1])), ate = Number(reelNum(m[2])), fala = storySemMarcas(m[3]).trim(), tela = storySemMarcas(m[4] || "").trim();
     cenas.push({tipo:"cena", tela:tela || fala, fala, seg:Math.min(15, Math.max(2, ate - de || 3))});
   }
-  if(cenas.length && g){ cenas[0].tipo = "gancho"; cenas[0].tela = storySemMarcas(g).trim(); }
+  if(cenas.length && tabela){ if(cenas[0].tipo === "cena") cenas[0].tipo = "gancho"; }        // na tabela, a 1ª linha é o gancho, com o próprio texto
+  else if(cenas.length && g){ cenas[0].tipo = "gancho"; cenas[0].tela = storySemMarcas(g).trim(); }
   const lista = cenas.slice(0, 12);
-  if(fim) lista.push({tipo:"cta", tela:storySemMarcas(fim).trim(), fala:storySemMarcas(fim).trim(), seg:3.5});
+  if(fim && !lista.some(c => c.tipo === "cta")) lista.push({tipo:"cta", tela:storySemMarcas(fim).trim(), fala:storySemMarcas(fim).trim(), seg:3.5});
   return lista;
 }
 /* A fonte do número da cena: a 1ª informação conferida com o mesmo número */
@@ -1272,7 +1298,9 @@ function conferirReel(x){
   out.push(falta.length || !legal ? ["err", "Identificação legal", `Falta ${falta.join(" e ") || "a identificação"} em Configurações → Assinatura (o administrador preenche).`]
     : ["ok", "Identificação legal", legal + " (em toda cena)."]);
   const fonte = x.conferidas.map(c => `${c.informacao} ${c.fonte}`).join(" "), fonteDig = storySoDigitos(fonte);
-  const textos = x.cenas.map(c => c.tela + " " + (x.cfg.voz !== "nenhuma" ? c.fala : "")).join("\n");
+  // v0.147.1: o CRC (o da tarja e o da identificação legal) não é um número a conferir
+  const textos = x.cenas.map(c => c.tela + " " + (x.cfg.voz !== "nenhuma" ? c.fala : "")).join("\n")
+    .split(legal || "\u0000").join(" ").replace(/CRC[\s-]*[A-Z]{2}[\s:nº°.-]*[\w./-]*\d[\w./-]*/gi, " ");
   const semFonte = [...new Set(storyNumeros(textos))].filter(n => !fonte.includes(n) && !(storySoDigitos(n).length >= 2 && fonteDig.includes(storySoDigitos(n))));
   out.push(semFonte.length ? ["err", "Números conferidos", `Sem fonte nas Informações conferidas da peça: ${semFonte.join(", ")}. Acrescente a informação com a fonte oficial ou tire o número.`]
     : ["ok", "Números conferidos", storyNumeros(textos).length ? "Todo número do reel está nas Informações conferidas." : "O reel não tem número."]);

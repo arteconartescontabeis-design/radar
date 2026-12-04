@@ -1,4 +1,4 @@
-# Radar Artecon — v0.147.0
+# Radar Artecon — v0.147.1
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,10 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.147.1 corrige o reel animado: ele passa a ler também o roteiro em **tabela** (Tempo | Fala | Texto na tela, o formato dos
+roteiros da Pauta; cada “→” vira uma cena, “Tarja:” vira o texto, “cartela final” vira a chamada final), e o ordinal (13º, 1ª, 2ª) e
+o CRC da tarja não contam mais como número a conferir. Só a tela muda.
 
 A v0.147.0 leva os **24 moldes** à notícia, à publicação e ao carrossel e põe **som** no que o Radar monta. (1) No conteúdo
 aprovado, **“Criar Story desta notícia”** (administrador) cria na Pauta um Story de hoje já montado (molde Radar Notícias; Alerta na
@@ -3303,6 +3307,12 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.147.0 para a v0.147.1** (**só a tela**). Supõe a v0.147.0 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: numa peça de reel com o roteiro em tabela, o “Reel animado” mostra as cenas; com as datas na fonte das Informações
+   conferidas, as conferências ficam verdes e o vídeo baixa.
 
 **Da v0.146.0 para a v0.147.0** (**a tela, o banco e duas funções**). Supõe a v0.146.0 instalada (a remoção da fonte Portal
 Contábeis — Legislação, já feita direto no banco). Os passos 0 a 2 já foram feitos em produção em 04/12/2026:

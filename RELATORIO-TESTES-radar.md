@@ -1,4 +1,12 @@
-# Radar Artecon — Relatório de testes (v0.147.0)
+# Radar Artecon — Relatório de testes (v0.147.1)
+
+**v0.147.1 — Correção: o reel animado lê o roteiro em tabela (só tela)**
+(04/12/2026): em produção, a peça de reel com o roteiro em tabela (Tempo | Fala | Texto na tela) parava em “Corrija o que está em
+vermelho…” (o leitor só conhecia o formato “0–3 s — Fala: … | Na tela: …”). `test_radar_telas.py` —
+`test_reel_animado_le_o_roteiro_em_tabela_v1471`: as cenas da tabela (o gancho com o próprio texto, o “→” em cenas seguidas com a
+fala dividida pelas frases, a “Tarja:”, a “cartela final” como chamada final com a última frase, os tempos), o ordinal e o CRC fora da
+conferência de números (só as datas em vermelho, e o download recusado), e com a fonte das datas tudo verde e o vídeo baixado com a
+narração das 6 falas.
 
 **v0.147.0 — Os 24 moldes na notícia, na Imagem 4:5 e no Carrossel; reel animado; música e narração (tela + função radar-voz)**
 (03/12/2026; publicada em 04/12/2026 junto com o que foi preparado como v0.146.0, abaixo — o número v0.146.0 do `main` ficou com a
