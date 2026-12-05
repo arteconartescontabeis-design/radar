@@ -1,4 +1,4 @@
-# Radar Artecon — v0.147.3
+# Radar Artecon — v0.148.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,13 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.148.0 leva os **moldes dos Stories** a mais três lugares. (1) Na **notícia** (passo 3 Publicar), o “Estilo da arte” no quadro
+de cada canal: o padrão ou um molde (19 dos 24: ficam de fora os que pedem um dado próprio — Prazo, Mito, Atualização, Convite,
+Pergunta), com as cores; a foto única vira uma lâmina 1080 × 1350 no molde (vai em `p_imagem`, no lugar da imagem do site) e o
+carrossel sai no mesmo molde (`p_artes`). Só o título e os cartões da notícia aprovada vão ao ar; a escolha fica só na tela. (2) Na
+Pauta, o Estilo da arte também na **Agenda da semana** (a lista nos itens do molde, com corte se passar) e na **Foto** e no **Carrossel
+de fotos** (a foto da peça no lugar da foto do molde; a linha das pessoas acima da faixa legal). Só a tela muda.
 
 A v0.147.3 troca a origem da foto do reel animado: ela sai de um **quadro do próprio vídeo** da pessoa (escolhido no navegador;
 só a imagem do quadro vai a `radar_imagens`), e o acervo fica para as notícias. “Fundo das cenas”: só a cor, o quadro da pessoa ou outro
@@ -3317,6 +3324,13 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.147.3 para a v0.148.0** (**só a tela**). Supõe a v0.147.3 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js` e o `radar-pauta.js`) e aperte **Ctrl+F5**. Não muda
+   o banco nem as funções.
+2. Confira: numa notícia aprovada, no passo 3, “Estilo da arte” → “Um dos moldes dos Stories”: a lâmina aparece abaixo da legenda;
+   numa peça de Agenda da semana ou de Foto, o Estilo da arte aparece com o molde sugerido.
 
 **Da v0.147.2 para a v0.147.3** (**só a tela**). Supõe a v0.147.2 instalada:
 

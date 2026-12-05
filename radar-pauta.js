@@ -39,7 +39,7 @@
    v0.44.0: só a versão e o recado do banco. O teleprompter com gravação pelo navegador fica em radar-video.js (o quadro do reel
    desta peça); as letras grandes, no index.html.
    ==================================================================== */
-const PAUTA_VERSAO = "0.147.3";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const PAUTA_VERSAO = "0.148.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 
 const TIPOS_PAUTA = {noticia:"Notícia do Radar", reel:"Reel da semana", quem_cuida:"Série Quem cuida", agenda:"Agenda da semana",
   bastidor:"Bastidor", educativo:"Educativo", captacao:"Captação", comercial:"Comercial (venda de serviços)", data_equipe:"Data com a equipe", sem_post:"Sem post no feed"};
@@ -993,9 +993,18 @@ async function desenharPeca(d){
   // v0.147.0: a lâmina num dos 24 moldes (radar-stories.js): o desenho do molde acima da faixa legal e a página ("2/6") no canto
   if(d.modelo === "molde"){
     if(typeof storyLamina !== "function") throw new ErroApi("O arquivo radar-stories.js (os moldes) não carregou: aperte Ctrl+F5 ou volte ao Estilo “Padrão do Radar”.");
-    const r = await storyLamina(d, L, TOPO);
+    // v0.148.0: a lâmina com a foto da peça leva a linha das pessoas (amarelo, numa faixa marinho) logo acima da faixa legal, como no padrão
+    cx.font = fonte(600, 32);
+    const linhasDe = (lista, max, nome) => (lista || []).flatMap(p => quebrar(p, max, nome));
+    const juntas = linhasDe(d.pessoas, 2).length > 6 && (d.pessoasJuntas || []).length;
+    let pessoas = juntas ? linhasDe(d.pessoasJuntas, 3, "pessoas") : linhasDe(d.pessoas, 2, "pessoas");
+    if(pessoas.length > 6){ pessoas = pessoas.slice(0, 6); cortes.add("pessoas"); }
+    const altP = pessoas.length ? 40 + pessoas.length * 42 : 0;
+    const r = await storyLamina(d, L, TOPO - altP);
     if(r.erro) throw new ErroApi(r.erro);
     cx.drawImage(r.canvas, 0, 0); textos.push(...r.textos); r.cortes.forEach(c => cortes.add(c));
+    if(altP){ cx.fillStyle = "#011F48"; cx.fillRect(0, TOPO - altP, L, altP); cx.font = fonte(600, 32); cx.fillStyle = "#FFD700"; cx.textBaseline = "top";
+      pessoas.forEach((l, i) => escrever(l, M, TOPO - altP + 20 + i * 42)); }
     if(d.pagina){ cx.font = fonte(700, 28); cx.textBaseline = "middle"; const w = cx.measureText(d.pagina).width + 40;
       cx.fillStyle = "rgba(1,31,72,.55)"; caixa(L - M - w, 40, w, 56, 28); cx.fillStyle = "#fff"; escrever(d.pagina, L - M - w + 20, 68); }
     return fechar();
@@ -1099,17 +1108,26 @@ function linhasDasPessoas(lista){
 function laminasPeca(d){
   let l;
   if(["reel", "story", "nenhum"].includes(d.formato) || ["noticia", "sem_post"].includes(d.tipo)) l = [];
-  // v0.147.0: o Estilo da arte com um dos 24 moldes (Imagem 4:5 e Carrossel): a capa no molde e os cartões no mesmo estilo
-  else if(d.estilo && ["imagem", "carrossel"].includes(d.formato) && d.tipo !== "agenda")
-    l = [{modelo:"molde", estilo:d.estilo, titulo:d.chamada, texto:d.apoio}, ...(d.formato === "carrossel" ? d.cartoes.map(c => ({modelo:"molde", estilo:d.estilo, cartao:true, titulo:c.titulo, texto:c.texto})) : [])];
+  // v0.147.0: o Estilo da arte com um dos 24 moldes (Imagem 4:5 e Carrossel): a capa no molde e os cartões no mesmo estilo.
+  // v0.148.0: também a Agenda da semana (a lista nos itens do molde) e a Foto e o Carrossel de fotos (a foto da peça no lugar da foto do
+  // molde; uma lâmina por foto, com o cartão da mesma ordem, como no padrão)
+  else if(d.estilo && ["imagem", "carrossel", "foto", "carrossel_fotos"].includes(d.formato)){
+    const comFoto = {fotoObrigatoria:true, podePessoa:true, comPessoa:(d.pessoas || []).length > 0};
+    if(d.formato === "carrossel_fotos") l = d.fotos.map((id, i) => ({modelo:"molde", estilo:d.estilo, foto:id, ...comFoto, cartao:i > 0,
+      titulo:d.cartoes[i]?.titulo || (i ? "" : d.chamada), texto:d.cartoes[i]?.texto || (i ? "" : d.apoio)}));
+    else if(d.formato === "foto") l = [{modelo:"molde", estilo:d.estilo, foto:d.fotos[0] || null, ...comFoto, titulo:d.chamada, texto:d.apoio}];
+    else if(d.tipo === "agenda") l = [{modelo:"molde", estilo:d.estilo, titulo:d.chamada || "Agenda da semana", texto:d.apoio, itens:d.lista}];
+    else l = [{modelo:"molde", estilo:d.estilo, titulo:d.chamada, texto:d.apoio}, ...(d.formato === "carrossel" ? d.cartoes.map(c => ({modelo:"molde", estilo:d.estilo, cartao:true, titulo:c.titulo, texto:c.texto})) : [])];
+  }
   else if(d.formato === "carrossel_fotos") l = d.fotos.map((id, i) => ({modelo:"foto", foto:id, titulo:d.cartoes[i]?.titulo || (i ? "" : d.chamada), texto:d.cartoes[i]?.texto || (i ? "" : d.apoio)}));
   else if(d.formato === "carrossel") l = [{modelo:d.fotos.length ? "foto" : "texto", foto:d.fotos[0] || null, titulo:d.chamada, texto:d.apoio},
     ...d.cartoes.map(c => ({modelo:"texto", titulo:c.titulo, texto:c.texto}))];
   else if(d.formato === "foto") l = [{modelo:"foto", foto:d.fotos[0] || null, titulo:d.chamada, texto:d.apoio}];
   else if(d.tipo === "agenda") l = [{modelo:"texto", titulo:d.chamada || "Agenda da semana", texto:d.apoio, lista:d.lista}];
   else l = [{modelo:"texto", titulo:d.chamada, texto:d.apoio}];
-  return l.map((x, i) => ({...x, selo:i ? "" : SELO_PECA[d.tipo] || "", pessoas:x.modelo === "foto" ? d.pessoas : [],
-    pessoasJuntas:x.modelo === "foto" ? d.pessoasJuntas : [], pagina:l.length > 1 ? `${i + 1}/${l.length}` : ""}));
+  const comFoto = x => x.modelo === "foto" || (x.modelo === "molde" && x.foto);
+  return l.map((x, i) => ({...x, selo:i ? "" : SELO_PECA[d.tipo] || "", pessoas:comFoto(x) ? d.pessoas : [],
+    pessoasJuntas:comFoto(x) ? d.pessoasJuntas : [], pagina:l.length > 1 ? `${i + 1}/${l.length}` : ""}));
 }
 const NOME_CORTE_PECA = {titulo:"o título", texto:"o texto", lista:"parte da agenda", pessoas:"a linha da pessoa", identificacao:"a identificação legal"};
 const msgCortePeca = (n, cortes) => `Lâmina ${n}: ${cortes.map(k => NOME_CORTE_PECA[k] || k).join(" e ")} não ${cortes.length > 1 ? "couberam" : "coube"} e ` +

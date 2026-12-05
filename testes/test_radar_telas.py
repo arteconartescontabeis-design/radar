@@ -403,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.147.3"
+    assert pagina.inner_text(".versao") == "v0.148.0"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.147.3" and data == "04/12/2026" and len(itens) == 2
+    assert topo == pagina.evaluate("VERSAO") == "0.148.0" and data == "05/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2479,7 +2479,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.147.3"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.148.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3408,7 +3408,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.147.3" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.148.0" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -14576,17 +14576,12 @@ def test_estilo_da_arte_com_os_24_moldes_no_carrossel_e_na_imagem_v147(pagina, p
     assert db.execute("select story from radar_pauta_pecas where id = %s", (car,)).fetchone()[0] == {}
     pagina.wait_for_function(ARTES_PRONTAS)
     assert pagina.evaluate("() => [...document.querySelectorAll('#peca-artes img.peca-arte')].map(i => i.getAttribute('src'))") == padrao
-    # a Imagem 4:5 também tem o Estilo; a agenda, a foto e o carrossel de fotos não
+    # a Imagem 4:5 também tem o Estilo (v0.148.0: a agenda, a foto e o carrossel de fotos também: test_..._v148)
     img = nova_peca(db, dias=3, tipo="educativo", formato="imagem")
     abrir_peca(pagina, img, data_peca(db, img))
     pagina.select_option("#estilo-tipo", "molde")
     pagina.wait_for_function(ARTES_PRONTAS)
     assert pagina.locator("#peca-artes img.peca-arte").count() == 1
-    for tipo, formato in [("agenda", "imagem"), ("bastidor", "foto"), ("bastidor", "carrossel_fotos")]:
-        x = nova_peca(db, dias=4, tipo=tipo, formato=formato)
-        pagina.evaluate("id => { E.aba = 'pauta'; E.pauta.peca = id; return desenhar(); }", x)
-        pagina.wait_for_selector(f"form[data-form=peca][data-id='{x}']")
-        assert pagina.locator("#estilo-tipo").count() == 0, (tipo, formato)
     assert not erros, erros
 
 
@@ -14853,3 +14848,153 @@ def test_story_com_musica_e_narracao_do_titulo_e_do_apoio_v147(pagina, pauta):
     assert som == ["calma", 1, max(dur + 0.5, 2.7)] and len(pedidos) == 1        # 0,5 + 1 s de fala + 1,2 s; a fala veio da página
     # sem som: grava sem a faixa de áudio
     assert pagina.evaluate("async () => { const b = await gravarVideoStory({...STORY_ATIVO.st, d:{...STORY_ATIVO.st.d, musica:'nenhuma', voz:'nenhuma'}}, 1); return [b.comSom, window.__gravacoes.at(-1).audio]; }") == [False, 0]
+
+
+LAMINA_INFO = """async ([i, larg, alt]) => { const f = document.querySelector('form[data-form=peca]'); const l = laminasPeca(dadosPeca(f))[i];
+    const r = await storyLamina({...l, imagem:l.foto ? (E.pauta.fotos || {})[l.foto] || null : null}, larg || 1080, alt || 1200);
+    return {lugar:r.lugar, erro:r.erro, cortes:r.cortes, textos:r.textos, itens:l.itens || null, n:laminasPeca(dadosPeca(f)).length}; }"""
+
+
+def test_estilo_da_arte_na_agenda_na_foto_e_no_carrossel_de_fotos_v148(pagina, pauta):
+    """v0.148.0: o Estilo da arte também na Agenda da semana (as Informações conferidas vão nos itens do molde, sugerido o Resumo da
+    semana; o que passa do que o molde mostra vai para os cortes) e na Foto e no Carrossel de fotos (a foto da peça no lugar da foto do
+    molde: na moldura da pessoa quando a peça tem pessoa; só aparecem os 13 moldes com lugar para foto; o molde sem foto é recusado; a
+    linha das pessoas continua na lâmina, acima da faixa legal)."""
+    db = pauta
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    entrar(pagina)
+    pagina.wait_for_selector("text=Painel do dia")
+    # a agenda da semana: o Resumo da semana, com a lista nos itens (sem o campo de itens para digitar)
+    conf = [{"informacao": f"{d}/12 (ter) · Obrigação {d}", "fonte": "Agenda tributária"} for d in (8, 9, 10)]
+    ag = nova_peca(db, dias=2, tipo="agenda", formato="imagem", chamada="Agenda da semana", conferidas=conf)
+    abrir_peca(pagina, ag, data_peca(db, ag))
+    assert pagina.is_visible("#estilo-agenda")
+    pagina.select_option("#estilo-tipo", "molde")
+    pagina.wait_for_selector("#estilo-corpo:not([hidden])")
+    assert json.loads(pagina.input_value("#story-dados"))["molde"] == "resumo"
+    assert pagina.locator("#story-campos [data-story-campo=itens]").count() == 0
+    pagina.wait_for_function(ARTES_PRONTAS)
+    assert pagina.locator("#peca-artes img.peca-arte").count() == 1 and pagina.inner_text("#peca-artes-avisos").strip() == ""
+    info = pagina.evaluate(LAMINA_INFO, [0, 0, 0])
+    assert info["itens"] == [c["informacao"] for c in conf] and not info["cortes"], info
+    assert all(c["informacao"] in "\n".join(info["textos"]) for c in conf)
+    # 7 compromissos não cabem nos 5 itens do Resumo: a lâmina avisa (parte da agenda) em vez de sumir com eles
+    conf7 = [{"informacao": f"{d}/12 (qua) · Obrigação {d}", "fonte": "Agenda tributária"} for d in range(8, 15)]
+    ag7 = nova_peca(db, dias=3, tipo="agenda", formato="imagem", chamada="Agenda da semana", conferidas=conf7)
+    abrir_peca(pagina, ag7, data_peca(db, ag7))
+    pagina.select_option("#estilo-tipo", "molde")
+    pagina.wait_for_function(ARTES_PRONTAS)
+    assert "parte da agenda" in pagina.inner_text("#peca-artes-avisos")
+    # a Foto com a pessoa: o molde Pessoa em destaque, a foto na moldura e a linha da pessoa na lâmina
+    ana = nova_pessoa(db, "Ana Teste", "Ana", categoria="contadora", crc="CRC-SC 012345/O-5")
+    fo = nova_peca(db, dias=4, tipo="quem_cuida", formato="foto", pessoas=[ana], fotos=[foto_jpeg(db)])
+    abrir_peca(pagina, fo, data_peca(db, fo))
+    assert pagina.is_visible("#estilo-com-foto")
+    pagina.select_option("#estilo-tipo", "molde")
+    pagina.wait_for_selector("#estilo-corpo:not([hidden])")
+    assert json.loads(pagina.input_value("#story-dados"))["molde"] == "pessoa"
+    assert pagina.locator("#story-galeria [data-acao=story-molde]:not([hidden])").count() == 13
+    pagina.click("[data-acao=story-grupo][data-grupo='']")            # o filtro dos grupos não traz de volta os moldes sem foto
+    assert pagina.locator("#story-galeria [data-acao=story-molde]:not([hidden])").count() == 13
+    assert pagina.locator("#story-campos [data-story-foto=fundo]").count() == 0
+    pagina.wait_for_function(ARTES_PRONTAS)
+    assert pagina.inner_text("#peca-artes-avisos").strip() == ""
+    info = pagina.evaluate(LAMINA_INFO, [0, 0, 0])
+    assert info["lugar"] == "pessoa" and not info["erro"], info
+    textos = pagina.evaluate("""async () => { const f = document.querySelector('form[data-form=peca]'); const l = laminasPeca(dadosPeca(f))[0];
+        return (await desenharPeca({...l, imagem:E.pauta.fotos[l.foto]})).textos; }""")
+    assert any("Ana" in t and "CRC-SC 012345/O-5" in t for t in textos), textos
+    # no Radar Notícias (só foto de fundo), a foto vai no fundo; num molde sem lugar para foto, a lâmina é recusada
+    pagina.click("[data-acao=story-molde][data-molde=noticias]")
+    pagina.wait_for_function(ARTES_PRONTAS)
+    assert pagina.evaluate(LAMINA_INFO, [0, 0, 0])["lugar"] == "fundo"
+    erro = pagina.evaluate("""async () => { const f = document.querySelector('form[data-form=peca]'); const l = laminasPeca(dadosPeca(f))[0];
+        return (await storyLamina({...l, estilo:{molde:'vocesabia', d:{}}, imagem:E.pauta.fotos[l.foto]}, 1080, 1200)).erro; }""")
+    assert "não tem lugar para foto" in erro
+    salvar_peca(pagina)
+    story = db.execute("select story from radar_pauta_pecas where id = %s", (fo,)).fetchone()[0]
+    assert story["molde"] == "noticias" and story["feed"] is True
+    # o Carrossel de fotos: uma lâmina por foto, no mesmo molde, com o cartão da mesma ordem
+    cartoes = [{"titulo": "A equipe", "texto": "O fechamento do mês."}, {"titulo": "O escritório", "texto": "Atendimento em Palhoça."}]
+    cf = nova_peca(db, dias=5, tipo="bastidor", formato="carrossel_fotos", fotos=[foto_jpeg(db), foto_jpeg(db, cor=(160, 90, 40))], cartoes=cartoes)
+    abrir_peca(pagina, cf, data_peca(db, cf))
+    pagina.select_option("#estilo-tipo", "molde")
+    pagina.wait_for_selector("#estilo-corpo:not([hidden])")
+    assert json.loads(pagina.input_value("#story-dados"))["molde"] == "bastidores"
+    pagina.wait_for_function(ARTES_PRONTAS)
+    srcs = pagina.evaluate("() => [...document.querySelectorAll('#peca-artes img.peca-arte')].map(i => i.getAttribute('src'))")
+    assert len(srcs) == 2 and srcs[0] != srcs[1] and pagina.inner_text("#peca-artes-avisos").strip() == ""
+    assert [pagina.evaluate(LAMINA_INFO, [i, 0, 0])["lugar"] for i in (0, 1)] == ["fundo", "fundo"]
+    assert not erros, erros
+
+
+def test_noticia_no_molde_foto_unica_e_carrossel_no_passo_3_v148(pagina, limpo):
+    """v0.148.0: no quadro do canal (passo 3 Publicar) da notícia aprovada, o Estilo da arte: o padrão (a imagem do site) ou um dos 24
+    moldes. No molde, a foto única vira uma lâmina 1080 × 1350 (o título da notícia, a imagem da notícia de fundo nos moldes com esse
+    lugar, a faixa legal) e vai como a imagem do envio (p_imagem), não a do site; as cores mudam a lâmina; no carrossel, a capa e os
+    cartões saem no mesmo molde (p_artes). Só se escolhem o molde e as cores: nenhum texto a mais."""
+    a, c = no_site(limpo)
+    def responder(rota):
+        rota.fulfill(status=200, content_type="application/json",
+                     body=json.dumps({"situacao": "publicado", "url": "https://www.instagram.com/p/ABC123/", "post_id": "midia-1"}))
+    pagina.route("**/functions/v1/radar-redes", responder)
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_por_id(pagina, a)
+    pagina.wait_for_function("() => /^data:image\\/jpeg;base64,/.test(document.querySelector('#rede-imagem')?.getAttribute('src') || '')")
+    site = pagina.get_attribute("#rede-imagem", "src")
+    assert pagina.input_value("#rede-estilo-tipo") == "" and pagina.locator("#rede-laminas").count() == 0
+    pagina.select_option("#rede-estilo-tipo", "molde")
+    pagina.wait_for_selector("#rede-laminas")
+    pagina.wait_for_function(LAMINAS_REDE_PRONTAS)
+    assert pagina.locator("#rede-laminas img.peca-arte").count() == 1 and pagina.inner_text("#rede-laminas-avisos").strip() == ""
+    assert pagina.is_hidden("#rede-imagem") and "Foto única no molde Radar Notícias" in pagina.inner_text(".rede-molde-aviso")
+    assert pagina.locator("#rede-estilo-galeria [data-acao=rede-estilo-molde]").count() == 19
+    assert pagina.locator("[data-acao=rede-estilo-molde][data-molde=prazo], [data-acao=rede-estilo-molde][data-molde=mito]").count() == 0
+    assert pagina.evaluate("() => !!document.querySelector('[data-rede-mini=alerta]')")
+    primeira = pagina.get_attribute("#rede-laminas img.peca-arte", "src")
+    # as cores mudam a lâmina (o texto digitado na legenda fica)
+    pagina.fill("#rede-legenda", "Legenda escrita à mão para o Instagram, com o link na bio.")
+    pagina.select_option("#rede-estilo-paleta", "claro")
+    pagina.wait_for_function(LAMINAS_REDE_PRONTAS)
+    lamina = pagina.get_attribute("#rede-laminas img.peca-arte", "src")
+    assert lamina != primeira and lamina != site
+    assert pagina.input_value("#rede-legenda").startswith("Legenda escrita à mão")
+    # troca de molde pela galeria
+    pagina.click("#rede-estilo-moldes summary")
+    pagina.click("[data-acao=rede-estilo-molde][data-molde=vocesabia]")
+    pagina.wait_for_function(LAMINAS_REDE_PRONTAS)
+    assert "Foto única no molde Você sabia?" in pagina.inner_text(".rede-molde-aviso") and pagina.input_value("#rede-estilo-paleta") == "claro"
+    # o carrossel no mesmo molde: a capa e os cartões do kit, todos no Você sabia?
+    com_kit_v42(limpo, c)
+    pagina.evaluate("desenhar()")
+    pagina.wait_for_selector("#rede-formato input[value=carrossel]:not([disabled])")
+    assert pagina.input_value("#rede-estilo-tipo") == "molde"
+    pagina.click("#rede-formato input[value=carrossel]")
+    pagina.wait_for_function("() => document.querySelectorAll('#rede-laminas img.peca-arte').length === 4")
+    pagina.wait_for_function(LAMINAS_REDE_PRONTAS)
+    assert pagina.inner_text("#rede-laminas-avisos").strip() == ""
+    assert pagina.evaluate("() => E.carrosselRede.lams.every(l => l.modelo === 'molde' && l.estilo.molde === 'vocesabia')")
+    # de volta ao padrão: a capa com a foto, como antes
+    pagina.select_option("#rede-estilo-tipo", "")
+    pagina.wait_for_function(LAMINAS_REDE_PRONTAS)
+    assert pagina.evaluate("() => E.carrosselRede.lams[0].modelo") == "foto"
+    # foto única no molde de novo, e autoriza: o envio leva a lâmina (p_imagem), não a imagem do site
+    pagina.select_option("#rede-estilo-tipo", "molde")
+    pagina.wait_for_selector("#rede-estilo-paleta")
+    pagina.click("#rede-formato input[value=foto]")
+    pagina.wait_for_function("() => document.querySelectorAll('#rede-laminas img.peca-arte').length === 1")
+    pagina.wait_for_function(LAMINAS_REDE_PRONTAS)
+    lamina = pagina.get_attribute("#rede-laminas img.peca-arte", "src")
+    assert lamina != site
+    limpar_recados(pagina)
+    pagina.locator(".autorizacao li.agora .btn", has_text="Autorizar e publicar no Instagram (no molde)").click()
+    pagina.wait_for_selector("text=Publicado no Instagram.")
+    imagem, artes = limpo.execute("select imagem, artes from radar_redes_envios").fetchone()
+    assert imagem == lamina and not artes
+    from PIL import Image
+    assert Image.open(io.BytesIO(base64.b64decode(imagem.split(",", 1)[1]))).size == (1080, 1350)
+    assert not erros, erros

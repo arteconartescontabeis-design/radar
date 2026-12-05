@@ -509,22 +509,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.147.3"></script>
-<script src="radar-video.js?v=0.147.3"></script>
-<script src="radar-stories.js?v=0.147.3"></script>
-<script src="radar-setor.js?v=0.147.3"></script>
-<script src="radar-respostas.js?v=0.147.3"></script>
+<script src="radar-pauta.js?v=0.148.0"></script>
+<script src="radar-video.js?v=0.148.0"></script>
+<script src="radar-stories.js?v=0.148.0"></script>
+<script src="radar-setor.js?v=0.148.0"></script>
+<script src="radar-respostas.js?v=0.148.0"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.147.3";
+const VERSAO = "0.148.0";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.148.0", "05/12/2026", [
+    "<b>Os moldes dos Stories também na notícia, na Agenda da semana e na Foto</b>. (1) <b>Notícia</b>, passo 3 Publicar: no quadro do Instagram e do Facebook, o novo <b>“Estilo da arte”</b> — o Padrão do Radar (como sempre) ou um dos moldes, com a escolha das <b>cores</b>. Na <b>foto única</b>, em vez da imagem do site vai uma lâmina 1080 × 1350 no molde, com o título da notícia e a imagem dela de fundo (nos moldes que têm esse lugar); no <b>carrossel</b>, a capa e os cartões do kit saem no mesmo molde. Só se escolhem o molde e as cores: vão ao ar só os textos da notícia aprovada. Ficam de fora da notícia 5 moldes que pedem um dado próprio (Prazo em contagem, Mito ou verdade, Atualização de notícia, Convites e eventos, Pergunta e resposta): sem ele, sairiam com “Faltam 0 dias”, o carimbo “Mito” ou caixas vazias. A escolha vale para os dois canais e fica só na tela (recarregou, volta ao padrão); “Publicar em todos” e “nos que faltam” seguem com a imagem do site. (2) <b>Pauta</b>: o Estilo da arte também na <b>Agenda da semana</b> (as Informações conferidas vão nos itens do molde; sugerido o Resumo da semana; o que não couber trava a aprovação, como no padrão) e na <b>Foto</b> e no <b>Carrossel de fotos</b> (a foto da peça entra no lugar da foto do molde — na moldura da pessoa, quando a peça tem pessoa — e só aparecem os 13 moldes com lugar para foto; a linha das pessoas continua na lâmina, acima da faixa legal).",
+    "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js e o radar-pauta.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
   ["0.147.3", "04/12/2026", [
     "<b>Reel animado: a foto sai do próprio vídeo</b>. A foto da pessoa agora é um <b>quadro do vídeo dela</b> (o acervo fica para as notícias): em “Foto do vídeo”, escolha o vídeo do computador ou do celular, pause no momento certo e clique em <b>“Usar este quadro: foto da pessoa”</b>. O vídeo fica só no navegador; só a imagem do quadro é guardada na peça. A pessoa aparece numa moldura no gancho e na cena da tarja. Novos campos: <b>“Fundo das cenas”</b> (só a cor, o quadro da pessoa ou outro quadro do vídeo, com “Usar este quadro: fundo”) e <b>“Escurecer o fundo”</b> (forte, leve ou não escurecer). A próxima peça de reel com a mesma pessoa já vem com a foto. E o <b>“Com som”</b> toca a prévia mesmo com algo em vermelho (só o download continua travado até corrigir).",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
@@ -1717,7 +1720,8 @@ async function desenhar(){
       const fi = $("form[data-form=informativo]"); if(fi) fi.dataset.original = estadoEdicao(fi);
       if(!E.assunto && E.aba === "pauta" && typeof depoisDeDesenharPauta === "function") depoisDeDesenharPauta();      // v0.21.0: a peça aberta (radar-pauta.js)
       if(!E.assunto && E.aba === "video" && typeof depoisDeDesenharAbaVideo === "function") depoisDeDesenharAbaVideo();     // v0.33.0: o editor do vídeo (radar-video.js)
-      if(E.assunto && $("#rede-laminas")) montarLaminasNoticia(); }   // v0.42.0: o carrossel da notícia (as lâminas, desenhadas na tela)
+      if(E.assunto && $("#rede-laminas")) montarLaminasNoticia();
+      if(E.assunto && $("#rede-estilo") && typeof montarEstiloRede === "function") montarEstiloRede(); }   // v0.148.0: as miniaturas dos moldes   // v0.42.0: o carrossel da notícia (as lâminas, desenhadas na tela)
   }catch(e){ if(g === GERACAO && E.sessao && E.perfil) app.innerHTML = moldura(`<div class="aviso erro">${h(e.message)}</div>`); }
 }
 function telaEntrada(erro){
@@ -3145,7 +3149,11 @@ function proxRede(canal, r, c, capa, categoria, urlSite, ultima, conferir = fals
   // v0.62.0: o formato combinado no passo 1 (kit_ia.formato_pretendido) pré-marca a escolha; o clique de quem publica continua valendo mais
   const escolhido = (E.formatoRede || {})[c.id] ?? (kitDe(c)?.formato_pretendido === "carrossel" ? "carrossel" : null);
   const carrossel = escolhido === "carrossel" && cartoes.length >= 2 && podeDesenhar && temImagem;
-  if(carrossel) E.carrosselRede = {conteudo:c.id, lams:laminasDaNoticia(c, capa), feitas:null};
+  // v0.148.0: o Estilo da arte (o padrão ou um dos 24 moldes, radar-stories.js); no molde, a foto única também vira lâmina desenhada
+  const comEstilo = podeDesenhar && temImagem && typeof blocoEstiloNoticia === "function", est = comEstilo ? estiloRedeDe(c.id) : null;
+  (E.conteudoRede ||= {})[c.id] = c;
+  if(carrossel) E.carrosselRede = {conteudo:c.id, lams:laminasDaNoticia(c, capa, est), feitas:null};
+  else if(est) E.carrosselRede = {conteudo:c.id, lams:laminasDaNoticia(c, capa, est).slice(0, 1).map(l => ({...l, pagina:""})), feitas:null, foto:true};
   else if(E.carrosselRede?.conteudo === c.id) E.carrosselRede = null;
   const formatoHtml = `<fieldset class="checks rede-formato" id="rede-formato"><legend>Como sai</legend>
     <label><input type="radio" name="rede-formato" value="foto" data-acao="rede-formato" data-id="${c.id}" data-valor="foto"${carrossel ? "" : " checked"}> Foto única (a imagem da publicação, como hoje)</label>
@@ -3153,16 +3161,18 @@ function proxRede(canal, r, c, capa, categoria, urlSite, ultima, conferir = fals
     ${cartoes.length >= 2 ? "" : `<span class="sub" id="rede-sem-cartoes">O kit das redes deste conteúdo não tem os cartões do carrossel${kitDe(c)?.formato_pretendido === "foto" ? " (a notícia foi preparada como foto única)" : ""}.${kitDe(c) ? ` <button class="link" type="button" data-acao="rede-cartoes" data-id="${c.id}">Escrever os cartões do carrossel com IA</button> — só os cartões: as legendas e o reel não mudam.` : " Use “Gerar kit das redes com IA” (no conteúdo, passo 2) com a função radar-ia desta versão."}</span>`}
     ${podeDesenhar ? "" : `<span class="sub">O arquivo radar-pauta.js (que desenha as lâminas) não carregou: aperte Ctrl+F5.</span>`}
     ${temImagem ? "" : `<span class="sub">O carrossel precisa da imagem da publicação (a capa): envie a imagem no passo 2.</span>`}</fieldset>`;
-  const laminasHtml = carrossel ? `<div class="aviso info rede-carrossel-aviso">Carrossel: vai ao ar exatamente o que aparece abaixo (a capa e ${cartoes.length} cartão(ões), com a identificação legal em cada lâmina). ${canal === "instagram" ? "No Instagram sai como carrossel (a pessoa arrasta as lâminas)." : "No Facebook sai como uma publicação com as imagens."}</div>
+  const estiloHtml = comEstilo ? blocoEstiloNoticia(c, carrossel) : "";
+  const laminasHtml = est && !carrossel ? `<div class="aviso info rede-molde-aviso">Foto única no molde ${h(SM.M[est.molde].nome)}: vai ao ar exatamente a lâmina abaixo (1080 × 1350, com a identificação legal), não a imagem do site.</div>
+    <div class="peca-artes" id="rede-laminas" data-conteudo="${c.id}"></div><div id="rede-laminas-avisos"></div>` : carrossel ? `<div class="aviso info rede-carrossel-aviso">Carrossel: vai ao ar exatamente o que aparece abaixo (a capa e ${cartoes.length} cartão(ões), com a identificação legal em cada lâmina). ${canal === "instagram" ? "No Instagram sai como carrossel (a pessoa arrasta as lâminas)." : "No Facebook sai como uma publicação com as imagens."}</div>
     <div class="peca-artes" id="rede-laminas" data-conteudo="${c.id}"></div><div id="rede-laminas-avisos"></div>` : "";
   return [`Publicar no ${nome}`, `Confira a imagem e a legenda. Ao autorizar, a publicação sai no ${nome} da Artecon na hora — ou na hora marcada, se você escolher.`,
-    `${caiu}${formatoHtml}<div class="rede-montagem"><div class="rede-arte">${imagemRede("rede-imagem", c, capa, `Imagem da publicação no ${nome}`)}</div>
+    `${caiu}${formatoHtml}${estiloHtml}<div class="rede-montagem"><div class="rede-arte">${imagemRede("rede-imagem", c, capa, `Imagem da publicação no ${nome}`, est && !carrossel)}</div>
       <div class="rede-legenda"><label for="rede-legenda">Legenda</label><textarea id="rede-legenda" maxlength="2200" data-chave="${chave}">${h(legenda)}</textarea>
       <span class="sub">${canal === "instagram" ? "No Instagram o link da legenda não é clicável: a legenda indica o link na bio." : "No Facebook o link da legenda é clicável."} Até 2.200 caracteres.</span></div></div>
     ${laminasHtml}
     ${conferir ? caixaConferiRede("rede-conferi", canal) : ""}
     ${quandoPublicarHtml(`rede-${c.id}-${canal}`)}
-    <div class="acoes"><button class="btn verde" type="button" data-acao="autorizar-rede" data-canal="${canal}" data-id="${c.id}" data-lido="${h(c.atualizado_em)}">Autorizar e publicar no ${nome}${carrossel ? " (carrossel)" : ""}</button>
+    <div class="acoes"><button class="btn verde" type="button" data-acao="autorizar-rede" data-canal="${canal}" data-id="${c.id}" data-lido="${h(c.atualizado_em)}">Autorizar e publicar no ${nome}${carrossel ? " (carrossel)" : est ? " (no molde)" : ""}</button>
       <button class="btn sec" type="button" data-acao="dispensar-rede" data-canal="${canal}" data-id="${c.id}">Não publicar no ${nome}</button></div>`, passo];
 }
 /* As linhas do texto sem a formatação (sem subtítulo, tabela, marcador de lista e negrito): a legenda parte delas. v0.25.1: cada linha
@@ -3251,9 +3261,13 @@ function cartoesDoKit(c){
 /* v0.42.0: a notícia como carrossel — a capa (a imagem da publicação em página cheia, com o título da notícia por cima, o modelo
    "foto" da arte da Pauta) e uma lâmina por cartão do kit (o modelo "texto"), todas 1080×1350 com a identificação legal, desenhadas
    por desenharPeca (radar-pauta.js). Sem pessoas e sem selo: a notícia não tem “Quem aparece”. */
-function laminasDaNoticia(c, capa){
-  const l = [{modelo:"foto", imagem:capa, titulo:String(c.titulo || "").replace(/\s+/g, " ").trim(), texto:""},
-    ...cartoesDoKit(c).map(x => ({modelo:"texto", titulo:x.titulo, texto:x.texto}))];
+function laminasDaNoticia(c, capa, est = null){
+  const titulo = String(c.titulo || "").replace(/\s+/g, " ").trim();
+  // v0.148.0: no molde, a capa e os cartões no mesmo estilo; a imagem da notícia entra como foto de fundo do molde (com o aviso, se é da IA)
+  const estilo = est && typeof estiloDaNoticia === "function" ? estiloDaNoticia(est) : null;
+  const l = estilo ? [{modelo:"molde", estilo, imagem:capa, avisoIA:imagemDaIA(c), titulo, texto:""},
+      ...cartoesDoKit(c).map(x => ({modelo:"molde", estilo, cartao:true, titulo:x.titulo, texto:x.texto}))]
+    : [{modelo:"foto", imagem:capa, titulo, texto:""}, ...cartoesDoKit(c).map(x => ({modelo:"texto", titulo:x.titulo, texto:x.texto}))];
   return l.map((x, i) => ({...x, selo:"", pessoas:[], pessoasJuntas:[], pagina:`${i + 1}/${l.length}`}));
 }
 /* v0.42.0: desenha as lâminas do carrossel no quadro do canal (#rede-laminas) e guarda o resultado em E.carrosselRede.feitas (o que
@@ -3263,7 +3277,7 @@ async function montarLaminasNoticia(){
   if(!box || !cr || Number(box.dataset.conteudo) !== cr.conteudo || typeof desenharPeca !== "function") return;
   const vez = E.laminaVez = (E.laminaVez || 0) + 1;
   box.innerHTML = cr.lams.map((_, i) => `<figure><img class="peca-arte" data-ordem="${i + 1}" data-pendente="1" alt="Lâmina ${i + 1} de ${cr.lams.length} (montando…)">
-    <figcaption class="sub">${i ? `Cartão ${i} — lâmina ${i + 1} de ${cr.lams.length}` : `Capa — lâmina 1 de ${cr.lams.length}`}</figcaption></figure>`).join("");
+    <figcaption class="sub">${cr.foto ? "A imagem da publicação (foto única no molde)" : i ? `Cartão ${i} — lâmina ${i + 1} de ${cr.lams.length}` : `Capa — lâmina 1 de ${cr.lams.length}`}</figcaption></figure>`).join("");
   const feitas = [];
   for(const l of cr.lams){
     let r;
@@ -3366,11 +3380,14 @@ const SEM_IMAGEM_REDE = "A mesma imagem vai para o site, o Instagram e o Faceboo
   "(ou gere ou envie uma imagem) e aprove de novo.";
 /* A imagem das redes num quadro (o passo da trilha, “Publicar em todos” e “Publicar nos canais que faltam”): a imagem da publicação, como
    está no banco (o mesmo arquivo que vai ao site), com o aviso da identificação legal incompleta embaixo; sem imagem, o aviso. */
-function imagemRede(id, c, capa, alt){
+function imagemRede(id, c, capa, alt, oculta = false){
   const falta = faltaIdentificacao(), linha = linhaIdentificacao();
   const ident = falta.length ? `<div class="aviso alerta identificacao-falta"><b>Identificação legal incompleta:</b> falta ${falta.map(k => "o " + k).join(" e ")} em Configurações → Fecho, assinatura e identificação legal. A legenda sai só com ${linha ? `“${h(linha)}”` : "o que existe"}.</div>` : "";
   if(!/^data:image\/(jpeg|png|webp);base64,/.test(String(capa || ""))) return `<div class="aviso alerta sem-imagem-rede" data-conteudo="${c.id}"><b>Este conteúdo está sem imagem.</b> ${SEM_IMAGEM_REDE}</div>${ident}`;
   const fora = proporcaoInstagram(c.imagem_id);
+  // v0.148.0: a foto única no molde: a imagem do site fica escondida (a tela ainda confere que ela carregou); a lâmina aparece abaixo
+  if(oculta) return `<img id="${id}" class="rede-imagem" src="${h(capa)}" data-conteudo="${c.id}" data-imagem="${c.imagem_id}" alt="${h(alt)}" hidden style="display:none">
+    <p class="sub rede-mesma-molde" style="margin:2px 0 0">No molde escolhido, a imagem da publicação é a lâmina desenhada abaixo da legenda.</p>${ident}`;
   return `<img id="${id}" class="rede-imagem" src="${h(capa)}" data-conteudo="${c.id}" data-imagem="${c.imagem_id}" alt="${h(alt)}">
     <p class="sub rede-mesma" style="margin:2px 0 0">A mesma imagem do site${imagemDaIA(c) ? `, com o aviso “${AVISO_IA}” no canto` : ""}.${capaAntigaComIA(c)
       ? ` É a capa montada com a ilustração da IA antes da v0.25.0 (sem o aviso na imagem): a legenda leva a linha “${LINHA_AVISO_IA}”. Para a imagem ir inteira, com o aviso no canto, use “Usar a imagem da IA de novo” no conteúdo (passo 2).` : ""}</p>
@@ -4656,7 +4673,7 @@ const ACOES = {
     const [img] = c.imagem_id ? await ler("radar_imagens", {select:"dados", id:"eq." + c.imagem_id}) : [null];
     const capa = img?.dados || "";
     if(!/^data:image\/(jpeg|png|webp);base64,/.test(capa)){ recado("O conteúdo está sem a imagem da publicação: gere a capa antes de pré-visualizar o carrossel.", "aviso"); return; }
-    const lams = laminasDaNoticia(c, capa);
+    const lams = laminasDaNoticia(c, capa, typeof estiloRedeDe === "function" ? estiloRedeDe(id) : null);
     $("#carrossel-previa")?.remove();
     document.body.insertAdjacentHTML("beforeend", `<div class="fundo-previa" id="carrossel-previa"><div class="caixa-previa caixa-fotos" role="dialog" aria-modal="true" aria-label="Pré-visualização do carrossel">
       <div class="barra-previa"><span>Carrossel — como vai ficar (a capa + ${lams.length - 1} cartão(ões))</span><button class="btn peq sec" type="button" data-acao="carrossel-previa-fechar">Fechar</button></div>
@@ -4927,16 +4944,21 @@ const ACOES = {
     const naoPronta = imagemNaoPronta(img, "A imagem"); if(naoPronta){ recado(naoPronta, true); return; }
     if(img.dataset.conteudo !== el.dataset.id){ await desenhar(); recado("A tela mudou: confira a imagem de novo e autorize.", true); return; }
     // v0.42.0: o carrossel escolhido — as lâminas prontas, sem erro e com a identificação inteira (as lâminas são 4:5: a proporção serve)
-    const cr = (E.formatoRede || {})[Number(el.dataset.id)] === "carrossel" ? E.carrosselRede : null;
-    if((E.formatoRede || {})[Number(el.dataset.id)] === "carrossel" && (!cr || cr.conteudo !== Number(el.dataset.id))){
-      await desenhar(); recado("A tela mudou: confira o carrossel de novo e autorize.", true); return; }
+    // v0.148.0: a foto única num dos 24 moldes também é lâmina desenhada (cr.foto): vai como a imagem da publicação (p_imagem)
+    const idc = Number(el.dataset.id), querCarrossel = (E.formatoRede || {})[idc] === "carrossel", querMolde = typeof estiloRedeDe === "function" && !!estiloRedeDe(idc);
+    const cr = (querCarrossel || querMolde) && E.carrosselRede?.conteudo === idc ? E.carrosselRede : null;
+    if((querCarrossel || querMolde) && !cr){
+      await desenhar(); recado(`A tela mudou: confira ${querCarrossel ? "o carrossel" : "a lâmina"} de novo e autorize.`, true); return; }
     if(cr){
-      if(!Array.isArray(cr.feitas) || cr.feitas.length !== cr.lams.length){ recado("As lâminas do carrossel ainda estão sendo montadas: aguarde um instante e clique de novo.", true); return; }
-      const falha = cr.feitas.find(x => x.erro); if(falha){ recado("Lâmina do carrossel com erro: " + falha.erro, true); return; }
+      if(!Array.isArray(cr.feitas) || cr.feitas.length !== cr.lams.length){ recado(`${cr.foto ? "A lâmina ainda está sendo montada" : "As lâminas do carrossel ainda estão sendo montadas"}: aguarde um instante e clique de novo.`, true); return; }
+      const falha = cr.feitas.find(x => x.erro); if(falha){ recado(`${cr.foto ? "Lâmina" : "Lâmina do carrossel"} com erro: ` + falha.erro, true); return; }
+      const corteTexto = cr.feitas.findIndex(x => (x.cortes || []).some(k => k !== "identificacao"));
+      if(cr.lams[0]?.modelo === "molde" && corteTexto >= 0){ recado((typeof msgCortePeca === "function" ? msgCortePeca(corteTexto + 1, cr.feitas[corteTexto].cortes) : "O texto não coube na lâmina.") +
+        " No molde, troque de molde ou volte ao Padrão do Radar.", true); return; }
       const corteId = cr.feitas.findIndex(x => (x.cortes || []).includes("identificacao"));
       if(corteId >= 0){ recado(typeof msgCortePeca === "function" ? msgCortePeca(corteId + 1, ["identificacao"]) : "A identificação legal não coube na lâmina: encurte-a em Configurações → Assinatura.", true); return; }
     }
-    const textosLaminas = cr ? cr.lams.map(l => [l.titulo, l.texto].filter(Boolean).join("\n")).join("\n") : "";
+    const textosLaminas = cr ? cr.feitas.flatMap(x => x.textos || []).concat(cr.lams.map(l => [l.titulo, l.texto].filter(Boolean).join("\n"))).join("\n") : "";
     const proporcao = canal === "instagram" && !cr ? recadoProporcao(img.dataset.imagem) : "";      // v0.25.0: a foto antiga fora de 4:5 a 1,91:1
     if(proporcao){ recado(proporcao, true); return; }
     if(legenda.length < 10){ recado("Escreva a legenda (pelo menos 10 caracteres).", true); $("#rede-legenda")?.focus(); return; }
@@ -4951,11 +4973,11 @@ const ACOES = {
     if(conferi && !conferi.checked){ recado(`Confira no ${nome} que a publicação cancelada no meio do envio não saiu e marque a caixa “Conferi no ${nome}: …”.`, true); conferi.focus(); return; }
     const quando = lerQuandoPublicar(`rede-${el.dataset.id}-${canal}`);          // v0.45.0: agora ou em hora marcada
     if(quando.erro){ recado(quando.erro, true); return; }
-    if(!confirm(`${quando.agendar ? `Marcar a publicação no ${nome} da Artecon para ${quando.texto}?` : `Publicar agora no ${nome} da Artecon?`}\n\n${cr ? `O carrossel (${cr.lams.length} lâminas: a capa e ${cr.lams.length - 1} cartões) e a legenda vão ao ar como estão na tela.`
+    if(!confirm(`${quando.agendar ? `Marcar a publicação no ${nome} da Artecon para ${quando.texto}?` : `Publicar agora no ${nome} da Artecon?`}\n\n${cr?.foto ? "A lâmina no molde (não a imagem do site) e a legenda vão ao ar como estão na tela." : cr ? `O carrossel (${cr.lams.length} lâminas: a capa e ${cr.lams.length - 1} cartões) e a legenda vão ao ar como estão na tela.`
       : "A imagem (a mesma do site) e a legenda vão ao ar como estão na tela."}` + pub.aviso)) return;
-    const imagem = cr ? null : await jpegDaPublicacao(img.getAttribute("src"));                // v0.25.0: o mesmo arquivo do site
+    const imagem = cr?.foto ? cr.feitas[0].dados : cr ? null : await jpegDaPublicacao(img.getAttribute("src"));   // v0.25.0: o mesmo arquivo do site (v0.148.0: ou a lâmina no molde)
     let artes = null;
-    if(cr){
+    if(cr && !cr.foto){
       artes = [];
       for(const [i, x] of cr.feitas.entries()){
         recado(`Guardando a lâmina ${i + 1} de ${cr.feitas.length}…`, "aviso");

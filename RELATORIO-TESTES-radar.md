@@ -1,4 +1,15 @@
-# Radar Artecon — Relatório de testes (v0.147.3)
+# Radar Artecon — Relatório de testes (v0.148.0)
+
+**v0.148.0 — Os moldes na notícia (foto única e carrossel), na Agenda da semana e na Foto (só tela)**
+(05/12/2026): `test_radar_telas.py` — `test_noticia_no_molde_foto_unica_e_carrossel_no_passo_3_v148`: o Estilo da arte no quadro
+do Instagram (19 moldes na galeria, sem Prazo e Mito), a foto única desenhada como lâmina (a imagem do site escondida), as cores e a
+troca de molde redesenhando sem perder a legenda digitada, o carrossel com a capa e os cartões no mesmo molde, a volta ao padrão, e a
+autorização gravando a lâmina (JPEG 1080 × 1350) como a imagem do envio, sem lâminas de carrossel.
+`test_estilo_da_arte_na_agenda_na_foto_e_no_carrossel_de_fotos_v148`: a agenda no Resumo da semana com a lista nos itens (sem campo
+de itens) e o corte com 7 compromissos; a Foto com a pessoa no molde Pessoa em destaque (13 moldes na galeria, também depois do filtro
+dos grupos; sem a foto de fundo do acervo), a foto na moldura, a linha da pessoa com o CRC na lâmina, o fundo no Radar Notícias, o
+molde sem lugar para foto recusado e o estilo salvo; o Carrossel de fotos com uma lâmina por foto no molde Bastidores.
+`test_estilo_da_arte_com_os_24_moldes_no_carrossel_e_na_imagem_v147` deixa de exigir a agenda e a foto sem o Estilo.
 
 **v0.147.3 — A foto do reel animado sai de um quadro do próprio vídeo (só tela)**
 (04/12/2026): `test_radar_telas.py` — `test_reel_animado_com_a_foto_tirada_do_video_v1473` (substitui o da v0.147.2, do acervo): um

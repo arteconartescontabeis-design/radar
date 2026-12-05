@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.147.3";
+const STORY_VERSAO = "0.148.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -792,11 +792,11 @@ const storyCampoHtml = (k, d, pad, des) => {
   if(c.tipo === "area") return `<div>${rot}<textarea id="${id}" data-story-campo="${k}" maxlength="${c.max}" rows="${c.linhas || 2}"${ex}${des}>${h(v ?? "")}</textarea>${dica}</div>`;
   return `<div>${rot}<input id="${id}" type="text" data-story-campo="${k}" maxlength="${c.max}" value="${h(v ?? "")}"${ex}${des}>${dica}</div>`;
 };
-function storyCamposHtml(st, des, feed = !!STORY_ATIVO?.feed){
+function storyCamposHtml(st, des, feed = !!STORY_ATIVO?.feed, opc = STORY_ATIVO?.opc || {}){
   const m = SM.M[st.molde], d = st.d, pad = m.padrao;
   const ordem = ["eyebrow", "titulo", "destaque", "numero", "unidade", "dia", "mes", "semana", "faltam", "veredito", "antes", "depois", "apoio", "itens", "pilula", "saudacao", "nome", "cargo", "nota"];
   // v0.147.0: na publicação (feed), o título e o apoio são a Chamada e a Linha de apoio da peça; sem botão desenhado, sem foto de pessoa
-  const textos = ordem.filter(k => feed ? m.campos.includes(k) && !STORY_FEED_FORA.includes(k) : m.campos.includes(k) || (k === "titulo"));
+  const textos = ordem.filter(k => feed ? m.campos.includes(k) && !STORY_FEED_FORA.includes(k) && !(opc.agenda && k === "itens") : m.campos.includes(k) || (k === "titulo"));
   const fotoSel = (k, rot, lista) => `<div><label for="story-foto-${k}">${rot}</label><select id="story-foto-${k}" data-story-foto="${k}"${des}>
       <option value="">— nenhuma —</option>${lista.map(a => `<option value="${a.imagem_id}"${st.fotos[k] === a.imagem_id ? " selected" : ""}>${h(a.rotulo)}</option>`).join("")}</select></div>`;
   const acervo = (STORY_ATIVO?.acervo || []).filter(a => !feed || a.grupo !== "socios");
@@ -810,7 +810,7 @@ function storyCamposHtml(st, des, feed = !!STORY_ATIVO?.feed){
     <label><input type="checkbox" data-story-campo="caps"${d.caps ? " checked" : ""}${des}> Título em letras maiúsculas</label>
     ${textos.map(k => storyCampoHtml(k, d, pad, des)).join("")}
     ${storyUsaPessoa(m) && !feed ? `<div class="grade">${storyCampoHtml("pessoa", d, pad, des)}${fotoSel("pessoa", "Foto da pessoa (acervo, grupo Sócios)", acervo.filter(a => a.grupo === "socios"))}</div>` : ""}
-    ${storyUsaFundo(m) ? `<div class="grade">${fotoSel("fundo", feed ? "Foto de fundo (acervo da Artecon, grupo Ambiente: sem pessoas)" : "Foto de fundo (acervo da Artecon)", acervo)}</div>` : ""}
+    ${storyUsaFundo(m) && !(feed && opc.comFoto) ? `<div class="grade">${fotoSel("fundo", feed ? "Foto de fundo (acervo da Artecon, grupo Ambiente: sem pessoas)" : "Foto de fundo (acervo da Artecon)", acervo)}</div>` : ""}
     ${["cta", "contato", "zoom", "efeito"].filter(k => m.campos.includes(k) && !(feed && STORY_FEED_FORA.includes(k))).map(k => storyCampoHtml(k, d, pad, des)).join("")}
     ${m.campos.includes("contato") ? `<div class="grade">${["tel", "end1", "end2"].map(k => `<div><label for="story-c-${k}">${{tel:"Telefone", end1:"Endereço (linha 1)", end2:"Endereço (linha 2)"}[k]}</label>
       <input id="story-c-${k}" type="text" maxlength="40" data-story-campo="${k}" value="${h(d[k] || "")}"${des}></div>`).join("")}</div>` : ""}`;
@@ -854,8 +854,8 @@ async function montarStory(p, ctx){
   const acervo = lista.map(a => ({imagem_id:a.imagem_id, grupo:a.grupo, rotulo:`${a.grupo === "socios" ? "Sócios" : "Ambiente"} · ${a.nome || "foto " + a.id}`}));
   const feed = box.dataset.feed === "1", st = feed ? storyDoFeed(p) : storyDe(p);
   if(feed) st.fotos.pessoa = null;
-  STORY_ATIVO = {peca:p.id, data:p.data, st, acervo, feed, ligado:feed && storyFeedLigado(p), ctx:{...ctx, grupoFoto:id => acervo.find(a => a.imagem_id === id)?.grupo}, t0:performance.now(), vez:(STORY_ATIVO?.vez || 0) + 1};
-  if(acervo.length) $("#story-campos").innerHTML = storyCamposHtml(st, $("#story-estudio [data-story-campo]")?.disabled ? " disabled" : "", feed);
+  STORY_ATIVO = {peca:p.id, data:p.data, st, acervo, feed, opc:feed ? storyOpcFeed(p) : {}, ligado:feed && storyFeedLigado(p), ctx:{...ctx, grupoFoto:id => acervo.find(a => a.imagem_id === id)?.grupo}, t0:performance.now(), vez:(STORY_ATIVO?.vez || 0) + 1};
+  if(acervo.length) $("#story-campos").innerHTML = storyCamposHtml(st, $("#story-estudio [data-story-campo]")?.disabled ? " disabled" : "", feed, STORY_ATIVO.opc);
   await storyMontarImagens(st);
   storyAtualizar(false);
   storyMiniaturas();
@@ -928,7 +928,7 @@ const STORY = {
       if(a.feed && !a.ligado){ a.ligado = true; const t = $("#estilo-tipo"); if(t) t.value = "molde"; }
       storyAtualizar(); },
     "story-grupo": el => { document.querySelectorAll("[data-acao=story-grupo]").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
-      document.querySelectorAll("#story-galeria [data-acao=story-molde]").forEach(b => { b.hidden = !!el.dataset.grupo && b.dataset.grupo !== el.dataset.grupo; }); },
+      document.querySelectorAll("#story-galeria [data-acao=story-molde]").forEach(b => { b.hidden = !!b.dataset.semFoto || (!!el.dataset.grupo && b.dataset.grupo !== el.dataset.grupo); }); },
     "story-repetir": () => { if(STORY_ATIVO) STORY_ATIVO.t0 = performance.now(); },
     "story-png": el => { const a = storyPodeBaixar(el), cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
       desenharStory(cv, a.st, +a.st.d.dur + 3);
@@ -1001,24 +1001,36 @@ STORY.acoes["story-da-noticia"] = el => storyDaNoticia(el.dataset.id);
    da peça segue o termo de imagem da Pauta) e a identificação legal na faixa branca de toda lâmina, como no padrão. A lâmina passa
    pela mesma prévia, conferência, aprovação e publicação automática de sempre. */
 const STORY_FEED_FORA = ["titulo", "apoio", "cta", "pessoa"];
-const STORY_FEED_FORMATOS = ["imagem", "carrossel"];
+const STORY_FEED_FORMATOS = ["imagem", "carrossel", "foto", "carrossel_fotos"];          // v0.148.0: também Foto e Carrossel de fotos
 const STORY_CARTAO_OK = m => m.campos.every(k => ["eyebrow", "titulo", "destaque", "apoio", "nota", "cta", "pessoa", "contato", "zoom", "efeito", "saudacao"].includes(k));
-const storyNoFeed = p => STORY_FEED_FORMATOS.includes(p.formato) && !["agenda", "noticia", "sem_post"].includes(p.tipo);
+const storyNoFeed = p => STORY_FEED_FORMATOS.includes(p.formato) && !["noticia", "sem_post"].includes(p.tipo);       // v0.148.0: e a Agenda da semana
+/* v0.148.0: nos formatos com foto (Foto e Carrossel de fotos), a foto da peça entra no lugar da foto do molde: só os moldes com lugar
+   para foto (de fundo ou da pessoa) servem. Na Agenda da semana, a lista dos compromissos vai nos itens do molde (no molde sem itens,
+   no apoio); o que passa do que o molde mostra vai para os cortes (a aprovação trava), nunca some calado. */
+const storyFeedComFoto = formato => ["foto", "carrossel_fotos"].includes(formato);
+const storyTemFoto = m => storyUsaFundo(m) || storyUsaPessoa(m);
+const STORY_ITENS_MAX = {lista:3, checklist:6, comparativo:3, solucoes:3, resumo:5, dados:6, preparada:4, autoridade:4, convite:4};
 const storyFeedLigado = p => !!(p.story && typeof p.story === "object" && SM.M[p.story.molde]);
 // o molde sugerido no feed pelo tipo da peça (só moldes sem foto de pessoa); os textos de exemplo do molde não vão ao ar sem querer
-const STORY_FEED_SUGERIDO = {educativo:"vocesabia", comercial:"solucoes", captacao:"solucoes", bastidor:"bastidores"};
+const STORY_FEED_SUGERIDO = {educativo:"vocesabia", comercial:"solucoes", captacao:"solucoes", bastidor:"bastidores", agenda:"resumo"};
+const storyOpcFeed = p => ({comFoto:storyFeedComFoto(p.formato), agenda:p.tipo === "agenda"});
 function storyDoFeed(p){
   if(storyFeedLigado(p)){ const st = storyDe(p); st.d = storyDados(SM.M[st.molde], {...st.d, cta:"nenhum"}, false); return st; }
-  const m = SM.M[STORY_FEED_SUGERIDO[p.tipo]] || SM.M.noticias;
-  return {molde:m.id, d:storyDados(m, {titulo:p.chamada || "", apoio:p.apoio || "", cta:"nenhum"}, true), fotos:{pessoa:null, fundo:null}};
+  let m = SM.M[STORY_FEED_SUGERIDO[p.tipo]] || SM.M.noticias;
+  if(storyFeedComFoto(p.formato)) m = SM.M[{quem_cuida:"pessoa", bastidor:"bastidores", data_equipe:"festiva"}[p.tipo]] || (storyTemFoto(m) ? m : SM.M.cartao);
+  return {molde:m.id, d:storyDados(m, {titulo:p.chamada || (p.tipo === "agenda" ? "Agenda da semana" : ""), apoio:p.apoio || "", cta:"nenhum"}, true), fotos:{pessoa:null, fundo:null}};
 }
 function blocoEstiloArte(p, travada){
   storyEstilo();
-  const st = storyDoFeed(p), des = travada ? " disabled" : "", ligado = storyFeedLigado(p);
-  return `<section class="story-estudio" id="story-estudio" data-feed="1" data-peca="${p.id}">
+  const st = storyDoFeed(p), des = travada ? " disabled" : "", ligado = storyFeedLigado(p), opc = storyOpcFeed(p);
+  const semFoto = id => opc.comFoto && !storyTemFoto(SM.M[id]);
+  const nFoto = Object.values(SM.M).filter(m => m.id !== "reelanim" && storyTemFoto(m)).length;
+  return `<section class="story-estudio" id="story-estudio" data-feed="1" data-peca="${p.id}"${opc.comFoto ? ' data-com-foto="1"' : ""}${opc.agenda ? ' data-agenda="1"' : ""}>
     <h3>Estilo da arte</h3>
-    <p class="sub">O padrão do Radar ou um dos 24 moldes dos Stories, parado, em 1080 × 1350. A Chamada da arte e a Linha de apoio são o título e o apoio do molde${p.formato === "carrossel" ? "; os cartões saem no mesmo estilo" : ""}.
+    <p class="sub">O padrão do Radar ou um dos 24 moldes dos Stories, parado, em 1080 × 1350. A Chamada da arte e a Linha de apoio são o título e o apoio do molde${["carrossel", "carrossel_fotos"].includes(p.formato) ? "; os cartões saem no mesmo estilo" : ""}.
       A identificação legal vai na faixa branca de toda lâmina. A prévia é a da Arte, abaixo: o que aparece lá é o que se aprova e o que a agenda publica.</p>
+    ${opc.comFoto ? `<p class="sub" id="estilo-com-foto">A foto da peça entra no lugar da foto do molde (de fundo ou da pessoa, em moldura), sem mexer no rosto; a linha das pessoas vai logo acima da faixa legal. Aparecem só os ${nFoto} moldes com lugar para foto.</p>` : ""}
+    ${opc.agenda ? `<p class="sub" id="estilo-agenda">Agenda da semana: as Informações conferidas vão nos itens do molde (um por linha; no molde sem itens, no apoio). O que não couber trava a aprovação, como no padrão.</p>` : ""}
     <textarea name="story" id="story-dados" hidden${des}>${ligado ? h(JSON.stringify({...st, feed:true})) : ""}</textarea>
     <div><label for="estilo-tipo">Estilo</label><select id="estilo-tipo"${des}><option value=""${ligado ? "" : " selected"}>Padrão do Radar</option>
       <option value="molde"${ligado ? " selected" : ""}>Um dos 24 moldes</option></select></div>
@@ -1027,8 +1039,8 @@ function blocoEstiloArte(p, travada){
         <div class="story-filtro" role="group" aria-label="Grupos de moldes"><button class="chip" type="button" data-acao="story-grupo" data-grupo="" aria-pressed="true">Todos (24)</button>
           ${STORY_GRUPOS.map(([n, ids]) => `<button class="chip" type="button" data-acao="story-grupo" data-grupo="${h(n)}" aria-pressed="false">${h(n)} (${ids.length})</button>`).join("")}</div>
         <div class="story-galeria" id="story-galeria">${STORY_GRUPOS.flatMap(([n, ids]) => ids.map(id => `<button type="button" data-acao="story-molde" data-molde="${id}" data-grupo="${h(n)}"
-          aria-pressed="${id === st.molde}"${des}><canvas width="180" height="320" data-story-mini="${id}" aria-hidden="true"></canvas>${h(SM.M[id].nome)}</button>`)).join("")}</div></details>
-      <div id="story-campos">${storyCamposHtml(st, des, true)}</div>
+          aria-pressed="${id === st.molde}"${semFoto(id) ? " data-sem-foto=\"1\" hidden" : ""}${des}><canvas width="180" height="320" data-story-mini="${id}" aria-hidden="true"></canvas>${h(SM.M[id].nome)}</button>`)).join("")}</div></details>
+      <div id="story-campos">${storyCamposHtml(st, des, true, opc)}</div>
       <p class="sub">Número ou data nos campos do molde também precisa estar nas Informações conferidas (a conferência da peça trava como na chamada).</p></div></section>`;
 }
 /* O estilo salvo/na tela (o campo escondido): {molde, d, fotos} ou null (o padrão do Radar) */
@@ -1041,22 +1053,49 @@ function storyEstiloDoForm(f){
 function storyTextosFeed(f){
   const est = storyEstiloDoForm(f); if(!est) return "";
   const m = SM.M[est.molde];
-  return STORY_TEXTOS.filter(k => m.campos.includes(k) && !STORY_FEED_FORA.includes(k)).map(k => String(est.d?.[k] || "").trim()).filter(Boolean).join("\n");
+  const agenda = (f.elements.tipo?.value || f.dataset.tipo) === "agenda";
+  return STORY_TEXTOS.filter(k => m.campos.includes(k) && !STORY_FEED_FORA.includes(k) && !(agenda && k === "itens")).map(k => String(est.d?.[k] || "").trim()).filter(Boolean).join("\n");
 }
 /* Uma lâmina do molde (a capa ou um cartão) em larg × alt (a área acima da faixa legal): a zona segura do Story (de 250 a 1580 px),
-   inteira e centrada, com as laterais preenchidas pelo próprio desenho desfocado. Devolve {canvas, textos, cortes} ou {erro}. */
+   inteira e centrada, com as laterais preenchidas pelo próprio desenho desfocado. Devolve {canvas, textos, cortes, lugar} ou {erro}.
+   v0.148.0: "imagem" (a foto da peça ou a imagem da notícia, já carregada como data URL) entra no lugar da foto do molde: de fundo, ou da
+   pessoa (em moldura) quando "podePessoa" e a peça tem pessoa (ou o molde só tem esse lugar); "fotoObrigatoria" (Foto e Carrossel de
+   fotos) recusa o molde sem lugar para foto. "itens" (a lista da Agenda da semana) vai nos itens do molde ou no apoio. O título e o apoio
+   que passam do tamanho do campo do molde vão para os cortes (antes saíam aparados, calados). "avisoIA": a imagem da IA leva o aviso. */
 async function storyLamina(l, larg, alt){
   const est = l.estilo || {}, m0 = SM.M[est.molde];
   if(!m0) return {erro:"O molde escolhido não existe mais: escolha outro no Estilo da arte."};
+  const temImagem = /^data:image\/(jpeg|png|webp);base64,/.test(String(l.imagem || ""));
+  if(temImagem && l.fotoObrigatoria && !storyTemFoto(m0))
+    return {erro:`O molde ${m0.nome} não tem lugar para foto: escolha no Estilo da arte um molde com foto (a foto da peça precisa ir na lâmina).`};
   const base = storyDados(m0, est.d && typeof est.d === "object" ? est.d : {}, false);
-  const m = l.cartao && !STORY_CARTAO_OK(m0) ? SM.M.noticias : m0;
-  const d = l.cartao ? storyDados(m, {paleta:base.paleta, caps:base.caps, eyebrow:m === m0 ? base.eyebrow : "", titulo:l.titulo || "", apoio:l.texto || ""}, true)
-    : storyDados(m0, {...base, titulo:l.titulo || "", apoio:l.texto || ""}, false);
+  const m = l.cartao && !(temImagem && l.fotoObrigatoria) && !STORY_CARTAO_OK(m0) ? SM.M.noticias : m0;
+  const cortes = new Set(), itens = Array.isArray(l.itens) ? l.itens.map(x => String(x || "").replace(/\s+/g, " ").trim()).filter(Boolean) : null;
+  let texto = String(l.texto || "");
+  if(itens && !m.campos.includes("itens")) texto = [texto, ...itens].filter(Boolean).join("\n");
+  if(String(l.titulo || "").length > STORY_CAMPOS.titulo.max) cortes.add("titulo");
+  if(texto.length > STORY_CAMPOS.apoio.max) cortes.add("texto");
+  const d = l.cartao ? storyDados(m, {paleta:base.paleta, caps:base.caps, eyebrow:m === m0 ? base.eyebrow : "", titulo:l.titulo || "", apoio:texto}, true)
+    : storyDados(m0, {...base, titulo:l.titulo || "", apoio:texto}, false);
+  if(itens && m.campos.includes("itens")){
+    const junto = itens.join("\n");
+    if(itens.length > (STORY_ITENS_MAX[m.id] || 3) || junto.length > STORY_CAMPOS.itens.max) cortes.add("lista");
+    d.itens = junto.slice(0, STORY_CAMPOS.itens.max);
+  }
   d.cta = "nenhum"; d.legal = false; if("pessoa" in d) d.pessoa = "nenhuma";
   if(l.cartao){ d.nota = ""; d.destaque = ""; }
-  const fundo = Number.isInteger(est.fotos?.fundo) ? est.fotos.fundo : null, grupo = STORY_ATIVO?.ctx?.grupoFoto?.(fundo);
-  const st = {molde:m.id, d, fotos:{pessoa:null, fundo:grupo === "socios" ? null : fundo}};
+  // o lugar da foto: o fundo, ou a pessoa em moldura (só a foto da peça, que passou pelo termo de imagem da Pauta)
+  const lugar = !temImagem ? "" : l.podePessoa && storyUsaPessoa(m) && (l.comPessoa || !storyUsaFundo(m)) ? "pessoa" : storyUsaFundo(m) ? "fundo" : "";
+  const fundoId = Number.isInteger(est.fotos?.fundo) ? est.fotos.fundo : null, grupo = STORY_ATIVO?.ctx?.grupoFoto?.(fundoId);
+  const st = {molde:m.id, d, fotos:{pessoa:null, fundo:temImagem || grupo === "socios" ? null : fundoId}};
   await storyMontarImagens(st);
+  if(temImagem){
+    const img = await storyCarregar(l.imagem);
+    if(!img || !img.naturalWidth) return {erro:"Não foi possível ler a foto da lâmina: envie de novo."};
+    if(lugar === "fundo") for(const k of ["escritorio", "natal", "fotoDupla", "fotoGrupo"]) SM.IMG[k] = img;
+    if(lugar === "pessoa"){ const ret = storyRetrato(img), esf = storyEsfumar(ret); d.pessoa = "pessoa1";
+      for(const k of ["pessoa1", "duplaA", "duplaB", "trio", "equipe"]){ SM.IMG[k] = ret; SM.IMGF[k] = esf; } }
+  }
   const cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
   const R = desenharStory(cv, st, +d.dur + 3);
   if(R.erro) return {erro:"O molde não conseguiu desenhar com estes textos: " + R.erro};
@@ -1067,10 +1106,78 @@ async function storyLamina(l, larg, alt){
   const kc = Math.max(larg / SM.W, alt / zh); x.drawImage(cv, 0, SM.ZT, SM.W, zh, (larg - SM.W * kc) / 2 - 30, (alt - zh * kc) / 2 - 30, SM.W * kc + 60, zh * kc + 60);
   try{ x.filter = "none"; }catch(e){}
   x.drawImage(cv, 0, SM.ZT, SM.W, zh, (larg - w) / 2, (alt - a) / 2, w, a);
-  const nomes = {"Título":"titulo", "Apoio":"texto"};
   const textos = STORY_TEXTOS.filter(k => m.campos.includes(k) || k === "titulo" || k === "apoio").map(k => String(d[k] || "").trim()).filter(Boolean);
-  return {canvas:out, textos, cortes:[...new Set(R.cortes.map(c => nomes[c] || "texto"))]};
+  if(l.avisoIA && lugar){         // a imagem gerada por IA leva o aviso na própria lâmina (como na imagem da publicação)
+    const av = typeof AVISO_IA === "string" ? AVISO_IA : "Imagem ilustrativa gerada por IA";
+    x.font = '600 24px "DM Sans", Arial, sans-serif'; x.textBaseline = "middle"; const wa = x.measureText(av).width + 32;
+    x.fillStyle = "rgba(1,31,72,.78)"; x.beginPath(); x.roundRect ? x.roundRect(larg - wa - 24, alt - 66, wa, 44, 22) : x.rect(larg - wa - 24, alt - 66, wa, 44); x.fill();
+    x.fillStyle = "#fff"; x.fillText(av, larg - wa - 8, alt - 44); textos.push(av);
+  }
+  const nomes = {"Título":"titulo", "Apoio":"texto", "Itens":itens ? "lista" : "texto"};
+  R.cortes.forEach(c => cortes.add(nomes[c] || "texto"));
+  return {canvas:out, textos, cortes:[...cortes], lugar};
 }
+
+/* ---------------------------------------------------------------- v0.148.0: os 24 moldes na notícia (passo 3 Publicar) */
+/* No quadro do Instagram e do Facebook da notícia aprovada, o "Estilo da arte": o padrão do Radar (a imagem do site, ou a capa com a foto
+   e os cartões do kit, como sempre) ou um dos 24 moldes, parado, em 1080 × 1350. Só se escolhem o molde e as cores: os textos são os da
+   notícia aprovada (o título e os cartões do kit), sem campo a mais (nenhum número novo a conferir). A imagem da notícia entra como foto
+   de fundo nos moldes que têm esse lugar (a imagem da IA leva o aviso na lâmina); nunca no lugar da pessoa. A escolha vale para o
+   conteúdo (os dois canais) e fica só na tela, como o "Como sai": recarregou a página, volta ao padrão. "Publicar em todos" e "nos que
+   faltam" seguem com a imagem do site. */
+/* Os moldes que pedem um dado próprio que a notícia não tem (a data e os dias que faltam, o veredito, o antes e o agora, a data do
+   convite, a resposta) ficam de fora da notícia: sem ele, a lâmina sairia com "Faltam 0 dias", o carimbo "Mito" ou caixas vazias.
+   Continuam na Pauta e nos Stories, onde esses campos são preenchidos. */
+const STORY_NOTICIA_FORA = ["prazo", "mito", "atualizacao", "convite", "pergunta"];
+const storyMoldeNaNoticia = id => !!SM.M[id] && id !== "reelanim" && !STORY_NOTICIA_FORA.includes(id);
+const estiloRedeDe = id => {
+  const x = (typeof E === "object" && E.estiloRede || {})[id], m = x && storyMoldeNaNoticia(x.molde) ? SM.M[x.molde] : null;
+  return m ? {molde:m.id, paleta:SM.PAL[x.paleta] ? x.paleta : m.padrao.paleta} : null;
+};
+/* O estilo no formato da lâmina (storyLamina): os textos do molde vazios (só o título e o apoio da notícia vão ao ar) */
+const estiloDaNoticia = est => ({molde:est.molde, d:storyDados(SM.M[est.molde], {paleta:est.paleta, cta:"nenhum"}, true), fotos:{pessoa:null, fundo:null}});
+function blocoEstiloNoticia(c, carrossel){
+  storyEstilo();
+  const est = estiloRedeDe(c.id), m = est ? SM.M[est.molde] : null;
+  const comFundo = Object.values(SM.M).filter(x => storyMoldeNaNoticia(x.id) && storyUsaFundo(x)).map(x => x.nome);
+  const nNoticia = Object.keys(SM.M).filter(storyMoldeNaNoticia).length;
+  return `<fieldset class="checks rede-estilo" id="rede-estilo" data-id="${c.id}"><legend>Estilo da arte</legend>
+    <div><label for="rede-estilo-tipo">Estilo</label><select id="rede-estilo-tipo" data-id="${c.id}">
+      <option value=""${est ? "" : " selected"}>Padrão do Radar (${carrossel ? "a capa com a foto e os cartões, como hoje" : "a imagem do site, como hoje"})</option>
+      <option value="molde"${est ? " selected" : ""}>Um dos moldes dos Stories</option></select></div>
+    ${est ? `<details id="rede-estilo-moldes"><summary><b>Molde: <span id="rede-estilo-nome">${h(m.nome)}</span></b> (trocar: ${nNoticia} moldes)</summary>
+      <div class="story-galeria" id="rede-estilo-galeria">${STORY_GRUPOS.flatMap(([, ids]) => ids.filter(storyMoldeNaNoticia).map(id => `<button type="button" data-acao="rede-estilo-molde" data-id="${c.id}" data-molde="${id}"
+        aria-pressed="${id === est.molde}"><canvas width="180" height="320" data-rede-mini="${id}" aria-hidden="true"></canvas>${h(SM.M[id].nome)}</button>`)).join("")}</div></details>
+    <div><label for="rede-estilo-paleta">Cores</label><select id="rede-estilo-paleta" data-id="${c.id}">${Object.entries(SM.PAL).map(([k, p]) =>
+      `<option value="${k}"${k === est.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>
+    <span class="sub" id="rede-estilo-sub">Vão ao ar só os textos da notícia aprovada: o título${carrossel ? " na capa e os cartões do kit, um por lâmina" : ""}. A imagem da notícia entra como foto de fundo
+      nos moldes que têm esse lugar (${h(comFundo.join(", "))}); nos outros, a arte é só do molde.
+      ${h(STORY_NOTICIA_FORA.map(id => SM.M[id]?.nome).filter(Boolean).join(", "))} pedem um dado próprio (a data, o veredito, o antes e o agora, a resposta) e ficam na Pauta e nos Stories. Vale para o Instagram e o Facebook; “Publicar em todos” e “nos que faltam” saem com a imagem do site.</span>` : ""}
+  </fieldset>`;
+}
+/* Depois de desenhar a tela: as miniaturas dos moldes (o exemplo de cada um, nas cores escolhidas) */
+function montarEstiloRede(){
+  const box = $("#rede-estilo"), est = box && estiloRedeDe(Number(box.dataset.id)); if(!est) return;
+  storyLogos().then(() => { for(const c of box.querySelectorAll("[data-rede-mini]")){ const m = SM.M[c.dataset.redeMini];
+    desenharStory(c, {molde:m.id, d:{...m.padrao, paleta:est.paleta, tel:STORY_FONE.tel, end1:STORY_FONE.end1, end2:STORY_FONE.end2, legal:true}, fotos:{}}, +m.padrao.dur + 2); } }).catch(() => {});
+}
+const ESTILO_REDE_INICIAL = c => c?.radar_assuntos?.relevancia === "alta" ? "alerta" : "noticias";
+STORY.acoes["rede-estilo-molde"] = async el => {
+  const id = Number(el.dataset.id), atual = estiloRedeDe(id), m = SM.M[el.dataset.molde]; if(!m) return;
+  (E.estiloRede ||= {})[id] = {molde:m.id, paleta:atual?.paleta || m.padrao.paleta};
+  await desenhar();
+};
+document.addEventListener("change", ev => {
+  const t = ev.target; if(!t?.matches?.("#rede-estilo-tipo, #rede-estilo-paleta")) return;
+  const id = Number(t.dataset.id);
+  executar(async () => {
+    if(t.id === "rede-estilo-tipo"){
+      if(t.value === "molde"){ const m = SM.M[ESTILO_REDE_INICIAL(E.conteudoRede?.[id])]; (E.estiloRede ||= {})[id] = {molde:m.id, paleta:m.padrao.paleta}; }
+      else if(E.estiloRede) delete E.estiloRede[id];
+    } else { const est = estiloRedeDe(id); if(est) E.estiloRede[id] = {...est, paleta:t.value}; }
+    await desenhar();
+  }, false);
+});
 
 /* ---------------------------------------------------------------- v0.147.0: o som (a música e a narração) */
 /* A música é sintetizada no navegador (WebAudio: acordes, baixo e arpejo, sem arquivo e sem direito autoral de terceiros), em 4 estilos;
