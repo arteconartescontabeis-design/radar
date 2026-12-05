@@ -1,7 +1,7 @@
 # Radar Artecon — Relatório de testes (v0.148.0)
 
 **v0.148.0 — Os moldes na notícia (foto única e carrossel), na Agenda da semana e na Foto (só tela)**
-(05/12/2026): `test_radar_telas.py` — `test_noticia_no_molde_foto_unica_e_carrossel_no_passo_3_v148`: o Estilo da arte no quadro
+(05/12/2026): `test_radar_telas.py` — `test_noticia_no_molde_foto_unica_e_carrossel_no_passo_3_v148`: o Estilo da arte no quadro (sem rolagem lateral no celular, com a galeria aberta)
 do Instagram (19 moldes na galeria, sem Prazo e Mito), a foto única desenhada como lâmina (a imagem do site escondida), as cores e a
 troca de molde redesenhando sem perder a legenda digitada, o carrossel com a capa e os cartões no mesmo molde, a volta ao padrão, e a
 autorização gravando a lâmina (JPEG 1080 × 1350) como a imagem do envio, sem lâminas de carrossel.

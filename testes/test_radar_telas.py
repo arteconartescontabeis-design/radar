@@ -14956,6 +14956,13 @@ def test_noticia_no_molde_foto_unica_e_carrossel_no_passo_3_v148(pagina, limpo):
     assert pagina.locator("[data-acao=rede-estilo-molde][data-molde=prazo], [data-acao=rede-estilo-molde][data-molde=mito]").count() == 0
     assert pagina.evaluate("() => !!document.querySelector('[data-rede-mini=alerta]')")
     primeira = pagina.get_attribute("#rede-laminas img.peca-arte", "src")
+    # no celular (375 px), com a galeria aberta, nada passa da largura
+    pagina.set_viewport_size({"width": 375, "height": 800})
+    pagina.click("#rede-estilo-moldes summary")
+    pagina.wait_for_timeout(300)
+    assert pagina.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1")
+    pagina.click("#rede-estilo-moldes summary")
+    pagina.set_viewport_size({"width": 1280, "height": 900})
     # as cores mudam a lâmina (o texto digitado na legenda fica)
     pagina.fill("#rede-legenda", "Legenda escrita à mão para o Instagram, com o link na bio.")
     pagina.select_option("#rede-estilo-paleta", "claro")

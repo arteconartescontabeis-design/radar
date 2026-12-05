@@ -780,6 +780,7 @@ function storyEstilo(){
   .story-confs{list-style:none;padding:0;margin:8px 0}.story-confs li{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--linha);font-size:.88rem}
   .story-confs i{font-style:normal;font-weight:800;width:20px;text-align:center}.story-confs .ok i{color:#1E7B34}.story-confs .warn i{color:#A86A00}.story-confs .err i{color:var(--vermelho)}
   #reel-video-ver:not([hidden]){display:block}#reel-quadro{max-width:100%;box-sizing:border-box;overflow:hidden}
+  #rede-estilo{min-width:0;max-width:100%;box-sizing:border-box}#rede-estilo select{max-width:100%;width:100%;box-sizing:border-box}#rede-estilo details{min-width:0}
   @media (max-width:640px){.story-grade{grid-template-columns:minmax(0,1fr)}.story-tela{margin:0 auto;max-width:240px}}`;
   document.head.appendChild(s);
 }
