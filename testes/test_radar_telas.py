@@ -5199,7 +5199,7 @@ def test_aviso_de_publicacao_tem_os_botoes_e_o_administrador_libera_com_motivo(p
     pagina.wait_for_selector("text=Escreva o motivo da liberação.")
     pagina.fill("#motivo-liberar", "Confirmado por telefone com a Receita Federal")
     pagina.press("#motivo-liberar", "Enter")
-    pagina.wait_for_selector("text=Publicação liberada sem a fundamentação oficial")
+    pagina.wait_for_selector("#sec-publicar >> text=Publicação liberada sem a fundamentação oficial")      # v0.149.0: no quadro Publicar
     assert pagina.locator("#bloco-fonte >> text=Motivo: Confirmado por telefone com a Receita Federal").count() == 1
     assert limpo.execute("select liberado_sem_base_motivo from radar_assuntos where id = %s", (a,)).fetchone()[0].startswith("Confirmado")
     assert pagina.locator(".aviso:visible", has_text="Ainda não pode ser publicado no site").count() == 0
