@@ -1209,7 +1209,7 @@ function blocoArteB(c, imagem, ed){
     <fieldset class="checks arte-formato-b"><legend>Formato</legend>${radio("foto", "Foto única")}${radio("carrossel", podeCarrossel ? `Carrossel (a capa + ${cartoes.length} cartões)` : "Carrossel", !podeCarrossel)}${radio("reel", "Reel")}
       ${podeCarrossel ? "" : `<span class="sub arte-sem-cartoes">Para o carrossel, gere o kit das redes (bloco 4): os cartões saem dele.</span>`}</fieldset>
     ${formato === "reel" ? reel : `
-    <div class="rotulo">Molde <span class="sub">(o Padrão do Radar e ${moldes.length} moldes; vale para o Instagram e o Facebook — o site usa a imagem da publicação)</span></div>
+    <div class="rotulo-arte">Molde <span class="sub">(o Padrão do Radar e ${moldes.length} moldes; vale para o Instagram e o Facebook — o site usa a imagem da publicação)</span></div>
     <div class="story-galeria arte-galeria" id="arte-galeria-${id}">
       <button type="button" data-acao="arte-molde" data-id="${id}" data-molde="" aria-pressed="${!est}">${temImg ? `<img class="arte-mini-padrao" src="${h(imagem)}" alt="">` : `<span class="arte-mini-padrao"></span>`}Padrão do Radar</button>
       ${moldes.map(m => `<button type="button" data-acao="arte-molde" data-id="${id}" data-molde="${m}" aria-pressed="${est?.molde === m}"><canvas width="180" height="320" data-arte-mini="${m}" aria-hidden="true"></canvas>${h(SM.M[m].nome)}</button>`).join("")}
@@ -1217,7 +1217,7 @@ function blocoArteB(c, imagem, ed){
     ${est ? `<div class="arte-cores"><label for="arte-paleta-${id}">Cores</label><select id="arte-paleta-${id}" class="arte-paleta" data-id="${id}">${Object.entries(SM.PAL).map(([k, p]) =>
       `<option value="${k}"${k === est.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>` : ""}
     <p class="sub arte-textos"><b>Textos da arte</b>, puxados do texto${c.status === "aprovado" ? " aprovado" : ""}: o título “${h(c.titulo || "")}”${formato === "carrossel" ? ` e os ${cartoes.length} cartões do kit, um por lâmina` : ""}. Mudou o texto? Salve: a arte acompanha.</p>
-    <div class="rotulo">Como fica</div>
+    <div class="rotulo-arte">Como fica</div>
     <div class="peca-artes arte-laminas" id="arte-laminas-${id}">${temImg ? `<p class="sub">Montando a prévia…</p>` : `<p class="sub arte-sem-imagem">Escolha a imagem da publicação (logo abaixo) para ver como fica.</p>`}</div>
     <div id="arte-avisos-${id}"></div>`}
   </div>`;
