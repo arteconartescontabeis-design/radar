@@ -4411,7 +4411,7 @@ def test_opcoes_de_titulo_e_previa_como_no_site(pagina, limpo):
     pagina.keyboard.press("Escape")
     assert pagina.locator("#previa-site").count() == 0
     pagina.set_viewport_size({"width": 1280, "height": 900})
-    assert pagina.locator("select#novo-formato option").all_inner_texts() == ["Curto (aviso rápido)", "Médio (notícia)", "Longo (artigo)"]
+    assert pagina.locator("select#fonte-formato option").all_inner_texts() == ["Curto (aviso rápido)", "Médio (notícia)", "Longo (artigo)"]
 
 
 def test_so_o_administrador_autoriza_e_pode_cancelar(pagina, limpo):
@@ -12898,11 +12898,11 @@ def test_preparar_usa_o_tamanho_ao_lado_e_pula_o_trecho_ja_conferido(pagina, lim
     ia_de_mentira(pagina, limpo, pedidos, revisar_texto=False)
     abrir_assunto(pagina, "CBS na transição")
     pagina.select_option("#prox-formato", label="Longo (artigo)")
-    assert [pagina.input_value(s) for s in ("#prox-formato", "#fonte-formato", "#novo-formato")] == ["artigo"] * 3
+    assert [pagina.input_value(s) for s in ("#prox-formato", "#fonte-formato")] == ["artigo"] * 2
     pagina.click("#proximo-passo [data-acao=ia-tudo]")
     pagina.wait_for_selector("#recado >> text=Preparado:")
     assert [p.get("formato") for p in pedidos if p["acao"] == "gerar"] == ["artigo"]
-    assert pagina.input_value("#novo-formato") == "artigo"                                  # continua escolhido depois de redesenhar
+    assert pagina.input_value("#fonte-formato") == "artigo"                                  # continua escolhido depois de redesenhar
     # outro assunto, com o trecho oficial já conferido: sem a busca do trecho
     pedidos.clear()
     limpar_recados(pagina)
