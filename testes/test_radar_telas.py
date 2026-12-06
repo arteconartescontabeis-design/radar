@@ -2353,7 +2353,7 @@ def test_informativo_do_assunto_manual_ate_o_pdf_no_timbrado(pagina, limpo, tmp_
     pagina.wait_for_selector("text=Imagem enviada.")
     larg, alt, tam, tipo = limpo.execute("select largura, altura, length(dados), left(dados, 22) from radar_imagens order by id desc limit 1").fetchone()
     assert (larg, alt) == (1500, 1000) and tam <= 600000 and tipo == "data:image/jpeg;base64"     # reduzida no navegador (v0.25.0: em 3:2)
-    assert pagina.locator("form[data-form=conteudo] > img.miniatura").count() == 1
+    assert pagina.locator("form[data-form=conteudo] img.miniatura").count() == 1
     pagina.click("text=Enviar para revisão")
     pagina.wait_for_selector("form[data-form=conteudo] >> text=Aprovar")
     pagina.click("form[data-form=conteudo] >> text=Aprovar")
@@ -3582,7 +3582,7 @@ def test_conteudo_novo_ja_nasce_com_capa_no_padrao_artecon(pagina, limpo):
     ir_aba(pagina, "Assuntos")
     pagina.click("text=Título com")
     pagina.click("[data-acao=novo-conteudo]")
-    pagina.wait_for_selector("form[data-form=conteudo] > img.miniatura")
+    pagina.wait_for_selector("form[data-form=conteudo] img.miniatura")
     img = limpo.execute("select id, largura, altura, left(dados, 23), length(dados) from radar_imagens").fetchall()
     assert len(img) == 1 and img[0][1:4] == (1200, 630, "data:image/jpeg;base64,") and 10000 < img[0][4] < 600000
     assert limpo.execute("select imagem_id from radar_conteudos").fetchone()[0] == img[0][0]
