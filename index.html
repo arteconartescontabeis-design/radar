@@ -3046,7 +3046,7 @@ async function telaAssunto(id){
     <div id="sec-origem" class="fonte-b">${origem ? `<span class="sub">Título original da captura:</span> <b>${h(origem.titulo)}</b><br><span class="sub">Fonte: <b>${h(origem.radar_fontes.orgao)}</b>${origem.data_publicacao ? ` · publicado em ${data(origem.data_publicacao)}` : ""} · </span>${linkFonte(origem.url, "Abrir na fonte ↗")}`
       : `<span class="sub">Assunto criado pela equipe, sem captura de origem.</span>`}</div>
     ${linhaFonte()}
-    ${pronto ? avisoLiberado : avisoRegistro}
+    ${cont.length || tudo ? (pronto ? avisoLiberado : avisoRegistro) : ""}
     ${ed ? `<div class="acoes ia-barra">${temTexto ? seletoresPreparo("fonte") + prepararBtn(paraPublicar.length ? "Preparar outro texto" : "Preparar com IA", "btn") : seletorFormato("novo-formato")}<button class="btn sec" type="button" data-acao="ia-verificar">Verificar em fontes oficiais</button>
       <button class="btn sec" type="button" data-acao="ia-fundamentar">Buscar trecho que comprova com IA</button>
       <button class="btn sec" type="button" data-acao="ia-classificar">Classificar com IA</button>
@@ -4106,10 +4106,11 @@ function blocoKit(c, ed, urlSite, solto = false){
     // v0.148.1: a foto única e o carrossel num dos moldes dos Stories, antes de publicar (nada é publicado nem guardado)
     (c.imagem_id && typeof desenharPeca === "function" && typeof storyLamina === "function"
       ? `<button class="btn peq sec" type="button" data-acao="moldes-previa" data-id="${c.id}">Pré-visualizar nos moldes</button>` : "");
-  if(solto) return `<div class="kit-redes kit-solto" data-id="${c.id}"><p class="sub kit-cab" style="margin:0 0 6px"><b>Kit das redes</b> — legendas do Instagram e do Facebook e roteiro do reel · ${h(situacao)}</p>
-    ${gerar || previa ? `<div class="acoes" style="margin:0 0 6px">${gerar}${previa}</div>` : ""}
+  // v0.149.0: no bloco Legendas, o quadro já vem aberto (fecha pelo resumo, e a escolha fica), com os botões em cima
+  if(solto) return `<details class="kit-redes kit-solto" data-id="${c.id}"${(E.kitAberto || {})[c.id] ?? true ? " open" : ""}><summary><b>Kit das redes</b> <span class="sub">— legendas do Instagram e do Facebook e roteiro do reel · ${h(situacao)}</span></summary>
+    ${gerar || previa ? `<div class="acoes" style="margin:6px 0">${gerar}${previa}</div>` : ""}
     ${corpo}
-    <p class="sub" style="margin:6px 0 0">É sugestão da IA: confira antes de usar. No Instagram e no Facebook vai ao ar o que o administrador autorizar no quadro Publicar.</p></div>`;
+    <p class="sub" style="margin:6px 0 0">É sugestão da IA: confira antes de usar. No Instagram e no Facebook vai ao ar o que o administrador autorizar no quadro Publicar.</p></details>`;
   return `<details class="kit-redes" data-id="${c.id}"${(E.kitAberto || {})[c.id] ? " open" : ""}><summary><b>Kit das redes</b> <span class="sub">— legendas do Instagram e do Facebook e roteiro do reel · ${h(situacao)}</span></summary>
     ${corpo}
     <p class="sub" style="margin:6px 0 0">É sugestão da IA: confira antes de usar. No Instagram e no Facebook vai ao ar o que o administrador autorizar no passo Publicar.</p>
@@ -4422,7 +4423,7 @@ const ACOES = {
     if(telaSuja() && !confirm("Há texto digitado e não salvo nesta tela. Sair agora descarta esse texto. Sair mesmo assim?")) return;
     return sair();
   },
-  voltar(){ E.etapa = null; if(E.assunto) E.assunto = null; else E.informativo = null; E.pauta.peca = null; E.pauta.vista = "semana"; return desenhar(); },
+  voltar(){ E.etapa = null; E.blocoB = null; if(E.assunto) E.assunto = null; else E.informativo = null; E.pauta.peca = null; E.pauta.vista = "semana"; return desenhar(); },
   "abrir-assunto"(el){ if(!el.dataset.id || el.dataset.id === "undefined") return; E.etapa = null; E.assunto = Number(el.dataset.id); window.scrollTo(0,0); return desenhar(); },
   /* v0.19.0: da aba Publicações direto ao “Publicar em todos” (ou aos canais que faltam) do conteúdo, no passo Publicar */
   async "publicar-todos-de"(el){ await abrirParaPublicar(el, "todos"); },
@@ -5761,7 +5762,7 @@ const mexido = f => [...f.elements].some(alterado);
 const escondido = c => !!c.closest("details:not([open])");
 function guardarDigitado(){
   // o que está digitado nos blocos fechados e nos dados do assunto (quadro ao lado) sobrevive ao redesenho
-  return [...document.querySelectorAll("main form[data-form][data-id]")].filter(f => f.closest(".lateral-b") ? mexido(f) : [...f.elements].some(c => alterado(c) && escondido(c)))
+  return [...document.querySelectorAll("main .assunto-b form[data-form][data-id]")].filter(f => f.closest(".lateral-b") ? mexido(f) : [...f.elements].some(c => alterado(c) && escondido(c)))
     .map(f => ({el:f, form:f.dataset.form, id:f.dataset.id, campos:[...f.elements].filter(alterado).map(c => [c.name, c.type === "checkbox" ? c.checked : c.value])}));
 }
 function devolverDigitado(guardados){
@@ -5774,7 +5775,7 @@ function devolverDigitado(guardados){
   }
 }
 /* formulário aberto na hora (evidência, texto oficial), preenchido e escondido em outra etapa: não dá para recriá-lo depois do redesenho */
-const avulsoEscondido = () => [...document.querySelectorAll("main form[data-form]:not([data-id])")].find(f => mexido(f) && escondido(f))?.closest("details:not([open])");
+const avulsoEscondido = () => [...document.querySelectorAll("main .assunto-b form[data-form]:not([data-id])")].find(f => mexido(f) && escondido(f))?.closest("details:not([open])");
 const nomeDoQuadro = d => (d.closest("details.bloco-b:not([open])") || d).querySelector("summary b")?.textContent.trim() || "Mais opções";
 const avisoEtapa = d => `Há alterações não salvas em “${nomeDoQuadro(d)}”. Abra e salve (ou recarregue a página para descartar) antes de continuar.`;
 function avisoSujo(){

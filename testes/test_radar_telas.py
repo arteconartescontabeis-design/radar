@@ -1657,8 +1657,7 @@ def test_telas_cabem_no_celular_sem_rolagem_lateral(navegador, limpo):
     pg.wait_for_function(IMAGEM_PRONTA)
     assert pg.locator(".arte-campos, .arte-chamada").count() == 0
     assert sem_rolagem_lateral(pg), "assunto com a imagem das redes"
-    pg.click("details.kit-redes summary")
-    pg.wait_for_selector("details.kit-redes[open] table.roteiro")
+    pg.wait_for_selector("details.bloco-b[data-bloco=legendas][open] .kit-solto table.roteiro")       # v0.149.0: o kit fica no bloco 4
     assert sem_rolagem_lateral(pg), "assunto com o kit das redes aberto"
     pg.screenshot(path=str(FOTOS / "11-celular-arte-das-redes.png"), full_page=True)
     contexto.close()
@@ -3833,7 +3832,7 @@ def test_proximo_passo_nao_diz_concluido_com_pendencia(pagina, limpo):
     assert pagina.locator("text=Concluído").count() == 0
     form.locator("[name=autor]").fill("Digitado e não salvo")
     pagina.click("#proximo-passo >> text=Conferi na fonte oficial")
-    pagina.wait_for_selector("text=Há alterações não salvas nesta tela.")
+    pagina.wait_for_selector("#recado >> text=Há alterações não salvas")
     assert form.locator("[name=autor]").input_value() == "Digitado e não salvo"
     form.locator("[name=autor]").fill("")
     pagina.click("#proximo-passo >> text=Conferi na fonte oficial")
@@ -3931,7 +3930,9 @@ def test_assunto_abre_uma_etapa_de_cada_vez_e_guarda_o_que_foi_digitado(pagina, 
     ir_aba(pagina, "Assuntos")
     pagina.click("text=CBS na transição")
     pagina.wait_for_selector("#sec-conteudos")
-    abertos = lambda: [x.get_attribute("data-bloco") for x in pagina.locator("details.bloco-b[open]").all()]
+    def abertos():                                                                        # o fechamento dos outros vem logo depois do clique
+        pagina.wait_for_timeout(200)
+        return [x.get_attribute("data-bloco") for x in pagina.locator("details.bloco-b[open]").all()]
     assert abertos() == ["fonte"]                                                         # sem conteúdo ainda: abre na fonte
     assert not pagina.locator("#sec-texto").is_visible()                                  # o texto oficial fica em “Mais opções da fonte”
     pagina.click("#mais-fonte summary")
@@ -3939,9 +3940,9 @@ def test_assunto_abre_uma_etapa_de_cada_vez_e_guarda_o_que_foi_digitado(pagina, 
     assert "Ainda não pode ser publicado no site" not in pagina.inner_text("main")
     detalhes(pagina)                                                                      # os dados do assunto ficam ao lado, em qualquer bloco
     pagina.fill("#a-titulo", "CBS na transição — título digitado")
-    pagina.click("#bloco-texto summary")
+    pagina.click("#bloco-texto > summary")
     assert abertos() == ["texto"]                                                         # abrir um bloco fecha o outro
-    pagina.click("#bloco-fonte summary")
+    pagina.click("#bloco-fonte > summary")
     assert abertos() == ["fonte"] and pagina.locator("#sec-texto").is_visible()           # “Mais opções da fonte” continua aberto
     assert "depois que o texto for aprovado" in pagina.inner_text("#sec-publicar")
     assert pagina.input_value("#a-titulo") == "CBS na transição — título digitado"        # trocar de bloco não perde o que foi digitado
@@ -4035,7 +4036,7 @@ def test_texto_copiado_da_fonte_e_apontado_e_impede_a_aprovacao(pagina, limpo):
     assert copiados2("Diz o texto: “" + " ".join(p[:9]) + "\n" + " ".join(p[9:]) + "”.") == 0
     # o título não é comparado (ele pode repetir o nome do ato)
     limpo.execute("update radar_conteudos set titulo = %s, status = 'rascunho'", (copiado[:200],))
-    pagina.click("text=Voltar para a lista")
+    pagina.click("[data-acao=voltar]")
     pagina.click("text=CBS na transição")
     pagina.wait_for_selector("form[data-form=conteudo]")
     assert pagina.input_value("form[data-form=conteudo] [name=titulo]") == copiado[:200] and pagina.locator(".copia").count() == 0
@@ -4243,7 +4244,7 @@ def test_repeticao_de_assunto_em_andamento_pode_ser_separada_e_a_de_assunto_igno
     pagina.wait_for_selector("h1 >> text=fonte 2")
     assert ignorado
     # no assunto em andamento, a que a IA juntou vem marcada e pode ser devolvida para a triagem
-    pagina.click("text=Voltar para a lista")
+    pagina.click("[data-acao=voltar]")
     ir_aba(pagina, "Assuntos")
     pagina.click("text=Receita prorroga prazo do Simples Nacional — fonte 0")
     pagina.wait_for_selector("text=repetição do mesmo fato, apontada pela IA")
@@ -4253,7 +4254,7 @@ def test_repeticao_de_assunto_em_andamento_pode_ser_separada_e_a_de_assunto_igno
     assert pagina.locator("[data-acao=separar-captura]").count() == 0
     assert limpo.execute("select captura_id from radar_assunto_capturas where assunto_id = %s", (assunto,)).fetchall() == [(a,)]
     assert limpo.execute("select duplicata_de from radar_capturas where id = %s", (b,)).fetchone()[0] is None
-    pagina.click("text=Voltar para a lista")
+    pagina.click("[data-acao=voltar]")
     ir_aba(pagina, "Capturas")
     pagina.wait_for_selector("article.cap >> text=fonte 1")
     assert pagina.locator("article.cap").count() == 2
@@ -4271,9 +4272,10 @@ def test_digitacao_em_outra_etapa_nao_se_perde_por_acao_feita_em_outra(pagina, l
     pagina.wait_for_selector("form[data-form=conteudo]")
     pagina.fill("form[data-form=conteudo] [name=corpo]", "Texto digitado e ainda não salvo, com tamanho suficiente para valer.")
     # os blocos respondem ao teclado (o resumo do bloco é o botão)
-    pagina.locator("#bloco-fonte summary").focus()
+    pagina.locator("#bloco-fonte > summary").focus()
     pagina.keyboard.press("Enter")
-    assert pagina.locator("#bloco-fonte").get_attribute("open") is not None and not pagina.locator("form[data-form=conteudo] [name=corpo]").is_visible()
+    pagina.wait_for_selector("form[data-form=conteudo] [name=corpo]", state="hidden")                 # abrir um bloco fecha o outro
+    assert pagina.locator("#bloco-fonte").get_attribute("open") is not None
     # salvar em OUTRO bloco redesenha a tela: o que estava digitado e não salvo no Texto continua lá
     detalhes(pagina)
     pagina.fill("#a-titulo", "CBS na transição — novo título")
@@ -4294,7 +4296,7 @@ def test_digitacao_em_outra_etapa_nao_se_perde_por_acao_feita_em_outra(pagina, l
     assert pagina.evaluate("document.querySelector('#a-rel').value") == "baixa"
     assert limpo.execute("select relevancia from radar_assuntos where id = %s", (a,)).fetchone()[0] != "baixa"
     # formulário aberto na hora (evidência) e preenchido, escondido em outro bloco: a ação é barrada com o aviso
-    pagina.click("#bloco-fonte summary")
+    pagina.click("#bloco-fonte > summary")
     pagina.click("#mais-fonte summary")
     pagina.click("text=Usar trecho selecionado como evidência")
     pagina.wait_for_selector("#form-evidencia form")
@@ -4968,8 +4970,8 @@ def test_gerar_com_ia_faz_o_kit_e_a_capa_padrao_e_rascunho_sem_fonte_oficial(pag
     pagina.wait_for_selector("text=Painel do dia")
     ia_de_mentira(pagina, limpo, pedidos, revisar_texto=False)
     abrir_assunto(pagina, "CBS na transição")
-    assert pagina.locator("#sec-origem [data-acao=ia-tudo]").count() == 1                 # v0.19.0: também no passo 1 (Fonte)
-    assert pagina.locator("#sec-conteudos [data-acao=ia-tudo]").count() == 0              # v0.26.0: a barra do passo 2 não tem mais o Preparar
+    assert pagina.locator("#bloco-fonte [data-acao=ia-tudo]").count() == 1                # v0.19.0: também no passo 1 (Fonte)
+    assert pagina.locator("#sec-conteudos details.bloco-b:not([data-bloco=fonte]) [data-acao=ia-tudo]").count() == 0   # v0.26.0: a barra do passo 2 não tem mais o Preparar
     pagina.click("#proximo-passo [data-acao=ia-tudo]")
     pagina.wait_for_selector("text=Preparado: o texto, a capa padrão, a conferência dos 10 critérios e o kit das redes.")
     assert [p["acao"] for p in pedidos] == ["fundamentar", "gerar", "revisar", "kit"] and pagina.locator("#senha-ia").count() == 0
@@ -4979,7 +4981,7 @@ def test_gerar_com_ia_faz_o_kit_e_a_capa_padrao_e_rascunho_sem_fonte_oficial(pag
     assert capa and ilus is None and kit == KIT_TELA and "arte" not in kit                    # v0.25.1: sem a arte
     assert pedidos[-1]["conteudo_id"] == limpo.execute("select id from radar_conteudos where assunto_id = %s", (a,)).fetchone()[0]
     assert limpo.execute("select largura, altura, dados like 'data:image/jpeg;base64,%%' from radar_imagens where id = %s", (capa,)).fetchone() == (1200, 630, True)
-    assert pagina.locator("details.kit-redes[open] table.roteiro tbody tr").count() == len(KIT_TELA["reel"]["cenas"])
+    assert pagina.locator("details.kit-redes table.roteiro tbody tr").count() == len(KIT_TELA["reel"]["cenas"])
     assert "O kit das redes tem 1 ponto(s) a conferir" in pagina.inner_text("#recado")
     # o link da fonte aparece no conteúdo e na prévia
     assert "https://www.gov.br/exemplo/in-2290" in pagina.inner_text(".link-fonte")
@@ -4988,7 +4990,7 @@ def test_gerar_com_ia_faz_o_kit_e_a_capa_padrao_e_rascunho_sem_fonte_oficial(pag
     pagina.keyboard.press("Escape")
     # v0.19.0: assunto só com fonte não oficial: “Gerar com IA” procura a fonte oficial (a busca rápida) e escreve um rascunho
     # normal (não mais o texto para análise); v0.20.0: com a capa padrão e o kit das redes
-    pagina.click("text=Voltar para a lista")
+    pagina.click("[data-acao=voltar]")
     pagina.locator("tr.clicavel", has_text="Só do boletim").click()
     pagina.wait_for_selector("#proximo-passo [data-acao=ia-tudo]")
     assert pagina.locator("[data-acao=ia-analise]").count() == 0
@@ -5271,7 +5273,7 @@ def test_trilha_desfaz_a_liberacao_e_leitor_nao_ve_botoes(pagina, limpo):
     pagina.wait_for_selector("text=Painel do dia")
     abrir_assunto(pagina, "Liberado e desfeito")
     assert pagina.locator("#proximo-passo").count() == 0 and pagina.locator("text=Desfazer").count() == 0
-    assert pagina.locator("#bloco-fonte").get_attribute("open") is not None and "Liberada sem a fonte oficial" in pagina.inner_text("#bloco-fonte summary")
+    assert pagina.locator("#bloco-fonte").get_attribute("open") is not None and "Liberada sem a fonte oficial" in pagina.inner_text("#bloco-fonte > summary")
 
 
 # ------------------------------------------------------------ v0.13.0 — Instagram e Facebook na trilha
@@ -6937,10 +6939,9 @@ def test_kit_aparece_no_conteudo_com_roteiro_e_copia(navegador, limpo, request):
     abrir_por_id(pg, a)
     pg.wait_for_function(IMAGEM_PRONTA)
     quadro = pg.locator(f"details.kit-redes[data-id='{c}']")
-    assert quadro.get_attribute("open") is None and "não gerado" in quadro.locator("summary").inner_text()
+    assert quadro.get_attribute("open") is not None and "não gerado" in quadro.locator("summary").inner_text()   # v0.149.0: aberto no bloco 4
     assert pg.input_value("#rede-legenda").startswith("Informativo de teste")          # sem kit: a legenda montada pelo Radar
     pg.fill("#rede-legenda", "Legenda digitada na tela antes do kit.")
-    quadro.locator("summary").click()
     quadro.locator("[data-acao=ia-kit]").click()                          # o que foi digitado seria trocado: pede confirmação
     for _ in range(50):
         if dialogos:
@@ -7082,7 +7083,6 @@ def test_kit_desatualizado_volta_para_a_legenda_padrao_e_avisa(pagina, limpo, re
     abrir_assunto(pagina, "Informativo de teste")
     quadro = pagina.locator("details.kit-redes")
     assert "desatualizado: gere de novo" in quadro.locator("summary").inner_text()
-    quadro.locator("summary").click()
     assert "Kit desatualizado: gere de novo." in quadro.locator(".kit-desatualizado").inner_text()
     assert quadro.locator(".kit-legenda").count() == 0 and quadro.locator("[data-acao=copiar-roteiro]").count() == 0
     pagina.click("#proximo-passo >> text=Ir para publicar")
@@ -7129,7 +7129,6 @@ def test_kit_desatualizado_volta_para_a_legenda_padrao_e_avisa(pagina, limpo, re
     entrar(pagina, "leitor@artecon.test")
     pagina.wait_for_selector("text=Painel do dia")
     abrir_por_id(pagina, a)
-    pagina.locator("details.kit-redes summary").click()
     assert pagina.locator("details.kit-redes .kit-legenda[data-canal=instagram]").count() == 1
     assert pagina.locator("[data-acao=ia-kit]").count() == 0
 
@@ -12906,7 +12905,7 @@ def test_preparar_usa_o_tamanho_ao_lado_e_pula_o_trecho_ja_conferido(pagina, lim
     # outro assunto, com o trecho oficial já conferido: sem a busca do trecho
     pedidos.clear()
     limpar_recados(pagina)
-    pagina.click("text=Voltar para a lista")
+    pagina.click("[data-acao=voltar]")
     pagina.locator("tr.clicavel", has_text="Com trecho conferido").click()
     pagina.wait_for_selector("#proximo-passo [data-acao=ia-tudo][data-trechos='1']")
     # vale o tamanho que está ao lado do botão clicado (aqui trocado sem avisar os outros seletores)
@@ -12915,7 +12914,7 @@ def test_preparar_usa_o_tamanho_ao_lado_e_pula_o_trecho_ja_conferido(pagina, lim
     pagina.wait_for_selector("#recado >> text=Preparado:")
     assert [p["acao"] for p in pedidos] == ["gerar", "revisar", "kit"] and pedidos[0]["formato"] == "flash"
     # sem texto capturado: não há Preparar, e o “Novo conteúdo (sem IA)” cria o rascunho com o tamanho escolhido
-    pagina.click("text=Voltar para a lista")
+    pagina.click("[data-acao=voltar]")
     pagina.locator("tr.clicavel", has_text="Assunto sem texto capturado").click()
     pagina.wait_for_selector("#proximo-passo >> text=Escrever o texto")
     assert pagina.locator("[data-acao=ia-tudo]").count() == 0
@@ -15061,8 +15060,7 @@ def test_previsualizar_nos_moldes_antes_de_publicar_v1481(pagina, limpo):
     assert limpo.execute("select count(*) from radar_imagens").fetchone()[0] == imagens
     # também no kit das redes; no celular, a janela não passa da largura
     pagina.set_viewport_size({"width": 375, "height": 800})
-    pagina.click("details.kit-redes summary")
-    pagina.click("details.kit-redes [data-acao=moldes-previa]")
+    pagina.click("details.kit-redes [data-acao=moldes-previa]")                                       # v0.149.0: o kit já vem aberto
     pagina.wait_for_function(pronta)
     assert pagina.evaluate("() => document.querySelector('#moldes-previa .caixa-previa').scrollWidth <= document.querySelector('#moldes-previa .caixa-previa').clientWidth + 1")
     pagina.keyboard.press("Escape")
