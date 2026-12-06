@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.148.1";
+const STORY_VERSAO = "0.148.2";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -55,8 +55,14 @@ const STORY_MOTOR = (() => {
       ln.forEach((w,j)=>{const x=sx+(j?cx.measureText(acc+" ").width:0);words.push({txt:w,x,y:o.y+i*px*lh,line:i,ci,k:k++});acc=acc?acc+" "+w:w;ci+=w.length+1;});});
     return {words,nl:lines.length,h:lines.length*px*lh,px,weight,fam,lh,x:o.x,y:o.y,w:o.w,cut,wide,chars:ci,italic:o.italic};
   }
+  // v0.148.2: na lâmina do feed (OPC.folga), o texto que não cabe na letra mínima do Story ainda tenta letra menor (até 60% da mínima,
+  // nunca abaixo de 36 px) e até 2 linhas a mais, na mesma altura da caixa, antes de sair cortado: o título da notícia é mais longo que
+  // o de um Story
+  const OPC={folga:false};
   function fit(cx,text,o,maxPx,minPx,maxLines,maxH){
     for(let px=maxPx;px>=minPx;px-=4){const L=layout(cx,text,{...o,px});if(L.nl<=maxLines&&L.h<=maxH+0.5&&!L.wide)return L;}
+    if(OPC.folga){const piso=Math.max(36,Math.round(minPx*0.6));
+      for(let px=minPx-2;px>=piso;px-=2){const L=layout(cx,text,{...o,px});if(L.nl<=maxLines+2&&L.h<=maxH+0.5&&!L.wide)return L;}}
     return layout(cx,text,{...o,px:minPx,maxLines});
   }
   function hiSet(L,hi){const set=new Set();if(!hi||!String(hi).trim())return set;const n=s=>s.toLocaleLowerCase("pt-BR");const joined=n(L.words.map(w=>w.txt).join(" "));const h=n(String(hi).trim().replace(/\s+/g," "));const i=joined.indexOf(h);if(i<0)return set;const j=i+h.length;L.words.forEach(w=>{if(w.ci<j&&w.ci+w.txt.length>i)set.add(w.k);});return set;}
@@ -575,7 +581,7 @@ const STORY_MOTOR = (() => {
     if(R.t>D){cs.forEach((x,k)=>{const L=fit(cx,x.tela,{x:90,y:0,w:900,align:"left",weight:900,lh:1.04},x.tipo==="cta"?76:96,48,x.tipo==="cta"?3:6,x.tipo==="cta"?260:IMG.reelPessoa&&(x.tipo==="gancho"||x.tarja)?420:640);if(L.cut||L.wide)R.cortes.push("Cena "+(k+1));});}
     R.fim=s0+R2.fim;R.temLegal=R2.temLegal;R.boxes.push(...R2.boxes.filter(b=>!R.boxes.includes(b)));}};
 
-  return {W, H, ZT, ZB, C, IMG, IMGF, PAL, ANIM, TERMOS, MOLDES, M, REEL};
+  return {W, H, ZT, ZB, C, IMG, IMGF, PAL, ANIM, TERMOS, MOLDES, M, REEL, OPC};
 })();
 
 /* ================================================================== a tela: o Story animado na peça da Pauta (formato "story") */
@@ -1065,7 +1071,7 @@ function storyTextosFeed(f){
    pessoa (em moldura) quando "podePessoa" e a peça tem pessoa (ou o molde só tem esse lugar); "fotoObrigatoria" (Foto e Carrossel de
    fotos) recusa o molde sem lugar para foto. "itens" (a lista da Agenda da semana) vai nos itens do molde ou no apoio. O título e o apoio
    que passam do tamanho do campo do molde vão para os cortes (antes saíam aparados, calados). "avisoIA": a imagem da IA leva o aviso. */
-async function storyLamina(l, larg, alt){
+async function storyLamina(l, larg, alt, topo = 0){          // v0.148.2: "topo", a faixa de cima livre (a página "1/4" do carrossel)
   const est = l.estilo || {}, m0 = SM.M[est.molde];
   if(!m0) return {erro:"O molde escolhido não existe mais: escolha outro no Estilo da arte."};
   const temImagem = /^data:image\/(jpeg|png|webp);base64,/.test(String(l.imagem || ""));
@@ -1100,15 +1106,16 @@ async function storyLamina(l, larg, alt){
       for(const k of ["pessoa1", "duplaA", "duplaB", "trio", "equipe"]){ SM.IMG[k] = ret; SM.IMGF[k] = esf; } }
   }
   const cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
-  const R = desenharStory(cv, st, +d.dur + 3);
+  SM.OPC.folga = true;
+  let R; try{ R = desenharStory(cv, st, +d.dur + 3); } finally{ SM.OPC.folga = false; }
   if(R.erro) return {erro:"O molde não conseguiu desenhar com estes textos: " + R.erro};
   const out = document.createElement("canvas"); out.width = larg; out.height = alt;
-  const x = out.getContext("2d"), zh = SM.ZB - SM.ZT, k = Math.min(larg / SM.W, alt / zh), w = SM.W * k, a = zh * k;
+  const x = out.getContext("2d"), zh = SM.ZB - SM.ZT, k = Math.min(larg / SM.W, (alt - topo) / zh), w = SM.W * k, a = zh * k;
   x.fillStyle = (SM.PAL[d.paleta] || SM.PAL.marinho).bg1; x.fillRect(0, 0, larg, alt);
   try{ x.filter = "blur(26px)"; }catch(e){}
   const kc = Math.max(larg / SM.W, alt / zh); x.drawImage(cv, 0, SM.ZT, SM.W, zh, (larg - SM.W * kc) / 2 - 30, (alt - zh * kc) / 2 - 30, SM.W * kc + 60, zh * kc + 60);
   try{ x.filter = "none"; }catch(e){}
-  x.drawImage(cv, 0, SM.ZT, SM.W, zh, (larg - w) / 2, (alt - a) / 2, w, a);
+  x.drawImage(cv, 0, SM.ZT, SM.W, zh, (larg - w) / 2, topo + (alt - topo - a) / 2, w, a);
   const textos = STORY_TEXTOS.filter(k => m.campos.includes(k) || k === "titulo" || k === "apoio").map(k => String(d[k] || "").trim()).filter(Boolean);
   if(l.avisoIA && lugar){         // a imagem gerada por IA leva o aviso na própria lâmina (como na imagem da publicação)
     const av = typeof AVISO_IA === "string" ? AVISO_IA : "Imagem ilustrativa gerada por IA";
@@ -1131,7 +1138,7 @@ async function storyLamina(l, larg, alt){
 /* Os moldes que pedem um dado próprio que a notícia não tem (a data e os dias que faltam, o veredito, o antes e o agora, a data do
    convite, a resposta) ficam de fora da notícia: sem ele, a lâmina sairia com "Faltam 0 dias", o carimbo "Mito" ou caixas vazias.
    Continuam na Pauta e nos Stories, onde esses campos são preenchidos. */
-const STORY_NOTICIA_FORA = ["prazo", "mito", "atualizacao", "convite", "pergunta"];
+const STORY_NOTICIA_FORA = ["prazo", "mito", "atualizacao", "convite", "pergunta", "numero"];      // v0.148.2: e o Número em destaque (sem o número, só o “%”)
 const storyMoldeNaNoticia = id => !!SM.M[id] && id !== "reelanim" && !STORY_NOTICIA_FORA.includes(id);
 const estiloRedeDe = id => {
   const x = (typeof E === "object" && E.estiloRede || {})[id], m = x && storyMoldeNaNoticia(x.molde) ? SM.M[x.molde] : null;
@@ -1155,7 +1162,7 @@ function blocoEstiloNoticia(c, carrossel){
       `<option value="${k}"${k === est.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>
     <span class="sub" id="rede-estilo-sub">Vão ao ar só os textos da notícia aprovada: o título${carrossel ? " na capa e os cartões do kit, um por lâmina" : ""}. A imagem da notícia entra como foto de fundo
       nos moldes que têm esse lugar (${h(comFundo.join(", "))}); nos outros, a arte é só do molde.
-      ${h(STORY_NOTICIA_FORA.map(id => SM.M[id]?.nome).filter(Boolean).join(", "))} pedem um dado próprio (a data, o veredito, o antes e o agora, a resposta) e ficam na Pauta e nos Stories. Vale para o Instagram e o Facebook; “Publicar em todos” e “nos que faltam” saem com a imagem do site.</span>` : ""}
+      ${h(STORY_NOTICIA_FORA.map(id => SM.M[id]?.nome).filter(Boolean).join(", "))} pedem um dado próprio (a data, o veredito, o antes e o agora, a resposta, o número) e ficam na Pauta e nos Stories. Vale para o Instagram e o Facebook; “Publicar em todos” e “nos que faltam” saem com a imagem do site.</span>` : ""}
   </fieldset>`;
 }
 /* Depois de desenhar a tela: as miniaturas dos moldes (o exemplo de cada um, nas cores escolhidas) */

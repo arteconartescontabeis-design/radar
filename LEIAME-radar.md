@@ -1,4 +1,4 @@
-# Radar Artecon — v0.148.1
+# Radar Artecon — v0.148.2
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,10 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.148.2 corrige o título da notícia cortado nos moldes: na lâmina do feed, o texto que não cabe ganha letra menor (até 60% da
+mínima do molde, nunca abaixo de 36 px) e até 2 linhas a mais na mesma caixa; a página do carrossel fica numa faixa própria; o Número
+em destaque sai da notícia (18 moldes). Só a tela muda.
 
 A v0.148.1 acrescenta **“Pré-visualizar nos moldes”** na notícia aprovada (passo 3 e Kit das redes): uma janela com o Como sai, o
 Estilo (padrão ou um dos 19 moldes) e as cores, com as lâminas como iriam ao ar. Nada é publicado nem guardado; a escolha vale nos
@@ -3328,6 +3332,12 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.148.1 para a v0.148.2** (**só a tela**). Supõe a v0.148.1 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js` e o `radar-pauta.js`) e aperte **Ctrl+F5**. Não muda
+   o banco nem as funções.
+2. Confira: numa notícia de título longo, “Pré-visualizar nos moldes” mostra a lâmina sem o aviso de título cortado.
 
 **Da v0.148.0 para a v0.148.1** (**só a tela**). Supõe a v0.148.0 instalada:
 

@@ -403,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.148.1"
+    assert pagina.inner_text(".versao") == "v0.148.2"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.148.1" and data == "06/12/2026" and len(itens) == 2
+    assert topo == pagina.evaluate("VERSAO") == "0.148.2" and data == "06/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2479,7 +2479,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.148.1"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.148.2"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3408,7 +3408,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.148.1" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.148.2" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -14952,7 +14952,7 @@ def test_noticia_no_molde_foto_unica_e_carrossel_no_passo_3_v148(pagina, limpo):
     pagina.wait_for_function(LAMINAS_REDE_PRONTAS)
     assert pagina.locator("#rede-laminas img.peca-arte").count() == 1 and pagina.inner_text("#rede-laminas-avisos").strip() == ""
     assert pagina.is_hidden("#rede-imagem") and "Foto única no molde Radar Notícias" in pagina.inner_text(".rede-molde-aviso")
-    assert pagina.locator("#rede-estilo-galeria [data-acao=rede-estilo-molde]").count() == 19
+    assert pagina.locator("#rede-estilo-galeria [data-acao=rede-estilo-molde]").count() == 18
     assert pagina.locator("[data-acao=rede-estilo-molde][data-molde=prazo], [data-acao=rede-estilo-molde][data-molde=mito]").count() == 0
     assert pagina.evaluate("() => !!document.querySelector('[data-rede-mini=alerta]')")
     primeira = pagina.get_attribute("#rede-laminas img.peca-arte", "src")
@@ -15029,7 +15029,7 @@ def test_previsualizar_nos_moldes_antes_de_publicar_v1481(pagina, limpo):
     pagina.wait_for_function(pronta)
     # começa no molde (Radar Notícias), foto única: uma lâmina 1080 × 1350
     assert pagina.input_value("#moldes-previa-tipo") == "molde" and "Foto única no molde Radar Notícias" in pagina.inner_text("#moldes-previa-legenda")
-    assert pagina.locator("#moldes-previa [data-acao=moldes-previa-molde]").count() == 19
+    assert pagina.locator("#moldes-previa [data-acao=moldes-previa-molde]").count() == 18
     assert pagina.evaluate("() => document.querySelector('#moldes-previa-laminas img').naturalWidth") == 1080
     um = pagina.get_attribute("#moldes-previa-laminas img.peca-arte", "src")
     pagina.select_option("#moldes-previa-paleta", "claro")
@@ -15068,3 +15068,26 @@ def test_previsualizar_nos_moldes_antes_de_publicar_v1481(pagina, limpo):
     pagina.keyboard.press("Escape")
     pagina.wait_for_selector("#moldes-previa", state="detached")
     assert not erros, erros
+
+
+def test_titulo_longo_da_noticia_cabe_nos_moldes_v1482(pagina, limpo):
+    """v0.148.2: em produção, o título da notícia (“CNPJ técnico: quais profissionais terão de fazer novo cadastro da Receita e o que
+    muda”, 86 caracteres) saía cortado em todos os moldes e travava a autorização. Na lâmina do feed, o texto que não cabe na letra mínima
+    do Story tenta letra menor (até 60% da mínima, nunca abaixo de 36 px) e até 2 linhas a mais, na mesma caixa; a página (“1/4”) do
+    carrossel fica numa faixa própria, fora do desenho do molde. Os 18 moldes da notícia desenham a capa sem corte (normal e em
+    maiúsculas); o Número em destaque saiu da notícia (sem o número, só o “%”)."""
+    a, c = no_site(limpo)
+    com_kit_v42(limpo, c)
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_por_id(pagina, a)
+    pagina.wait_for_function("() => /^data:image\\/jpeg;base64,/.test(document.querySelector('#rede-imagem')?.getAttribute('src') || '')")
+    res = pagina.evaluate("""async (t) => { const out = {}; const c = {...E.conteudoRede[Object.keys(E.conteudoRede)[0]], titulo:t};
+        const capa = document.querySelector('#rede-imagem').src;
+        for(const id of Object.keys(SM.M).filter(storyMoldeNaNoticia)) for(const caps of [false, true]){
+          const lams = laminasDaNoticia(c, capa, {molde:id, paleta:SM.M[id].padrao.paleta}); lams[0].estilo.d.caps = caps;
+          const r = await desenharPeca(lams[0]).catch(e => ({erro:e.message, cortes:[]}));
+          out[id + (caps ? '/caps' : '')] = r.erro || r.cortes.join(','); }
+        return out; }""", "CNPJ técnico: quais profissionais terão de fazer novo cadastro da Receita e o que muda")
+    assert len(res) == 36 and not any(res.values()), {k: v for k, v in res.items() if v}
+    assert pagina.evaluate("() => storyMoldeNaNoticia('numero')") is False

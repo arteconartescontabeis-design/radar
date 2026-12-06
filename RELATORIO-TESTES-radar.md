@@ -1,4 +1,11 @@
-# Radar Artecon — Relatório de testes (v0.148.1)
+# Radar Artecon — Relatório de testes (v0.148.2)
+
+**v0.148.2 — Correção: o título longo da notícia cabe nos moldes (só tela)**
+(06/12/2026): em produção, o título “CNPJ técnico: quais profissionais terão de fazer novo cadastro da Receita e o que muda” (86
+caracteres) saía cortado em todos os moldes e a autorização travava. `test_radar_telas.py` —
+`test_titulo_longo_da_noticia_cabe_nos_moldes_v1482`: com esse título, a capa do carrossel nos 18 moldes da notícia, normal e em
+maiúsculas (36 lâminas), sem corte e sem erro; o Número em destaque fora da notícia. Os testes da v0.148.0 e da v0.148.1 passam a
+contar 18 moldes.
 
 **v0.148.1 — Pré-visualizar nos moldes, antes de publicar (só tela)**
 (06/12/2026): `test_radar_telas.py` — `test_previsualizar_nos_moldes_antes_de_publicar_v1481`: na notícia aprovada ainda fora do

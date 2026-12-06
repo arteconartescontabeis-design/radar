@@ -39,7 +39,7 @@
    v0.44.0: só a versão e o recado do banco. O teleprompter com gravação pelo navegador fica em radar-video.js (o quadro do reel
    desta peça); as letras grandes, no index.html.
    ==================================================================== */
-const PAUTA_VERSAO = "0.148.1";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const PAUTA_VERSAO = "0.148.2";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 
 const TIPOS_PAUTA = {noticia:"Notícia do Radar", reel:"Reel da semana", quem_cuida:"Série Quem cuida", agenda:"Agenda da semana",
   bastidor:"Bastidor", educativo:"Educativo", captacao:"Captação", comercial:"Comercial (venda de serviços)", data_equipe:"Data com a equipe", sem_post:"Sem post no feed"};
@@ -1000,7 +1000,7 @@ async function desenharPeca(d){
     let pessoas = juntas ? linhasDe(d.pessoasJuntas, 3, "pessoas") : linhasDe(d.pessoas, 2, "pessoas");
     if(pessoas.length > 6){ pessoas = pessoas.slice(0, 6); cortes.add("pessoas"); }
     const altP = pessoas.length ? 40 + pessoas.length * 42 : 0;
-    const r = await storyLamina(d, L, TOPO - altP);
+    const r = await storyLamina(d, L, TOPO - altP, d.pagina ? 104 : 0);       // v0.148.2: a página ("2/6") fica fora do desenho do molde
     if(r.erro) throw new ErroApi(r.erro);
     cx.drawImage(r.canvas, 0, 0); textos.push(...r.textos); r.cortes.forEach(c => cortes.add(c));
     if(altP){ cx.fillStyle = "#011F48"; cx.fillRect(0, TOPO - altP, L, altP); cx.font = fonte(600, 32); cx.fillStyle = "#FFD700"; cx.textBaseline = "top";
