@@ -403,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.148.0"
+    assert pagina.inner_text(".versao") == "v0.148.1"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.148.0" and data == "05/12/2026" and len(itens) == 2
+    assert topo == pagina.evaluate("VERSAO") == "0.148.1" and data == "06/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2479,7 +2479,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.148.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.148.1"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3408,7 +3408,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.148.0" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.148.1" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -15004,4 +15004,67 @@ def test_noticia_no_molde_foto_unica_e_carrossel_no_passo_3_v148(pagina, limpo):
     assert imagem == lamina and not artes
     from PIL import Image
     assert Image.open(io.BytesIO(base64.b64decode(imagem.split(",", 1)[1]))).size == (1080, 1350)
+    assert not erros, erros
+
+
+def test_previsualizar_nos_moldes_antes_de_publicar_v1481(pagina, limpo):
+    """v0.148.1: antes de qualquer publicação (o passo 3 com “Publicar em todos”), “Pré-visualizar nos moldes” abre uma janela com o
+    Como sai (foto única ou carrossel), o Estilo (o padrão ou um dos 19 moldes) e as cores, e desenha as lâminas como iriam ao ar.
+    Nada é publicado nem guardado (nenhum envio, nenhuma imagem nova); a escolha vale nos quadros das redes depois do site."""
+    a, c = pronto_para_o_site(limpo)
+    com_imagem(limpo, c)
+    com_kit_v42(limpo, c)
+    with como("authenticated", EDITOR) as x:
+        x.execute("update radar_conteudos set status = 'aprovado' where id = %s", (c,))
+    imagens = limpo.execute("select count(*) from radar_imagens").fetchone()[0]
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_assunto(pagina, "Informativo de teste")
+    assert pagina.locator("#proximo-passo >> text=Publicar em todos (site, Instagram e Facebook)").count() == 1
+    pagina.click("#proximo-passo [data-acao=moldes-previa]")
+    pagina.wait_for_selector("#moldes-previa")
+    pronta = "() => { const i = [...document.querySelectorAll('#moldes-previa-laminas img.peca-arte')]; return i.length && i.every(x => !x.dataset.pendente && x.complete && x.naturalWidth); }"
+    pagina.wait_for_function(pronta)
+    # começa no molde (Radar Notícias), foto única: uma lâmina 1080 × 1350
+    assert pagina.input_value("#moldes-previa-tipo") == "molde" and "Foto única no molde Radar Notícias" in pagina.inner_text("#moldes-previa-legenda")
+    assert pagina.locator("#moldes-previa [data-acao=moldes-previa-molde]").count() == 19
+    assert pagina.evaluate("() => document.querySelector('#moldes-previa-laminas img').naturalWidth") == 1080
+    um = pagina.get_attribute("#moldes-previa-laminas img.peca-arte", "src")
+    pagina.select_option("#moldes-previa-paleta", "claro")
+    pagina.wait_for_function(pronta)
+    assert pagina.get_attribute("#moldes-previa-laminas img.peca-arte", "src") != um
+    pagina.click("[data-acao=moldes-previa-molde][data-molde=vocesabia]")
+    pagina.wait_for_function(pronta)
+    assert "Foto única no molde Você sabia?" in pagina.inner_text("#moldes-previa-legenda") and pagina.input_value("#moldes-previa-paleta") == "claro"
+    # o carrossel: a capa e os 3 cartões do kit no mesmo molde
+    pagina.click("[data-acao=moldes-previa-formato][data-valor=carrossel]")
+    pagina.wait_for_function("() => document.querySelectorAll('#moldes-previa-laminas img.peca-arte').length === 4")
+    pagina.wait_for_function(pronta)
+    assert "Carrossel no molde Você sabia?" in pagina.inner_text("#moldes-previa-legenda") and pagina.inner_text("#moldes-previa-avisos").strip() == ""
+    # o padrão do Radar, para comparar: no carrossel, a capa com a foto; na foto única, a própria imagem da publicação
+    pagina.select_option("#moldes-previa-tipo", "")
+    pagina.wait_for_function(pronta)
+    assert pagina.locator("#moldes-previa-laminas img.peca-arte").count() == 4 and "padrão do Radar" in pagina.inner_text("#moldes-previa-legenda")
+    pagina.click("[data-acao=moldes-previa-formato][data-valor=foto]")
+    pagina.wait_for_function(pronta)
+    capa = limpo.execute("select i.dados from radar_imagens i join radar_conteudos c on c.imagem_id = i.id where c.id = %s", (c,)).fetchone()[0]
+    assert pagina.get_attribute("#moldes-previa-laminas img.peca-arte", "src") == capa
+    # de volta ao molde e fecha: a escolha fica na tela, nada foi publicado nem guardado
+    pagina.select_option("#moldes-previa-tipo", "molde")
+    pagina.wait_for_function(pronta)
+    pagina.click("[data-acao=moldes-previa-fechar]")
+    pagina.wait_for_selector("#moldes-previa", state="detached")
+    assert pagina.evaluate(f"() => estiloRedeDe({c})") is not None
+    assert limpo.execute("select count(*) from radar_redes_envios").fetchone()[0] == 0
+    assert limpo.execute("select count(*) from radar_imagens").fetchone()[0] == imagens
+    # também no kit das redes; no celular, a janela não passa da largura
+    pagina.set_viewport_size({"width": 375, "height": 800})
+    pagina.click("details.kit-redes summary")
+    pagina.click("details.kit-redes [data-acao=moldes-previa]")
+    pagina.wait_for_function(pronta)
+    assert pagina.evaluate("() => document.querySelector('#moldes-previa .caixa-previa').scrollWidth <= document.querySelector('#moldes-previa .caixa-previa').clientWidth + 1")
+    pagina.keyboard.press("Escape")
+    pagina.wait_for_selector("#moldes-previa", state="detached")
     assert not erros, erros

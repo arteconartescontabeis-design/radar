@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.148.0";
+const STORY_VERSAO = "0.148.1";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -780,6 +780,8 @@ function storyEstilo(){
   .story-confs{list-style:none;padding:0;margin:8px 0}.story-confs li{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--linha);font-size:.88rem}
   .story-confs i{font-style:normal;font-weight:800;width:20px;text-align:center}.story-confs .ok i{color:#1E7B34}.story-confs .warn i{color:#A86A00}.story-confs .err i{color:var(--vermelho)}
   #reel-video-ver:not([hidden]){display:block}#reel-quadro{max-width:100%;box-sizing:border-box;overflow:hidden}
+  #moldes-previa .story-galeria{display:flex;overflow-x:auto;gap:8px;padding-bottom:6px}#moldes-previa .story-galeria button{flex:0 0 92px}
+  #moldes-previa .peca-artes img.peca-arte{max-width:min(100%,420px)}
   #rede-estilo{min-width:0;max-width:100%;box-sizing:border-box}#rede-estilo select{max-width:100%;width:100%;box-sizing:border-box}#rede-estilo details{min-width:0}
   @media (max-width:640px){.story-grade{grid-template-columns:minmax(0,1fr)}.story-tela{margin:0 auto;max-width:240px}}`;
   document.head.appendChild(s);
@@ -1179,6 +1181,96 @@ document.addEventListener("change", ev => {
     await desenhar();
   }, false);
 });
+
+/* ---------------------------------------------------------------- v0.148.1: "Pré-visualizar nos moldes" (antes de publicar) */
+/* Na notícia aprovada, antes de qualquer publicação: uma janela com o Estilo (o padrão ou um molde), as cores e "Como sai" (foto única ou
+   carrossel), com as lâminas exatamente como iriam ao ar (laminasDaNoticia + desenharPeca, as mesmas do passo 3). Nada é publicado nem
+   guardado no banco: a escolha fica na tela (E.estiloRede e E.formatoRede) e os quadros do Instagram e do Facebook, que aparecem depois
+   que a notícia entra no site, já abrem com ela. */
+const PREVIA_MOLDES = {c:null, capa:"", vez:0};
+function previaMoldesCorpo(){
+  const {c} = PREVIA_MOLDES, id = c.id, est = estiloRedeDe(id), cartoes = cartoesDoKit(c), podeCarrossel = cartoes.length >= 2;
+  const carrossel = podeCarrossel && (E.formatoRede || {})[id] === "carrossel";
+  const nNoticia = Object.keys(SM.M).filter(storyMoldeNaNoticia).length;
+  return `<fieldset class="checks" id="moldes-previa-formato"><legend>Como sai</legend>
+      <label><input type="radio" name="moldes-previa-formato" data-acao="moldes-previa-formato" data-valor="foto"${carrossel ? "" : " checked"}> Foto única</label>
+      <label><input type="radio" name="moldes-previa-formato" data-acao="moldes-previa-formato" data-valor="carrossel"${carrossel ? " checked" : ""}${podeCarrossel ? "" : " disabled"}> Carrossel (a capa + ${podeCarrossel ? `os ${cartoes.length} cartões do kit` : "os cartões do kit"})</label>
+      ${podeCarrossel ? "" : `<span class="sub" id="moldes-previa-sem-cartoes">O kit das redes desta notícia não tem os cartões do carrossel.</span>`}</fieldset>
+    <div class="grade"><div><label for="moldes-previa-tipo">Estilo</label><select id="moldes-previa-tipo">
+        <option value=""${est ? "" : " selected"}>Padrão do Radar</option><option value="molde"${est ? " selected" : ""}>Um dos moldes dos Stories</option></select></div>
+      ${est ? `<div><label for="moldes-previa-paleta">Cores</label><select id="moldes-previa-paleta">${Object.entries(SM.PAL).map(([k, p]) =>
+        `<option value="${k}"${k === est.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>` : ""}</div>
+    ${est ? `<details id="moldes-previa-moldes" open><summary><b>Molde: ${h(SM.M[est.molde].nome)}</b> (${nNoticia} moldes: arraste para o lado)</summary>
+      <div class="story-galeria">${STORY_GRUPOS.flatMap(([, ids]) => ids.filter(storyMoldeNaNoticia).map(m => `<button type="button" data-acao="moldes-previa-molde" data-molde="${m}"
+        aria-pressed="${m === est.molde}"><canvas width="180" height="320" data-previa-mini="${m}" aria-hidden="true"></canvas>${h(SM.M[m].nome)}</button>`)).join("")}</div></details>` : ""}
+    <p class="sub" id="moldes-previa-legenda">${est ? `${carrossel ? "Carrossel" : "Foto única"} no molde ${h(SM.M[est.molde].nome)}` : carrossel ? "Carrossel no padrão do Radar (a capa com a foto e os cartões)" : "Foto única no padrão do Radar: a imagem da publicação, a mesma do site"}. É assim que vai ao ar pelo quadro do Instagram ou do Facebook.</p>
+    <div class="peca-artes" id="moldes-previa-laminas"></div><div id="moldes-previa-avisos"></div>`;
+}
+async function previaMoldesDesenhar(){
+  const P = PREVIA_MOLDES, caixa = $("#moldes-previa-corpo"); if(!caixa || !P.c) return;
+  const vez = ++P.vez, id = P.c.id;
+  caixa.innerHTML = previaMoldesCorpo();
+  const est = estiloRedeDe(id), carrossel = (E.formatoRede || {})[id] === "carrossel" && cartoesDoKit(P.c).length >= 2;
+  const box = $("#moldes-previa-laminas"), avisos = $("#moldes-previa-avisos");
+  storyLogos().then(() => { for(const cv of caixa.querySelectorAll("[data-previa-mini]")){ const m = SM.M[cv.dataset.previaMini];
+    desenharStory(cv, {molde:m.id, d:{...m.padrao, paleta:est?.paleta || m.padrao.paleta, tel:STORY_FONE.tel, end1:STORY_FONE.end1, end2:STORY_FONE.end2, legal:true}, fotos:{}}, +m.padrao.dur + 2); } }).catch(() => {});
+  if(!est && !carrossel){         // o padrão da foto única: a própria imagem da publicação
+    box.innerHTML = `<figure><img class="peca-arte" src="${h(P.capa)}" alt="A imagem da publicação (a mesma do site)"><figcaption class="sub">A imagem da publicação (a mesma do site)</figcaption></figure>`;
+    return;
+  }
+  let lams = laminasDaNoticia(P.c, P.capa, est);
+  if(!carrossel) lams = lams.slice(0, 1).map(l => ({...l, pagina:""}));
+  box.innerHTML = lams.map((_, i) => `<figure><img class="peca-arte" data-pendente="1" alt="Lâmina ${i + 1} de ${lams.length} (montando…)">
+    <figcaption class="sub">${!carrossel ? "A imagem da publicação" : i ? `Cartão ${i} — lâmina ${i + 1} de ${lams.length}` : `Capa — lâmina 1 de ${lams.length}`}</figcaption></figure>`).join("");
+  const feitas = [];
+  for(const l of lams){
+    let r;
+    try{ r = await desenharPeca(l); }catch(e){ r = {erro:e.message || "Não foi possível montar a lâmina."}; }
+    if(P.vez !== vez) return;
+    const alvo = box.querySelectorAll("img.peca-arte")[feitas.length]; if(!alvo) return;
+    if(r.dados){ alvo.src = r.dados; alvo.removeAttribute("data-pendente"); alvo.alt = alvo.alt.replace(" (montando…)", ""); }
+    else alvo.dataset.erro = r.erro;
+    feitas.push(r);
+  }
+  avisos.innerHTML = feitas.map((r, i) => r.erro ? `<div class="aviso erro">Lâmina ${i + 1}: ${h(r.erro)}</div>`
+    : r.cortes.length ? `<div class="aviso ${r.cortes.includes("identificacao") || est ? "erro" : "alerta"}">${h(msgCortePeca(i + 1, r.cortes))}${est ? " No molde, a autorização trava: troque de molde ou volte ao Padrão do Radar." : ""}</div>` : "").join("");
+}
+function previaMoldesFechar(){ $("#moldes-previa")?.remove(); PREVIA_MOLDES.c = null; PREVIA_MOLDES.vez++; }
+STORY.acoes["moldes-previa"] = async el => {
+  const id = Number(el.dataset.id);
+  if(typeof desenharPeca !== "function") throw new ErroApi("Aperte Ctrl+F5: o arquivo radar-pauta.js não carregou.");
+  const [c] = await ler("radar_conteudos", {select:"id,titulo,kit_ia,imagem_id,ilustracao_id", id:"eq." + id});
+  if(!c) throw new ErroApi("Este conteúdo não existe mais: atualize a página.");
+  const [img] = c.imagem_id ? await ler("radar_imagens", {select:"dados", id:"eq." + c.imagem_id}) : [null];
+  const capa = img?.dados || "";
+  if(!/^data:image\/(jpeg|png|webp);base64,/.test(capa)) throw new ErroApi("A notícia está sem a imagem da publicação: gere a imagem no passo 1 antes de ver nos moldes.");
+  storyEstilo();
+  if(!estiloRedeDe(id)){ const m = SM.M[ESTILO_REDE_INICIAL((E.conteudoRede || {})[id])]; (E.estiloRede ||= {})[id] = {molde:m.id, paleta:m.padrao.paleta}; }
+  if((E.formatoRede || {})[id] === undefined && kitDe(c)?.formato_pretendido === "carrossel" && cartoesDoKit(c).length >= 2) (E.formatoRede ||= {})[id] = "carrossel";
+  Object.assign(PREVIA_MOLDES, {c, capa});
+  $("#moldes-previa")?.remove();
+  document.body.insertAdjacentHTML("beforeend", `<div class="fundo-previa" id="moldes-previa"><div class="caixa-previa caixa-fotos" role="dialog" aria-modal="true" aria-label="Pré-visualizar nos moldes">
+    <div class="barra-previa"><span>Pré-visualizar nos moldes — como vai ficar no Instagram e no Facebook</span><button class="btn peq sec" type="button" data-acao="moldes-previa-fechar">Fechar</button></div>
+    <div style="padding:12px 16px;max-height:78vh;overflow:auto"><p class="sub" style="margin:0 0 8px">Nada é publicado nem guardado por aqui. A escolha fica valendo nesta tela: os quadros do Instagram e do Facebook (que aparecem depois que a notícia entra no site) já abrem com ela. O “Publicar em todos” continua saindo com a imagem do site.</p>
+    <div id="moldes-previa-corpo"></div></div></div></div>`);
+  previaMoldesDesenhar();
+};
+STORY.acoes["moldes-previa-molde"] = el => { const c = PREVIA_MOLDES.c; if(!c) return; const m = SM.M[el.dataset.molde]; if(!m) return;
+  (E.estiloRede ||= {})[c.id] = {molde:m.id, paleta:estiloRedeDe(c.id)?.paleta || m.padrao.paleta}; previaMoldesDesenhar(); };
+STORY.acoes["moldes-previa-formato"] = el => { const c = PREVIA_MOLDES.c; if(!c || el.disabled) return; (E.formatoRede ||= {})[c.id] = el.dataset.valor; previaMoldesDesenhar(); };
+STORY.acoes["moldes-previa-fechar"] = async () => { previaMoldesFechar(); if(E.assunto) await desenhar(); };
+STORY.navegacao.push("moldes-previa-molde", "moldes-previa-formato");
+document.addEventListener("change", ev => {
+  const t = ev.target, c = PREVIA_MOLDES.c; if(!c) return;
+  if(t?.matches?.("input[data-acao=moldes-previa-formato]")) return STORY.acoes["moldes-previa-formato"](t);     // o rádio (o clique em input não dispara ação)
+  if(!t?.matches?.("#moldes-previa-tipo, #moldes-previa-paleta")) return;
+  if(t.id === "moldes-previa-tipo"){
+    if(t.value === "molde"){ const m = SM.M[ESTILO_REDE_INICIAL((E.conteudoRede || {})[c.id])]; (E.estiloRede ||= {})[c.id] = {molde:m.id, paleta:m.padrao.paleta}; }
+    else if(E.estiloRede) delete E.estiloRede[c.id];
+  } else { const est = estiloRedeDe(c.id); if(est) E.estiloRede[c.id] = {...est, paleta:t.value}; }
+  previaMoldesDesenhar();
+});
+document.addEventListener("keydown", ev => { if(ev.key === "Escape" && $("#moldes-previa")) previaMoldesFechar(); });
 
 /* ---------------------------------------------------------------- v0.147.0: o som (a música e a narração) */
 /* A música é sintetizada no navegador (WebAudio: acordes, baixo e arpejo, sem arquivo e sem direito autoral de terceiros), em 4 estilos;

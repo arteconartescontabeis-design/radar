@@ -1,4 +1,4 @@
-# Radar Artecon — v0.148.0
+# Radar Artecon — v0.148.1
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,10 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.148.1 acrescenta **“Pré-visualizar nos moldes”** na notícia aprovada (passo 3 e Kit das redes): uma janela com o Como sai, o
+Estilo (padrão ou um dos 19 moldes) e as cores, com as lâminas como iriam ao ar. Nada é publicado nem guardado; a escolha vale nos
+quadros do Instagram e do Facebook depois do site. Só a tela muda.
 
 A v0.148.0 leva os **moldes dos Stories** a mais três lugares. (1) Na **notícia** (passo 3 Publicar), o “Estilo da arte” no quadro
 de cada canal: o padrão ou um molde (19 dos 24: ficam de fora os que pedem um dado próprio — Prazo, Mito, Atualização, Convite,
@@ -3324,6 +3328,12 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.148.0 para a v0.148.1** (**só a tela**). Supõe a v0.148.0 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: numa notícia aprovada ainda fora do site, no passo 3, “Pré-visualizar nos moldes” abre a janela com a lâmina; troque o
+   molde, as cores e o Como sai.
 
 **Da v0.147.3 para a v0.148.0** (**só a tela**). Supõe a v0.147.3 instalada:
 

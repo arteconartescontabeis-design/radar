@@ -1,4 +1,11 @@
-# Radar Artecon — Relatório de testes (v0.148.0)
+# Radar Artecon — Relatório de testes (v0.148.1)
+
+**v0.148.1 — Pré-visualizar nos moldes, antes de publicar (só tela)**
+(06/12/2026): `test_radar_telas.py` — `test_previsualizar_nos_moldes_antes_de_publicar_v1481`: na notícia aprovada ainda fora do
+site (passo 3 com “Publicar em todos”), a janela abre no molde Radar Notícias com uma lâmina 1080 de largura, 19 moldes, as cores e a
+troca de molde redesenhando, o carrossel com 4 lâminas sem aviso, o padrão do Radar (no carrossel, 4 lâminas; na foto única, a própria
+imagem da publicação), a escolha guardada só na tela, nenhum envio e nenhuma imagem nova no banco, e pelo Kit das redes no celular
+(375 px) sem passar da largura, fechando com Esc.
 
 **v0.148.0 — Os moldes na notícia (foto única e carrossel), na Agenda da semana e na Foto (só tela)**
 (05/12/2026): `test_radar_telas.py` — `test_noticia_no_molde_foto_unica_e_carrossel_no_passo_3_v148`: o Estilo da arte no quadro (sem rolagem lateral no celular, com a galeria aberta)

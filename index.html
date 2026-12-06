@@ -509,22 +509,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.148.0"></script>
-<script src="radar-video.js?v=0.148.0"></script>
-<script src="radar-stories.js?v=0.148.0"></script>
-<script src="radar-setor.js?v=0.148.0"></script>
-<script src="radar-respostas.js?v=0.148.0"></script>
+<script src="radar-pauta.js?v=0.148.1"></script>
+<script src="radar-video.js?v=0.148.1"></script>
+<script src="radar-stories.js?v=0.148.1"></script>
+<script src="radar-setor.js?v=0.148.1"></script>
+<script src="radar-respostas.js?v=0.148.1"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.148.0";
+const VERSAO = "0.148.1";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.148.1", "06/12/2026", [
+    "<b>Pré-visualizar nos moldes, antes de publicar</b>. Na notícia aprovada, o passo 3 (ao lado de “Ir para publicar”) e o Kit das redes ganharam o botão <b>“Pré-visualizar nos moldes”</b>: abre uma janela com o <b>Como sai</b> (foto única ou carrossel), o <b>Estilo</b> (o Padrão do Radar ou um dos 19 moldes, numa fileira que se arrasta para o lado) e as <b>cores</b>, e mostra as lâminas exatamente como iriam ao ar no Instagram e no Facebook (1080 × 1350, com a faixa legal). <b>Nada é publicado nem guardado</b>: a escolha fica valendo na tela, e os quadros do Instagram e do Facebook (que aparecem depois que a notícia entra no site) já abrem com ela. O “Publicar em todos” continua saindo com a imagem do site.",
+    "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
   ["0.148.0", "05/12/2026", [
     "<b>Os moldes dos Stories também na notícia, na Agenda da semana e na Foto</b>. (1) <b>Notícia</b>, passo 3 Publicar: no quadro do Instagram e do Facebook, o novo <b>“Estilo da arte”</b> — o Padrão do Radar (como sempre) ou um dos moldes, com a escolha das <b>cores</b>. Na <b>foto única</b>, em vez da imagem do site vai uma lâmina 1080 × 1350 no molde, com o título da notícia e a imagem dela de fundo (nos moldes que têm esse lugar); no <b>carrossel</b>, a capa e os cartões do kit saem no mesmo molde. Só se escolhem o molde e as cores: vão ao ar só os textos da notícia aprovada. Ficam de fora da notícia 5 moldes que pedem um dado próprio (Prazo em contagem, Mito ou verdade, Atualização de notícia, Convites e eventos, Pergunta e resposta): sem ele, sairiam com “Faltam 0 dias”, o carimbo “Mito” ou caixas vazias. A escolha vale para os dois canais e fica só na tela (recarregou, volta ao padrão); “Publicar em todos” e “nos que faltam” seguem com a imagem do site. (2) <b>Pauta</b>: o Estilo da arte também na <b>Agenda da semana</b> (as Informações conferidas vão nos itens do molde; sugerido o Resumo da semana; o que não couber trava a aprovação, como no padrão) e na <b>Foto</b> e no <b>Carrossel de fotos</b> (a foto da peça entra no lugar da foto do molde — na moldura da pessoa, quando a peça tem pessoa — e só aparecem os 13 moldes com lugar para foto; a linha das pessoas continua na lâmina, acima da faixa legal).",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js e o radar-pauta.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
@@ -2937,7 +2940,8 @@ async function telaAssunto(id){
       : cTodos ? "Confira a prévia, a categoria, a imagem e as legendas no quadro “Publicar em todos de uma vez”. Cada rede tem a sua caixa: só vai o que estiver marcado, e o Radar pede a sua confirmação antes. O site sai primeiro (em 1 a 2 minutos); o Instagram e o Facebook saem sozinhos logo depois que a notícia entrar no site. Também dá para autorizar só o site, no mesmo quadro de publicar."
       : "Confira a prévia, escolha a categoria e autorize a publicação: o robô cadastra a notícia no site em 1 a 2 minutos e registra o link aqui.",
       cTodos ? ir(`#todos-${cTodos.id}`, "Publicar em todos (site, Instagram e Facebook)", "verde") : ir("#sec-publicar", "Ir para publicar"), 2, "",
-      cTodos ? ir("#sec-publicar", "Ir para publicar", "peq sec") : ""]; }
+      (cTodos ? ir("#sec-publicar", "Ir para publicar", "peq sec") : "") + (cTodos && typeof storyLamina === "function" && typeof desenharPeca === "function"     // v0.148.1: ver nos moldes antes de publicar
+        ? ` <button class="btn peq sec" type="button" data-acao="moldes-previa" data-id="${cTodos.id}">Pré-visualizar nos moldes</button>` : "")]; }
   const atual = prox ? prox[3] : ed ? -1 : passos.findIndex(x => !x.feito);
   // v0.26.0: o “Concluído” diz o canal que ficou de fora (“Não publicar”)
   const foraDasRedes = () => { const fora = ["instagram", "facebook"].filter(k => redeDe(k)?.situacao === "dispensado");
@@ -3984,8 +3988,11 @@ function blocoKit(c, ed, urlSite){
       ${avisos.length ? `<div class="aviso alerta kit-avisos"><b>Pontos a conferir no kit (${avisos.length}):</b><ul>${avisos.map(x => `<li>${h(x)}</li>`).join("")}</ul></div>` : ""}`;
   }
   // v0.63.0: com 2 ou mais cartões no kit, dá para ver o carrossel pronto já no passo 2 (as mesmas lâminas do passo 3)
-  const previa = cartoesDoKit(c).length >= 2 && typeof desenharPeca === "function"
-    ? `<button class="btn peq sec" type="button" data-acao="kit-carrossel-previa" data-id="${c.id}">Pré-visualizar o carrossel</button>` : "";
+  const previa = (cartoesDoKit(c).length >= 2 && typeof desenharPeca === "function"
+    ? `<button class="btn peq sec" type="button" data-acao="kit-carrossel-previa" data-id="${c.id}">Pré-visualizar o carrossel</button>` : "") +
+    // v0.148.1: a foto única e o carrossel num dos moldes dos Stories, antes de publicar (nada é publicado nem guardado)
+    (c.imagem_id && typeof desenharPeca === "function" && typeof storyLamina === "function"
+      ? `<button class="btn peq sec" type="button" data-acao="moldes-previa" data-id="${c.id}">Pré-visualizar nos moldes</button>` : "");
   return `<details class="kit-redes" data-id="${c.id}"${(E.kitAberto || {})[c.id] ? " open" : ""}><summary><b>Kit das redes</b> <span class="sub">— legendas do Instagram e do Facebook e roteiro do reel · ${h(situacao)}</span></summary>
     ${corpo}
     <p class="sub" style="margin:6px 0 0">É sugestão da IA: confira antes de usar. No Instagram e no Facebook vai ao ar o que o administrador autorizar no passo Publicar.</p>
