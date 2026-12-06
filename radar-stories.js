@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.148.2";
+const STORY_VERSAO = "0.149.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -1187,6 +1187,96 @@ document.addEventListener("change", ev => {
     } else { const est = estiloRedeDe(id); if(est) E.estiloRede[id] = {...est, paleta:t.value}; }
     await desenhar();
   }, false);
+});
+
+/* ---------------------------------------------------------------- v0.149.0 (Modelo B): o bloco 3, Arte, na tela do assunto */
+/* O formato (foto única, carrossel ou reel), a galeria dos moldes — o Padrão do Radar e os moldes da notícia, cada um com a amostra nas
+   cores escolhidas —, as cores e a prévia das lâminas como vão ao ar (laminasDaNoticia + desenharPeca, as mesmas do Publicar). Muda na
+   hora, a cada escolha, sem recarregar a tela. A escolha fica na tela (E.estiloRede e E.formatoRede), como no “Pré-visualizar nos moldes”:
+   os quadros do Instagram e do Facebook já abrem com ela. O site usa sempre a imagem da publicação. */
+const ARTE_B = {vez:{}};
+function blocoArteB(c, imagem, ed){
+  storyEstilo();
+  const id = c.id, est = estiloRedeDe(id), cartoes = cartoesDoKit(c), podeCarrossel = cartoes.length >= 2;
+  const fmt = (E.formatoRede || {})[id], formato = fmt === "reel" ? "reel" : fmt === "carrossel" && podeCarrossel ? "carrossel" : "foto";
+  const temImg = /^data:image\/(jpeg|png|webp);base64,/.test(imagem || "");
+  const radio = (v, rotulo, desligado = false) => `<label><input type="radio" name="arte-formato-${id}" class="arte-formato" data-id="${id}" value="${v}"${formato === v ? " checked" : ""}${desligado ? " disabled" : ""}> ${rotulo}</label>`;
+  const moldes = STORY_GRUPOS.flatMap(([, ids]) => ids.filter(storyMoldeNaNoticia));
+  const reel = `<div class="aviso info arte-reel">O Reel desta notícia é montado na Pauta, a partir do roteiro do kit das redes (bloco 4): lá ficam a animação do texto, a duração, a música, a narração, o zoom lento na foto e o efeito de fundo.
+      ${c.status !== "aprovado" ? "Depois de aprovar o texto, o botão “Criar peça de reel na Pauta” fica em “Levar adiante” (bloco 2)."
+        : ed && ehAdmin() ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="ir" data-alvo="#levar-${id}">Criar peça de reel na Pauta</button></div>` : "Só o administrador cria a peça de reel na Pauta."}</div>`;
+  return `<div class="arte-b" id="arte-b-${id}" data-id="${id}">
+    <fieldset class="checks arte-formato-b"><legend>Formato</legend>${radio("foto", "Foto única")}${radio("carrossel", podeCarrossel ? `Carrossel (a capa + ${cartoes.length} cartões)` : "Carrossel", !podeCarrossel)}${radio("reel", "Reel")}
+      ${podeCarrossel ? "" : `<span class="sub arte-sem-cartoes">Para o carrossel, gere o kit das redes (bloco 4): os cartões saem dele.</span>`}</fieldset>
+    ${formato === "reel" ? reel : `
+    <div class="rotulo">Molde <span class="sub">(o Padrão do Radar e ${moldes.length} moldes; vale para o Instagram e o Facebook — o site usa a imagem da publicação)</span></div>
+    <div class="story-galeria arte-galeria" id="arte-galeria-${id}">
+      <button type="button" data-acao="arte-molde" data-id="${id}" data-molde="" aria-pressed="${!est}">${temImg ? `<img class="arte-mini-padrao" src="${h(imagem)}" alt="">` : `<span class="arte-mini-padrao"></span>`}Padrão do Radar</button>
+      ${moldes.map(m => `<button type="button" data-acao="arte-molde" data-id="${id}" data-molde="${m}" aria-pressed="${est?.molde === m}"><canvas width="180" height="320" data-arte-mini="${m}" aria-hidden="true"></canvas>${h(SM.M[m].nome)}</button>`).join("")}
+    </div>
+    ${est ? `<div class="arte-cores"><label for="arte-paleta-${id}">Cores</label><select id="arte-paleta-${id}" class="arte-paleta" data-id="${id}">${Object.entries(SM.PAL).map(([k, p]) =>
+      `<option value="${k}"${k === est.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>` : ""}
+    <p class="sub arte-textos"><b>Textos da arte</b>, puxados do texto${c.status === "aprovado" ? " aprovado" : ""}: o título “${h(c.titulo || "")}”${formato === "carrossel" ? ` e os ${cartoes.length} cartões do kit, um por lâmina` : ""}. Mudou o texto? Salve: a arte acompanha.</p>
+    <div class="rotulo">Como fica</div>
+    <div class="peca-artes arte-laminas" id="arte-laminas-${id}">${temImg ? `<p class="sub">Montando a prévia…</p>` : `<p class="sub arte-sem-imagem">Escolha a imagem da publicação (logo abaixo) para ver como fica.</p>`}</div>
+    <div id="arte-avisos-${id}"></div>`}
+  </div>`;
+}
+/* desenha as amostras dos moldes e as lâminas do bloco Arte aberto (ou de todos, sem raiz) */
+function montarArteB(raiz = document){
+  for(const box of raiz.querySelectorAll(".arte-b")){
+    const id = Number(box.dataset.id), d = (E.conteudoDados || {})[id]; if(!d) continue;
+    const est = estiloRedeDe(id);
+    storyLogos().then(() => { for(const cv of box.querySelectorAll("[data-arte-mini]")){ const m = SM.M[cv.dataset.arteMini];
+      desenharStory(cv, {molde:m.id, d:{...m.padrao, paleta:est?.paleta || m.padrao.paleta, tel:STORY_FONE.tel, end1:STORY_FONE.end1, end2:STORY_FONE.end2, legal:true}, fotos:{}}, +m.padrao.dur + 2); } }).catch(() => {});
+    desenharLaminasArteB(id, d.c, d.capa).catch(() => {});
+  }
+}
+async function desenharLaminasArteB(id, c, capa){
+  const box = $(`#arte-laminas-${id}`), avisos = $(`#arte-avisos-${id}`); if(!box) return;
+  if(!/^data:image\/(jpeg|png|webp);base64,/.test(capa || "")) return;
+  const vez = ARTE_B.vez[id] = (ARTE_B.vez[id] || 0) + 1;
+  const est = estiloRedeDe(id), carrossel = (E.formatoRede || {})[id] === "carrossel" && cartoesDoKit(c).length >= 2;
+  if(!est && !carrossel){ box.innerHTML = `<figure><img class="peca-arte" src="${h(capa)}" alt="A imagem da publicação (a mesma do site)"><figcaption class="sub">Foto única no Padrão do Radar: a imagem da publicação, a mesma do site</figcaption></figure>`;
+    if(avisos) avisos.innerHTML = ""; return; }
+  if(typeof desenharPeca !== "function"){ box.innerHTML = `<p class="sub">Aperte Ctrl+F5: o arquivo radar-pauta.js não carregou.</p>`; return; }
+  let lams = laminasDaNoticia(c, capa, est);
+  if(!carrossel) lams = lams.slice(0, 1).map(l => ({...l, pagina:""}));
+  box.innerHTML = lams.map((_, i) => `<figure><img class="peca-arte" data-pendente="1" alt="Lâmina ${i + 1} de ${lams.length} (montando…)">
+    <figcaption class="sub">${!carrossel ? (est ? "Foto única no molde " + h(SM.M[est.molde].nome) : "A imagem da publicação") : i ? `Cartão ${i} — lâmina ${i + 1} de ${lams.length}` : `Capa — lâmina 1 de ${lams.length}`}</figcaption></figure>`).join("");
+  const feitas = [];
+  for(const l of lams){
+    let r;
+    try{ r = await desenharPeca(l); }catch(e){ r = {erro:e.message || "Não foi possível montar a lâmina."}; }
+    if(ARTE_B.vez[id] !== vez) return;
+    const alvo = box.querySelectorAll("img.peca-arte")[feitas.length]; if(!alvo) return;
+    if(r.dados){ alvo.src = r.dados; alvo.removeAttribute("data-pendente"); alvo.alt = alvo.alt.replace(" (montando…)", ""); }
+    else alvo.dataset.erro = r.erro;
+    feitas.push(r);
+  }
+  if(avisos) avisos.innerHTML = feitas.map((r, i) => r.erro ? `<div class="aviso erro">Lâmina ${i + 1}: ${h(r.erro)}</div>`
+    : r.cortes?.length ? `<div class="aviso ${r.cortes.includes("identificacao") || est ? "erro" : "alerta"}">${h(msgCortePeca(i + 1, r.cortes))}${est ? " No molde, a autorização trava: troque de molde ou volte ao Padrão do Radar." : ""}</div>` : "").join("");
+}
+/* uma escolha no bloco Arte: refaz só o bloco (sem recarregar a tela) */
+function redesenharArteB(id){
+  const box = $(`#arte-b-${id}`), d = (E.conteudoDados || {})[id]; if(!box || !d) return;
+  box.outerHTML = blocoArteB(d.c, d.capa, podeEditar());
+  const est = estiloRedeDe(id), fmt = (E.formatoRede || {})[id], resumo = $(`#bloco-arte-${id} .resumo-b`);     // o resumo do bloco acompanha
+  if(resumo && /^data:image\//.test(d.capa || "")) resumo.textContent = (est ? "Molde " + SM.M[est.molde].nome : "Padrão do Radar") + (fmt === "carrossel" ? " · carrossel" : fmt === "reel" ? " · reel" : " · foto única");
+  montarArteB($(`#arte-b-${id}`).parentElement);
+}
+STORY.acoes["arte-molde"] = el => {
+  const id = Number(el.dataset.id), m = SM.M[el.dataset.molde], atual = estiloRedeDe(id);
+  if(m && storyMoldeNaNoticia(m.id)) (E.estiloRede ||= {})[id] = {molde:m.id, paleta:atual?.paleta || m.padrao.paleta};
+  else if(E.estiloRede) delete E.estiloRede[id];
+  redesenharArteB(id);
+};
+document.addEventListener("change", ev => {
+  const t = ev.target; if(!t?.matches?.(".arte-formato, .arte-paleta")) return;
+  const id = Number(t.dataset.id);
+  if(t.matches(".arte-formato")) (E.formatoRede ||= {})[id] = t.value;
+  else { const est = estiloRedeDe(id); if(est) E.estiloRede[id] = {...est, paleta:t.value}; }
+  redesenharArteB(id);
 });
 
 /* ---------------------------------------------------------------- v0.148.1: "Pré-visualizar nos moldes" (antes de publicar) */

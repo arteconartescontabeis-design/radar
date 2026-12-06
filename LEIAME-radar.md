@@ -1,4 +1,4 @@
-# Radar Artecon — v0.148.2
+# Radar Artecon — v0.149.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,16 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.149.0 remodela a **tela do assunto** (Modelo B, aprovado na demonstração): quatro blocos que abrem um de cada vez — **1. Fonte
+e preparo**, **2. Texto**, **3. Arte** e **4. Legendas** —, cada um fechado com o resumo do que foi feito e “Ajustar”, o contador “x de 4
+prontos” no alto, o **Próximo passo** logo abaixo e, ao lado, a **prévia** (site, Instagram e Facebook) e o quadro **Publicar** (os
+canais, a autorização do site e o “Publicar em todos”). Na **Arte**, o formato (foto única, carrossel ou reel), a galeria dos moldes
+(o Padrão do Radar e os 18 moldes, cada um com a amostra), as cores e a prévia das lâminas, que muda a cada escolha. Os botões de cada
+bloco ficam juntos numa linha; no Texto, “Criar assunto com IA” (a IA escreve outro texto; o atual fica em “Outros textos”) e as
+análises em “Ver as análises do texto”; nas Legendas, “↻ Regerar com IA”. O que era do texto aprovado (copiar para o site, Story, Reel
+na Pauta, Informativo e registrar o link) fica em “Levar adiante”. “Mostrar tudo numa página” continua (todos os blocos abertos). A
+escolha do molde ainda fica só na tela, como antes. Só a tela muda.
 
 A v0.148.2 corrige o título da notícia cortado nos moldes: na lâmina do feed, o texto que não cabe ganha letra menor (até 60% da
 mínima do molde, nunca abaixo de 36 px) e até 2 linhas a mais na mesma caixa; a página do carrossel fica numa faixa própria; o Número
@@ -3332,6 +3342,12 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.148.2 para a v0.149.0** (**só a tela**). Supõe a v0.148.2 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: abra um assunto — os quatro blocos aparecem, um aberto de cada vez, com a prévia e o Publicar ao lado; no bloco Arte, troque
+   o formato e o molde e veja a prévia das lâminas mudar.
 
 **Da v0.148.1 para a v0.148.2** (**só a tela**). Supõe a v0.148.1 instalada:
 

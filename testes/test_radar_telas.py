@@ -403,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.148.2"
+    assert pagina.inner_text(".versao") == "v0.149.0"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.148.2" and data == "06/12/2026" and len(itens) == 2
+    assert topo == pagina.evaluate("VERSAO") == "0.149.0" and data == "06/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -1301,7 +1301,7 @@ def test_ciclo_completo_da_captura_ate_o_registro_no_site(pagina, limpo):
     assert limpo.execute("select array_agg(trecho_conferido order by id) from radar_evidencias").fetchone()[0] == [True, False]
 
     # conteúdo: cria, escreve, envia para revisão, aprova
-    pagina.click("text=Novo conteúdo")
+    pagina.click("[data-acao=novo-conteudo]")
     pagina.wait_for_selector("text=Conteúdo criado como rascunho.")
     form = pagina.locator("form[data-form=conteudo]")
     form.locator("[name=titulo]").fill("CBS na transição: o que muda em 2027")
@@ -1635,9 +1635,9 @@ def test_telas_cabem_no_celular_sem_rolagem_lateral(navegador, limpo):
     abrir_assunto(pg, "Informativo de teste")
     assert sem_rolagem_lateral(pg), "assunto"
     pg.screenshot(path=str(FOTOS / "09-celular-assunto.png"), full_page=True)
-    # v0.26.0: no celular, os 3 passos com o nome à vista (só a nota some)
-    assert all(b.is_visible() for b in pg.locator(".trilha.passos3 li b").all()) and not pg.locator(".trilha.passos3 li span").first.is_visible()
-    pg.locator(".trilha").screenshot(path=str(FOTOS / "60-celular-tres-passos.png"))
+    # v0.149.0: no celular, os quatro blocos um embaixo do outro, com o nome à vista, e o Publicar depois deles
+    assert all(b.is_visible() for b in pg.locator("details.bloco-b > summary b").all()) and pg.locator("details.bloco-b").count() == 4
+    pg.locator("#sec-conteudos").screenshot(path=str(FOTOS / "60-celular-tres-passos.png"))
     pg.click("form[data-form=conteudo] >> text=Aprovar")
     pg.wait_for_selector("#recado >> text=Conteúdo aprovado.")
     registrar_no_site(pg, "https://artecon.cnt.br/news/um-endereco-bem-comprido-para-testar-a-quebra-de-linha-em-telas-estreitas-de-celular-item-12345")
@@ -1687,7 +1687,7 @@ def test_clique_duplo_nao_duplica_assunto_conteudo_nem_registro_no_site(pagina, 
     pagina.dblclick("text=Abrir assunto")
     pagina.wait_for_selector("#base-texto")
     assert limpo.execute("select count(*) from radar_assuntos").fetchone()[0] == 1
-    pagina.dblclick("text=Novo conteúdo")
+    pagina.dblclick("[data-acao=novo-conteudo]")
     pagina.wait_for_selector("form[data-form=conteudo]")
     pagina.wait_for_timeout(600)
     assert limpo.execute("select count(*) from radar_conteudos").fetchone()[0] == 1
@@ -1981,7 +1981,7 @@ def test_ia_gerar_cria_rascunho_e_aponta_o_que_nao_esta_no_texto_oficial(pagina,
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
     abrir_assunto(pagina, "CBS na transição")
-    pagina.click("text=Gerar texto com IA")
+    pagina.click("text=Criar assunto com IA")
     pagina.wait_for_selector("text=Rascunho gerado pela IA com 4 ponto(s) a conferir.")
     status, origem, modelo, corpo, avisos = limpo.execute("select status, gerado_por, modelo_ia, corpo, avisos_ia from radar_conteudos").fetchone()
     assert (status, origem, modelo) == ("rascunho", "ia", "claude-sonnet-5-5")
@@ -2139,7 +2139,7 @@ def test_ia_nao_instalada_tem_aviso_proprio(pagina, limpo, openai):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
     abrir_assunto(pagina, "CBS na transição")
-    pagina.click("text=Gerar texto com IA")
+    pagina.click("text=Criar assunto com IA")
     pagina.wait_for_selector("#recado .erro >> text=A função de IA ainda não foi instalada")
 
 
@@ -2156,7 +2156,7 @@ def test_leitor_nao_ve_botoes_de_ia(pagina, limpo, openai):
     entrar(pagina, "leitor@artecon.test")
     pagina.wait_for_selector("text=Painel do dia")
     abrir_assunto(pagina, "CBS na transição")
-    for texto in ["Classificar com IA", "Buscar trecho que comprova com IA", "Gerar texto com IA", "Gerar com IA", "Preparar com IA", "Preparar este texto",
+    for texto in ["Classificar com IA", "Buscar trecho que comprova com IA", "Criar assunto com IA", "Gerar com IA", "Preparar com IA", "Preparar este texto",
                   "Conferir com IA"]:
         assert pagina.locator(f"text={texto}").count() == 0
 
@@ -2335,7 +2335,7 @@ def test_informativo_do_assunto_manual_ate_o_pdf_no_timbrado(pagina, limpo, tmp_
     pagina.fill("#na-titulo", "CGSN prorroga prazo para adesão ao Simples Nacional até 15 de outubro")
     pagina.click("text=Criar assunto")
     pagina.wait_for_selector("text=assunto criado pela equipe")
-    pagina.click("text=Novo conteúdo")
+    pagina.click("[data-acao=novo-conteudo]")
     pagina.wait_for_selector("text=Conteúdo criado como rascunho.")
     form = pagina.locator("form[data-form=conteudo]")
     form.locator("[name=corpo]").fill(ARTIGO)
@@ -2479,7 +2479,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.148.2"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.149.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3408,7 +3408,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.148.2" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.149.0" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -3486,16 +3486,16 @@ def detalhes(pg):
 
 
 def test_assunto_mostra_os_passos_e_o_proximo_passo(pagina, limpo):
+    """v0.149.0 (Modelo B): os quatro blocos (Fonte e preparo, Texto, Arte e Legendas), o contador “x de 4 prontos” e o Próximo passo."""
     a, cap = assunto_com_texto(limpo)
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
     ir_aba(pagina, "Assuntos")
     pagina.click("text=CBS na transição")
     pagina.wait_for_selector("#proximo-passo")
-    assert pagina.locator(".trilha li").all_inner_texts()[0].split("\n")[:2] == ["1", "Preparar"]
-    assert pagina.locator(".trilha li").count() == 3 and pagina.locator(".trilha li.feito").count() == 0     # v0.26.0: três passos
-    assert pagina.locator(".autorizacao li.agora").get_attribute("data-passo") == "preparar"       # um passo de cada vez
-    assert pagina.locator(".autorizacao li.espera[data-passo=publicar]").count() == 1                 # publicar depois de aprovar
+    assert [x.get_attribute("data-bloco") for x in pagina.locator("#sec-conteudos > details.bloco-b").all()] == ["fonte", "texto", "arte", "legendas"]
+    assert pagina.inner_text("#progresso-b") == "0 de 4 prontos" and pagina.locator("details.bloco-b.pronto").count() == 0
+    assert pagina.locator("details.bloco-b[data-bloco=arte][data-travado]").count() == 1                   # sem texto, Arte e Legendas esperam
     assert "Preparar a publicação" in pagina.inner_text("#proximo-passo") and pagina.locator("#proximo-passo [data-acao=ia-tudo]").count() == 1
     assert pagina.locator("#proximo-passo #prox-formato").count() == 1                               # o tamanho do texto ao lado do botão
     assert "Título original da captura" in pagina.inner_text("#sec-origem") and pagina.locator("#sec-origem >> text=Abrir na fonte").count() == 1
@@ -3504,13 +3504,13 @@ def test_assunto_mostra_os_passos_e_o_proximo_passo(pagina, limpo):
     assert pagina.locator("#a-cat").is_visible() and not pagina.locator("#a-pub").is_visible()
     pagina.click("text=Mais campos")
     assert pagina.locator("#a-pub").is_visible()
-    pagina.click("#proximo-passo >> text=Escrever sem IA")
-    pagina.click("text=Novo conteúdo")
-    pagina.wait_for_selector("text=Preparar o rascunho")
+    pagina.click("#proximo-passo >> text=Escrever sem IA")                                # cria o rascunho na hora (sem IA)
+    pagina.wait_for_selector("#proximo-passo >> text=Preparar o rascunho")
     pagina.click("form[data-form=conteudo] >> text=Enviar para revisão")
     pagina.wait_for_selector("#proximo-passo >> text=Conferir e aprovar o texto")
     pagina.click("form[data-form=conteudo] >> text=Aprovar")
     pagina.wait_for_selector("#proximo-passo >> text=Para o site: fundamentar")
+    assert pagina.locator("details.bloco-b.pronto[data-bloco=texto]").count() == 1
     limpo.execute("insert into radar_evidencias (assunto_id, captura_id, trecho_literal) values (%s, %s, %s)", (a, cap, TRECHO))
     pagina.reload()
     ir_aba(pagina, "Assuntos")
@@ -3519,11 +3519,10 @@ def test_assunto_mostra_os_passos_e_o_proximo_passo(pagina, limpo):
     assert pagina.locator("[data-acao=registrar-site]").count() == 0
     pagina.click("#proximo-passo >> text=Conferi na fonte oficial")
     pagina.wait_for_selector("#proximo-passo >> text=Publicar no site")
-    assert pagina.locator(".trilha li.feito").count() == 2
-    pagina.fill("[id^=site-url-]", "https://artecon.cnt.br/news/cbs")                # o registro manual continua valendo
+    assert pagina.locator("details.bloco-b.pronto[data-bloco=fonte]").count() == 1
+    pagina.fill("[id^=site-url-]", "https://artecon.cnt.br/news/cbs")                # o registro manual continua valendo (em “Levar adiante”)
     pagina.click("text=Registrar publicação no site")
-    pagina.wait_for_selector(".autorizacao li[data-canal=site].c-feito")
-    assert pagina.locator(".trilha li.feito").count() == 2                            # o passo 3 espera o Instagram e o Facebook
+    pagina.wait_for_selector(".canais-passo li[data-canal=site].c-feito")
     assert limpo.execute("select situacao_confirmacao from radar_assuntos where id = %s", (a,)).fetchone()[0] == "confirmado_oficialmente"
 
 
@@ -3557,7 +3556,7 @@ def test_assunto_leitor_ve_os_passos_sem_botoes(pagina, limpo):
     pagina.wait_for_selector("text=Painel do dia")
     ir_aba(pagina, "Assuntos")
     pagina.click("text=CBS na transição")
-    pagina.wait_for_selector(".trilha")
+    pagina.wait_for_selector("#sec-conteudos")
     assert pagina.locator("#proximo-passo").count() == 0 and pagina.locator("text=Gerar com IA").count() == 0
     assert pagina.locator("text=Preparar com IA").count() == 0
     # v0.26.0: nem com o rascunho (o “Preparar este texto” de quem edita) nem com o texto em revisão (o “Conferir com IA” e o “✓ Aprovar”)
@@ -3569,11 +3568,11 @@ def test_assunto_leitor_ve_os_passos_sem_botoes(pagina, limpo):
         limpo.execute("update radar_conteudos set status = %s where id = %s", (status, c))
         pagina.evaluate("desenhar()")
         pagina.wait_for_selector(f"form[data-form=conteudo][data-id='{c}']")
-        assert pagina.locator(".autorizacao button, .trilha button, #proximo-passo").count() == 0, status
+        assert pagina.locator("#proximo-passo").count() == 0, status
         assert pagina.locator("[data-acao=ia-tudo], [data-botao=revisar], [data-botao=aprovar], [data-acao=abrir-assumir]").count() == 0, status
         for texto in ("Preparar este texto", "Conferir com IA", "Enviar para revisão (sem IA)"):
             assert pagina.locator(f"text={texto}").count() == 0, (status, texto)
-    assert "Conferir e aprovar" in passo(pagina, "conferir").inner_text() and passo(pagina, "conferir").get_attribute("class") == "passo-a agora"
+    assert pagina.locator("#sec-conteudos > form[data-form=conteudo] details.bloco-b[data-bloco=texto][open]").count() == 1      # v0.149.0: o bloco Texto aberto
 
 
 def test_conteudo_novo_ja_nasce_com_capa_no_padrao_artecon(pagina, limpo):
@@ -3582,7 +3581,7 @@ def test_conteudo_novo_ja_nasce_com_capa_no_padrao_artecon(pagina, limpo):
     pagina.wait_for_selector("text=Painel do dia")
     ir_aba(pagina, "Assuntos")
     pagina.click("text=Título com")
-    pagina.click("text=Novo conteúdo")
+    pagina.click("[data-acao=novo-conteudo]")
     pagina.wait_for_selector("form[data-form=conteudo] > img.miniatura")
     img = limpo.execute("select id, largura, altura, left(dados, 23), length(dados) from radar_imagens").fetchall()
     assert len(img) == 1 and img[0][1:4] == (1200, 630, "data:image/jpeg;base64,") and 10000 < img[0][4] < 600000
@@ -3808,7 +3807,7 @@ def test_proximo_passo_nao_diz_concluido_com_pendencia(pagina, limpo):
     pagina.wait_for_selector("text=Painel do dia")
     ir_aba(pagina, "Assuntos")
     pagina.click("text=CBS na transição")
-    pagina.click("text=Novo conteúdo")
+    pagina.click("[data-acao=novo-conteudo]")
     pagina.wait_for_selector("text=Preparar o rascunho")
     pagina.click("form[data-form=conteudo] >> text=Enviar para revisão")
     pagina.wait_for_selector("form[data-form=conteudo] >> text=Rejeitar")
@@ -3820,7 +3819,7 @@ def test_proximo_passo_nao_diz_concluido_com_pendencia(pagina, limpo):
     pagina.wait_for_selector("#proximo-passo >> text=Publicar no site")
     pagina.fill("[id^=site-url-]", "https://artecon.cnt.br/news/cbs")
     pagina.click("text=Registrar publicação no site")
-    pagina.wait_for_selector(".autorizacao li[data-canal=site].c-feito")
+    pagina.wait_for_selector(".canais-passo li[data-canal=site].c-feito")
     # texto alterado e aprovado de novo depois do registro: não está concluído
     form = pagina.locator("form[data-form=conteudo]")
     form.locator("[name=corpo]").fill("Texto corrigido depois de publicado, com mais de trinta caracteres.")
@@ -3839,14 +3838,14 @@ def test_proximo_passo_nao_diz_concluido_com_pendencia(pagina, limpo):
     form.locator("[name=autor]").fill("")
     pagina.click("#proximo-passo >> text=Conferi na fonte oficial")
     pagina.wait_for_selector("#proximo-passo >> text=Atualizar o site e registrar de novo")
-    assert "rever" in pagina.inner_text(".trilha")
+    assert "rever" in pagina.inner_text(".canais-passo")
     pagina.fill("[id^=site-url-]", "https://artecon.cnt.br/news/cbs")
     pagina.click("text=Registrar publicação no site")
-    pagina.wait_for_selector(".autorizacao li[data-canal=site].c-feito")
+    pagina.wait_for_selector(".canais-passo li[data-canal=site].c-feito")
     limpo.execute("""insert into radar_redes_envios (conteudo_id, canal, legenda, conteudo_lido_em, situacao)
                      select id, k, '(não publicado neste canal)', atualizado_em, 'dispensado' from radar_conteudos, unnest(array['instagram','facebook']) k""")
     # segundo conteúdo em rascunho: o quadro avisa
-    pagina.click("text=Novo conteúdo")
+    pagina.click("[data-acao=novo-conteudo]")
     pagina.wait_for_selector("text=Há outro conteúdo deste assunto ainda em rascunho ou em revisão.")
     assert limpo.execute("select count(*) from radar_imagens").fetchone()[0] == 2            # uma capa por conteúdo, nenhuma sobrando
 
@@ -3867,7 +3866,7 @@ def test_capa_que_falha_e_avisada_e_botao_de_lote_acompanha_a_busca(pagina, limp
     pagina.route("**/rest/v1/radar_imagens**", lambda rota: rota.fulfill(status=500, body='{"message":"falha simulada"}', content_type="application/json"))
     ir_aba(pagina, "Assuntos")
     pagina.click("text=CBS na transição")
-    pagina.click("text=Novo conteúdo")
+    pagina.click("[data-acao=novo-conteudo]")
     pagina.wait_for_selector("text=A capa automática não pôde ser gerada agora")
     assert limpo.execute("select count(*), count(imagem_id) from radar_conteudos").fetchone() == (1, 0)
 
@@ -3923,43 +3922,50 @@ def test_capturas_abrem_com_as_dez_em_alta_e_a_repeticao_entra_junto_no_assunto(
 
 
 def test_assunto_abre_uma_etapa_de_cada_vez_e_guarda_o_que_foi_digitado(pagina, limpo):
+    """v0.149.0 (Modelo B): um bloco aberto de cada vez — abrir um fecha os outros —, o que foi digitado num bloco fechado não se perde,
+    e “Mostrar tudo numa página” abre todos (a escolha fica guardada)."""
     assunto_com_texto(limpo)
     por_etapas(pagina)
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
     ir_aba(pagina, "Assuntos")
     pagina.click("text=CBS na transição")
-    pagina.wait_for_selector(".trilha.passos3")
-    visiveis = lambda: [x for x in ("#sec-texto", "#sec-fundamentacao", "#sec-conteudos", "#sec-publicar") if pagina.locator(x).is_visible()]
-    assert [t.split("\n")[1] for t in pagina.locator(".trilha li").all_inner_texts()] == ["Preparar", "Conferir e aprovar", "Publicar"]
-    assert visiveis() == ["#sec-texto", "#sec-fundamentacao"]                             # sem conteúdo ainda: abre na fonte
-    assert "Ainda não pode ser publicado no site" not in pagina.inner_text("main")               # o aviso geral saiu: o "Próximo passo" já orienta
-    detalhes(pagina)                                                                      # os dados do assunto ficam ao lado, em qualquer passo
+    pagina.wait_for_selector("#sec-conteudos")
+    abertos = lambda: [x.get_attribute("data-bloco") for x in pagina.locator("details.bloco-b[open]").all()]
+    assert abertos() == ["fonte"]                                                         # sem conteúdo ainda: abre na fonte
+    assert not pagina.locator("#sec-texto").is_visible()                                  # o texto oficial fica em “Mais opções da fonte”
+    pagina.click("#mais-fonte summary")
+    assert pagina.locator("#sec-texto").is_visible() and pagina.locator("#sec-fundamentacao").is_visible()
+    assert "Ainda não pode ser publicado no site" not in pagina.inner_text("main")
+    detalhes(pagina)                                                                      # os dados do assunto ficam ao lado, em qualquer bloco
     pagina.fill("#a-titulo", "CBS na transição — título digitado")
-    pagina.click("#proximo-passo >> text=Escrever sem IA")                                # o botão do próximo passo troca de etapa
-    assert visiveis() == ["#sec-conteudos"]
-    pagina.click(".trilha li[data-passo=preparar]")                             # os passos do alto também
-    assert visiveis() == ["#sec-texto", "#sec-fundamentacao"]
-    pagina.click(".trilha li[data-passo=publicar]")
-    assert visiveis() == ["#sec-publicar"] and "depois que um conteúdo for aprovado" in pagina.inner_text("#sec-publicar")
-    assert pagina.input_value("#a-titulo") == "CBS na transição — título digitado"        # trocar de passo não perde o que foi digitado
+    pagina.click("#bloco-texto summary")
+    assert abertos() == ["texto"]                                                         # abrir um bloco fecha o outro
+    pagina.click("#bloco-fonte summary")
+    assert abertos() == ["fonte"] and pagina.locator("#sec-texto").is_visible()           # “Mais opções da fonte” continua aberto
+    assert "depois que o texto for aprovado" in pagina.inner_text("#sec-publicar")
+    assert pagina.input_value("#a-titulo") == "CBS na transição — título digitado"        # trocar de bloco não perde o que foi digitado
     pagina.click("text=Salvar dados do assunto")
     pagina.wait_for_selector("text=Assunto salvo.")
-    assert visiveis() == ["#sec-publicar"]                                                # depois de salvar, continua no mesmo passo
-    pagina.click(".trilha li[data-passo=conferir]")
-    pagina.click("text=Novo conteúdo")
+    assert abertos() == ["fonte"]                                                         # depois de salvar, continua no mesmo bloco
+    pagina.click("#bloco-fonte [data-acao=novo-conteudo]")
     pagina.wait_for_selector("form[data-form=conteudo]")
-    assert visiveis() == ["#sec-conteudos"]
+    assert abertos() == ["texto"]                                                         # o texto novo abre no bloco Texto
     assert pagina.locator("form[data-form=conteudo] [name=fonte_credito]").input_value() == "Receita Federal do Brasil"   # fonte já preenchida
-    # reabrir o assunto: agora há conteúdo, abre direto nele
-    pagina.click("text=Voltar para a lista")
+    # o digitado no Texto sobrevive a uma ação feita com o bloco fechado
+    pagina.fill("form[data-form=conteudo] [name=autor]", "Equipe Artecon")
+    pagina.click("form[data-form=conteudo] details.bloco-b[data-bloco=legendas] summary")
+    assert abertos() == ["legendas"]
+    # reabrir o assunto: agora há conteúdo, abre direto no Texto
+    pagina.evaluate("document.querySelector('form[data-form=conteudo] [name=autor]').value = ''")
+    pagina.click("text=Voltar aos assuntos")
     pagina.click("text=CBS na transição — título digitado")
     pagina.wait_for_selector("form[data-form=conteudo]")
-    assert visiveis() == ["#sec-conteudos"]
+    assert abertos() == ["texto"]
     # quem prefere vê tudo numa página; a escolha fica guardada
     pagina.click("text=Mostrar tudo numa página")
-    pagina.wait_for_selector("text=Mostrar um passo de cada vez")
-    assert len(visiveis()) == 4
+    pagina.wait_for_selector("text=Mostrar um bloco de cada vez")
+    assert abertos() == ["fonte", "texto", "arte", "legendas"]
     assert pagina.evaluate("localStorage.getItem('radar_tudo')") == "1"
     assert sem_rolagem_lateral(pagina)
     pagina.screenshot(path=str(FOTOS / "12-assunto-etapas.png"), full_page=True)
@@ -3972,7 +3978,7 @@ def test_texto_copiado_da_fonte_e_apontado_e_impede_a_aprovacao(pagina, limpo):
     pagina.wait_for_selector("text=Painel do dia")
     ir_aba(pagina, "Assuntos")
     pagina.click("text=CBS na transição")
-    pagina.click("text=Novo conteúdo")
+    pagina.click("[data-acao=novo-conteudo]")
     form = pagina.locator("form[data-form=conteudo]")
     def salvar(texto):                                  # espera a tela ser redesenhada com o texto gravado (o recado anterior pode ainda estar à vista)
         antes = form.get_attribute("data-lido")
@@ -4051,7 +4057,7 @@ def test_texto_igual_com_a_fonte_citada_so_e_aprovado_entre_aspas_e_o_do_boletim
     pagina.wait_for_selector("text=Painel do dia")
     ir_aba(pagina, "Assuntos")
     pagina.click("text=CBS na transição")
-    pagina.click("text=Novo conteúdo")
+    pagina.click("[data-acao=novo-conteudo]")
     form = pagina.locator("form[data-form=conteudo]")
     def salvar(texto, fonte=None):
         antes = form.get_attribute("data-lido")
@@ -4209,7 +4215,7 @@ def test_aviso_de_pontos_a_conferir_e_amarelo_e_o_texto_gerado_pede_a_fonte_cita
     pagina.wait_for_selector("text=Painel do dia")
     ir_aba(pagina, "Assuntos")
     pagina.click("text=CBS na transição")
-    pagina.click("text=Gerar texto com IA")
+    pagina.click("text=Criar assunto com IA")
     pagina.wait_for_selector("#recado .aviso >> text=ponto(s) a conferir")
     assert pagina.locator("#recado .erro").count() == 0
     sistema = [x["corpo"]["system"] for x in openai["pedidos"] if x["corpo"].get("tool_choice", {}).get("name") == "conteudo"][-1]
@@ -4254,6 +4260,7 @@ def test_repeticao_de_assunto_em_andamento_pode_ser_separada_e_a_de_assunto_igno
 
 
 def test_digitacao_em_outra_etapa_nao_se_perde_por_acao_feita_em_outra(pagina, limpo):
+    """v0.149.0 (Modelo B): o que foi digitado num bloco fechado não se perde quando uma ação feita em outro bloco redesenha a tela."""
     a, _ = assunto_com_texto(limpo)
     limpo.execute("insert into radar_conteudos (assunto_id, formato, titulo, corpo) values (%s, 'informativo', 'CBS na nota', 'Texto do conteúdo com tamanho suficiente.')", (a,))
     por_etapas(pagina)
@@ -4263,43 +4270,39 @@ def test_digitacao_em_outra_etapa_nao_se_perde_por_acao_feita_em_outra(pagina, l
     pagina.click("text=CBS na transição")
     pagina.wait_for_selector("form[data-form=conteudo]")
     pagina.fill("form[data-form=conteudo] [name=corpo]", "Texto digitado e ainda não salvo, com tamanho suficiente para valer.")
-    # os passos do alto respondem ao teclado
-    passo = pagina.locator(".trilha li").first
-    assert passo.get_attribute("role") == "button" and passo.get_attribute("tabindex") == "0"
-    passo.focus()
+    # os blocos respondem ao teclado (o resumo do bloco é o botão)
+    pagina.locator("#bloco-fonte summary").focus()
     pagina.keyboard.press("Enter")
-    assert pagina.locator("#sec-fundamentacao").is_visible() and not pagina.locator("#sec-conteudos").is_visible()
-    # salvar em OUTRA etapa redesenha a tela: o que estava digitado e não salvo na etapa Conteúdo continua lá
+    assert pagina.locator("#bloco-fonte").get_attribute("open") is not None and not pagina.locator("form[data-form=conteudo] [name=corpo]").is_visible()
+    # salvar em OUTRO bloco redesenha a tela: o que estava digitado e não salvo no Texto continua lá
     detalhes(pagina)
     pagina.fill("#a-titulo", "CBS na transição — novo título")
     pagina.click("text=Salvar dados do assunto")
     pagina.wait_for_selector("text=Assunto salvo.")
     assert limpo.execute("select titulo from radar_assuntos where id = %s", (a,)).fetchone()[0] == "CBS na transição — novo título"
     assert limpo.execute("select corpo from radar_conteudos").fetchone()[0] == "Texto do conteúdo com tamanho suficiente."
-    # ação que não pode seguir com alteração pendente diz em que etapa ela está
+    # ação que não pode seguir com alteração pendente diz em que bloco ela está
     pagina.click("text=Mostrar tudo numa página")
-    pagina.wait_for_selector("#recado .erro >> text=alterações não salvas no passo “2. Conferir e aprovar”")
-    pagina.click(".trilha li[data-passo=conferir]")
+    pagina.wait_for_selector("#recado .erro >> text=alterações não salvas em “2. Texto”")
+    pagina.click("form[data-form=conteudo] details.bloco-b[data-bloco=texto] > summary")
     assert pagina.input_value("form[data-form=conteudo] [name=corpo]").startswith("Texto digitado e ainda não salvo")
-    # com conteúdo e sem fundamentação confirmada, a etapa Conteúdo explica por que ainda não dá para registrar no site
-    assert "Ainda não pode ser publicado no site." in pagina.inner_text("section[data-etapa=conteudo]")
     # lista trocada (e não salva) nos dados do assunto: salvar o conteúdo não a desfaz
     pagina.select_option("#a-rel", "baixa")
-    pagina.click(".trilha li[data-passo=conferir]")
     pagina.click("form[data-form=conteudo] >> text=Salvar")
     pagina.wait_for_selector("text=Conteúdo salvo")
     assert limpo.execute("select corpo from radar_conteudos").fetchone()[0].startswith("Texto digitado e ainda não salvo")
     assert pagina.evaluate("document.querySelector('#a-rel').value") == "baixa"
     assert limpo.execute("select relevancia from radar_assuntos where id = %s", (a,)).fetchone()[0] != "baixa"
-    # formulário aberto na hora (evidência) e preenchido, escondido em outra etapa: a ação é barrada com o aviso
-    pagina.click(".trilha li[data-passo=preparar]")
+    # formulário aberto na hora (evidência) e preenchido, escondido em outro bloco: a ação é barrada com o aviso
+    pagina.click("#bloco-fonte summary")
+    pagina.click("#mais-fonte summary")
     pagina.click("text=Usar trecho selecionado como evidência")
     pagina.wait_for_selector("#form-evidencia form")
     pagina.fill("#form-evidencia textarea", "trecho digitado e ainda não registrado")
-    pagina.click(".trilha li[data-passo=conferir]")
+    pagina.click("form[data-form=conteudo] details.bloco-b[data-bloco=texto] > summary")
     pagina.fill("form[data-form=conteudo] [name=autor]", "Equipe Artecon")
     pagina.click("form[data-form=conteudo] >> text=Salvar")
-    pagina.wait_for_selector("#recado .erro >> text=alterações não salvas no passo “1. Preparar”")
+    pagina.wait_for_selector("#recado .erro >> text=alterações não salvas em “1. Fonte e preparo”")
     assert limpo.execute("select autor from radar_conteudos").fetchone()[0] is None
     # o aviso não deixa a tela "ocupada": as próximas ações continuam funcionando (v0.9.1)
     assert pagina.evaluate("OCUPADO") is False and not pagina.evaluate("document.body.classList.contains('ocupado')")
@@ -4432,7 +4435,7 @@ def test_so_o_administrador_autoriza_e_pode_cancelar(pagina, limpo):
     pagina.click("text=Autorizar publicação no site")
     pagina.wait_for_selector("text=Publicação autorizada.")
     assert limpo.execute("select situacao, categoria, autorizado_por::text from radar_site_envios").fetchone() == ("autorizado", "Tributário", ADMIN)
-    assert "Aguardando o robô publicar" in pagina.inner_text("#proximo-passo") and "aguardando o robô" in pagina.inner_text(".trilha")
+    assert "Aguardando o robô publicar" in pagina.inner_text("#proximo-passo") and "aguardando o robô" in pagina.inner_text(".canais-passo")
     pagina.screenshot(path=str(FOTOS / "14-publicar-autorizado.png"), full_page=True)
     pagina.click("text=Cancelar autorização")
     pagina.wait_for_selector("text=Autorização cancelada.")
@@ -4446,8 +4449,8 @@ def test_so_o_administrador_autoriza_e_pode_cancelar(pagina, limpo):
     assert "Publicação não concluída" in pagina.inner_text("#proximo-passo") and "o site exigiu a verificação" in pagina.inner_text("#proximo-passo")
     limpo.execute("insert into radar_divulgacoes (conteudo_id, url, publicado_em) values (%s, 'https://artecon.cnt.br/news/view/cbs', current_date)", (c,))
     pagina.evaluate("desenhar()")                                                          # redesenha a tela aberta
-    pagina.wait_for_selector(".autorizacao li[data-canal=site].c-feito")
-    assert pagina.locator(".trilha li.feito").count() == 2                            # o passo 3 espera o Instagram e o Facebook
+    pagina.wait_for_selector(".canais-passo li[data-canal=site].c-feito")
+    assert pagina.locator("details.bloco-b.pronto[data-bloco=texto]").count() == 1                            # o passo 3 espera o Instagram e o Facebook
 
 
 def test_noticia_ja_no_site_nao_oferece_autorizar_de_novo(pagina, limpo):
@@ -5195,7 +5198,7 @@ def test_aviso_de_publicacao_tem_os_botoes_e_o_administrador_libera_com_motivo(p
     pagina.fill("#motivo-liberar", "Confirmado por telefone com a Receita Federal")
     pagina.press("#motivo-liberar", "Enter")
     pagina.wait_for_selector("text=Publicação liberada sem a fundamentação oficial")
-    assert pagina.locator(".autorizacao li[data-passo=preparar] >> text=Motivo: Confirmado por telefone com a Receita Federal").count() == 1
+    assert pagina.locator("#bloco-fonte >> text=Motivo: Confirmado por telefone com a Receita Federal").count() == 1
     assert limpo.execute("select liberado_sem_base_motivo from radar_assuntos where id = %s", (a,)).fetchone()[0].startswith("Confirmado")
     assert pagina.locator(".aviso:visible", has_text="Ainda não pode ser publicado no site").count() == 0
 
@@ -5217,9 +5220,8 @@ def test_texto_para_analise_transformado_vai_para_baixo_e_o_passo_4_diz_o_que_fa
     assert ids[-1] == analise and len(ids) == 2                                   # a cópia vem antes do texto para análise
     assert pagina.locator("text=Transformar em texto para publicar").count() == 0   # não dá para transformar de novo
     assert pagina.locator("text=já foi transformado em texto para publicar").count() == 1
-    pagina.click(".trilha li[data-passo=publicar]")
-    pagina.wait_for_selector("text=Ainda não há conteúdo aprovado.")
-    pagina.click("#sec-publicar >> text=Ir para o conteúdo")
+    pagina.wait_for_selector("#sec-publicar >> text=Ainda não há conteúdo aprovado.")      # v0.149.0: o quadro Publicar fica ao lado
+    pagina.click("#sec-publicar >> text=Ir para o texto")
     assert pagina.locator(f"form[data-form=conteudo][data-id='{ids[0]}']").is_visible()
 
 
@@ -5232,34 +5234,32 @@ def test_trilha_de_autorizacao_mostra_um_passo_de_cada_vez_com_os_botoes(pagina,
     entrar(pagina, "admin@artecon.test")
     pagina.wait_for_selector("text=Painel do dia")
     abrir_assunto(pagina, "Desenrola na trilha")
-    trilha = pagina.locator(".autorizacao")
-    agora = lambda: trilha.locator("li.agora").get_attribute("data-passo")
-    # só o texto para análise e sem fonte oficial: o passo de agora é o 1 (Preparar), com "Publicar mesmo assim"; v0.26.0: três passos
-    assert agora() == "preparar" and trilha.locator("li.agora .btn").count() >= 2
-    assert trilha.locator("li[data-passo=conferir] .btn").count() == 0 and "aguardando" in trilha.locator("li[data-passo=conferir]").inner_text().lower()
-    assert "aguardando" in trilha.locator("li[data-passo=publicar]").inner_text().lower()
-    trilha.locator("li.agora .btn", has_text="Publicar mesmo assim").click()
+    prox = pagina.locator("#proximo-passo")
+    agora = lambda: prox.get_attribute("data-passo")
+    # só o texto para análise e sem fonte oficial: o passo de agora é o 1 (Preparar), com "Publicar mesmo assim"; v0.149.0: o Publicar espera
+    assert agora() == "preparar" and prox.locator(".btn").count() >= 2
+    assert "Ainda não há conteúdo aprovado" in pagina.inner_text("#sec-publicar") and pagina.locator("#sec-publicar [data-acao=autorizar-site]").count() == 0
+    prox.locator(".btn", has_text="Publicar mesmo assim").click()
     pagina.fill("#motivo-liberar", "curto")
     pagina.click("text=Liberar sem fonte oficial")
     pagina.wait_for_selector("text=Escreva um motivo com pelo menos 10 caracteres.")
     pagina.fill("#motivo-liberar", "Autorizado pelo responsável técnico")
     pagina.click("text=Liberar sem fonte oficial")
-    pagina.wait_for_selector(".autorizacao li[data-passo=preparar] >> text=Transformar em texto para publicar")
-    # a liberação fica na linha da fonte do passo 1, com o motivo e, para o administrador, "Desfazer"
-    assert "Motivo: Autorizado pelo responsável técnico" in trilha.locator("li[data-passo=preparar]").inner_text()
-    assert trilha.locator("li[data-passo=preparar] >> text=Desfazer").count() == 1
-    # transformar e preparar o rascunho (passo 1), enviar e aprovar (passo 2), publicar (passo 3) — tudo pela trilha
-    assert agora() == "preparar"
+    pagina.wait_for_selector("#proximo-passo[data-passo=preparar] >> text=Transformar em texto para publicar")
+    # a liberação fica na linha da fonte do bloco 1, com o motivo e, para o administrador, "Desfazer"
+    assert "Motivo: Autorizado pelo responsável técnico" in pagina.inner_text("#bloco-fonte")
+    assert pagina.locator("#bloco-fonte >> text=Desfazer").count() == 1 and pagina.locator("details.bloco-b.pronto[data-bloco=fonte]").count() == 1
+    # transformar e preparar o rascunho, enviar e aprovar, publicar — tudo pelo Próximo passo
     pagina.once("dialog", lambda d: d.accept())
-    trilha.locator("li.agora .btn", has_text="Transformar em texto para publicar").click()
-    pagina.wait_for_selector(".autorizacao li[data-passo=preparar].agora >> text=Preparar o rascunho")
-    trilha.locator("li.agora .btn", has_text="Enviar para revisão (sem IA)").click()
-    pagina.wait_for_selector(".autorizacao li[data-passo=conferir].agora")
-    trilha.locator("li.agora .btn", has_text="Aprovar").click()
-    pagina.wait_for_selector(".autorizacao li[data-passo=publicar].agora")
-    assert pagina.locator(".trilha li.feito").count() == 2
+    prox.locator(".btn", has_text="Transformar em texto para publicar").click()
+    pagina.wait_for_selector("#proximo-passo[data-passo=preparar] >> text=Preparar o rascunho")
+    prox.locator(".btn", has_text="Enviar para revisão (sem IA)").click()
+    pagina.wait_for_selector("#proximo-passo[data-passo=conferir]")
+    prox.locator(".btn", has_text="Aprovar").click()
+    pagina.wait_for_selector("#proximo-passo[data-passo=publicar]")
+    assert pagina.locator("details.bloco-b.pronto[data-bloco=texto]").count() == 1
     assert limpo.execute("select count(*) from radar_conteudos where assunto_id = %s and status = 'aprovado'", (a,)).fetchone()[0] == 1
-    trilha.locator("li.agora .btn", has_text="Ir para publicar").click()
+    prox.locator(".btn", has_text="Ir para publicar").click()
     assert pagina.locator("[data-acao=autorizar-site]").is_visible()
 
 
@@ -5270,8 +5270,8 @@ def test_trilha_desfaz_a_liberacao_e_leitor_nao_ve_botoes(pagina, limpo):
     entrar(pagina, "leitor@artecon.test")
     pagina.wait_for_selector("text=Painel do dia")
     abrir_assunto(pagina, "Liberado e desfeito")
-    assert pagina.locator(".autorizacao .btn").count() == 0 and pagina.locator(".autorizacao >> text=Desfazer").count() == 0
-    assert pagina.locator(".autorizacao li.agora").get_attribute("data-passo") == "preparar"
+    assert pagina.locator("#proximo-passo").count() == 0 and pagina.locator("text=Desfazer").count() == 0
+    assert pagina.locator("#bloco-fonte").get_attribute("open") is not None and "Liberada sem a fonte oficial" in pagina.inner_text("#bloco-fonte summary")
 
 
 # ------------------------------------------------------------ v0.13.0 — Instagram e Facebook na trilha
@@ -5304,20 +5304,20 @@ def test_redes_na_trilha_monta_imagem_e_legenda_publica_e_dispensa(pagina, limpo
     entrar(pagina, "admin@artecon.test")
     pagina.wait_for_selector("text=Painel do dia")
     abrir_por_id(pagina, a)
-    trilha = pagina.locator(".autorizacao")
-    assert trilha.locator("li.agora").get_attribute("data-passo") == "publicar" and trilha.locator("li[data-canal=instagram].c-vez").count() == 1
+    trilha = pagina.locator("#sec-publicar")
+    assert pagina.locator("#proximo-passo").get_attribute("data-passo") == "publicar" and pagina.locator(".canais-passo li[data-canal=instagram].c-vez").count() == 1
     pagina.wait_for_function("() => /^data:image\\/jpeg;base64,/.test(document.querySelector('#rede-imagem')?.getAttribute('src') || '')")
     tamanho = pagina.evaluate("() => { const i = document.querySelector('#rede-imagem'); return [i.naturalWidth, i.naturalHeight]; }")
     # v0.25.0: a imagem da publicação, a mesma do site (a capa padrão, 1200×630), e não mais a arte vertical 4:5 (1080×1350) da v0.20.0
     site = limpo.execute("select i.dados from radar_imagens i join radar_conteudos c on c.imagem_id = i.id where c.id = %s", (c,)).fetchone()[0]
     assert tamanho == [1200, 630] and pagina.get_attribute("#rede-imagem", "src") == site
     assert pagina.locator(".arte-campos, .arte-chamada, .arte-apoio, .arte-fundo").count() == 0
-    assert "A mesma imagem do site." in pagina.inner_text(".autorizacao li.agora")
+    assert "A mesma imagem do site." in pagina.inner_text("#proximo-passo")
     legenda = pagina.input_value("#rede-legenda")
     assert legenda.startswith("Informativo de teste") and "link na bio" in legenda and "#Contabilidade" in legenda and "**" not in legenda
     pagina.fill("#rede-legenda", legenda + "\n\nEditado na tela.")
     pagina.screenshot(path=str(FOTOS / "30-redes-instagram.png"), full_page=True)
-    trilha.locator("li.agora .btn", has_text="Autorizar e publicar no Instagram").click()
+    pagina.locator("#proximo-passo .btn", has_text="Autorizar e publicar no Instagram").click()
     pagina.wait_for_selector("text=Publicado no Instagram.")
     linha = limpo.execute("select canal, legenda, autorizado_por::text from radar_redes_envios").fetchone()
     assert linha[0] == "instagram" and linha[1].endswith("Editado na tela.") and linha[2] == ADMIN
@@ -5325,12 +5325,12 @@ def test_redes_na_trilha_monta_imagem_e_legenda_publica_e_dispensa(pagina, limpo
     assert "Imagem ilustrativa gerada por IA" not in linha[1]                 # a capa padrão não é da IA
     assert pedidos[-1]["acao"] == "publicar"
     # Facebook: a legenda leva o link clicável do site; o administrador escolhe não publicar
-    assert trilha.locator("li.agora").get_attribute("data-passo") == "publicar" and trilha.locator("li[data-canal=facebook].c-vez").count() == 1
+    assert pagina.locator("#proximo-passo").get_attribute("data-passo") == "publicar" and pagina.locator(".canais-passo li[data-canal=facebook].c-vez").count() == 1
     assert "Leia a matéria completa: https://artecon.cnt.br/news/view/cbs" in pagina.input_value("#rede-legenda")
-    assert "ver no Instagram" in trilha.locator("li[data-canal=instagram]").inner_text()
-    trilha.locator("li.agora .btn", has_text="Não publicar no Facebook").click()
+    assert "ver no Instagram" in pagina.locator(".canais-passo li[data-canal=instagram]").inner_text()
+    pagina.locator("#proximo-passo .btn", has_text="Não publicar no Facebook").click()
     pagina.wait_for_selector("text=Concluído: publicado no site e no Instagram")
-    assert trilha.locator("li[data-canal=facebook] >> text=Desfazer").count() == 1
+    assert pagina.locator(".canais-passo li[data-canal=facebook] >> text=Desfazer").count() == 1
     # Publicações › Canais
     pagina.click("nav.abas >> text=Publicações")
     pagina.wait_for_selector("#tab-canais")
@@ -5363,7 +5363,7 @@ def test_redes_sem_a_funcao_instalada_a_autorizacao_fica_guardada(pagina, limpo)
     pagina.click("text=Autorizar e publicar no Instagram")
     pagina.wait_for_selector("text=A função radar-redes ainda não foi instalada")
     assert limpo.execute("select situacao from radar_redes_envios").fetchone()[0] == "autorizado"
-    assert pagina.locator(".autorizacao li.agora >> text=Publicar agora").count() == 1
+    assert pagina.locator("#proximo-passo >> text=Publicar agora").count() == 1
     pagina.click("text=Cancelar autorização")
     pagina.wait_for_selector("#rede-legenda")                                              # volta a montar a publicação
     assert limpo.execute("select situacao from radar_redes_envios").fetchone()[0] == "cancelado"
@@ -5382,7 +5382,7 @@ def test_redes_cancelada_no_meio_do_envio_pede_conferi_antes_de_autorizar_de_nov
     pagina.wait_for_selector("text=Painel do dia")
     abrir_por_id(pagina, a)
     pagina.wait_for_function("() => /^data:image/.test(document.querySelector('#rede-imagem')?.getAttribute('src') || '')")
-    passo = pagina.locator(".autorizacao li.agora")
+    passo = pagina.locator("#proximo-passo")
     assert "Cancelada no meio do envio" in passo.inner_text() and passo.locator("#rede-conferi").count() == 1
     assert pagina.locator(f"#faltam-conferi-instagram-{c}").count() == 1 and pagina.locator(f"#faltam-conferi-facebook-{c}").count() == 0
     passo.locator(".btn", has_text="Autorizar e publicar no Instagram").click()
@@ -5446,7 +5446,7 @@ def test_noticia_em_carrossel_escolhida_no_canal_desenha_as_laminas_e_autoriza_c
     assert len(telas) == 4 and pagina.inner_text("#rede-laminas-avisos").strip() == ""      # a capa + 3 cartões, sem corte
     assert "Carrossel: vai ao ar exatamente o que aparece abaixo" in pagina.inner_text(".rede-carrossel-aviso")
     limpar_recados(pagina)
-    pagina.locator(".autorizacao li.agora .btn", has_text="Autorizar e publicar no Instagram (carrossel)").click()
+    pagina.locator("#proximo-passo .btn", has_text="Autorizar e publicar no Instagram (carrossel)").click()
     pagina.wait_for_selector("text=Publicado no Instagram.")
     canal, legenda, imagem, artes = limpo.execute("select canal, legenda, imagem, artes from radar_redes_envios").fetchone()
     assert (canal, imagem) == ("instagram", None) and legenda.startswith("Legenda do kit para o Instagram") and len(artes) == 4
@@ -5630,7 +5630,7 @@ def test_redes_editor_ve_o_passo_sem_os_botoes(pagina, limpo):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
     abrir_por_id(pagina, a)
-    assert "Falta o administrador autorizar" in pagina.inner_text(".autorizacao li.agora") and pagina.locator("#rede-legenda").count() == 0
+    assert "Falta o administrador autorizar" in pagina.inner_text("#proximo-passo") and pagina.locator("#rede-legenda").count() == 0
 
 
 # ------------------------------------------------------------ v0.14.0 — verificação em fontes oficiais
@@ -5659,8 +5659,8 @@ def test_verificacao_em_fontes_oficiais_mostra_o_resultado_e_traz_a_pagina_para_
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
     abrir_assunto(pagina, "Prazo do Simples prorrogado")
-    assert pagina.locator(".autorizacao li.agora .btn", has_text="Verificar em fontes oficiais").count() == 1
-    pagina.locator(".autorizacao li.agora .btn", has_text="Verificar em fontes oficiais").click()
+    assert pagina.locator("#proximo-passo .btn", has_text="Verificar em fontes oficiais").count() == 1
+    pagina.locator("#proximo-passo .btn", has_text="Verificar em fontes oficiais").click()
     pagina.wait_for_selector("#sec-verificacao >> text=Receita Federal")
     painel = pagina.inner_text("#sec-verificacao")
     assert "confirmada" in painel and "A Receita Federal confirma" in painel and "2 busca(s)" in painel
@@ -5702,7 +5702,7 @@ def test_legenda_com_marca_verificar_nao_e_autorizada(pagina, limpo):
     abrir_por_id(pagina, a)
     pagina.wait_for_function("() => /^data:image\\/jpeg;base64,/.test(document.querySelector('#rede-imagem')?.getAttribute('src') || '')")
     pagina.fill("#rede-legenda", pagina.input_value("#rede-legenda") + "\n\nPrazo: [VERIFICAR data]")
-    pagina.locator(".autorizacao li.agora .btn", has_text="Autorizar e publicar no Instagram").click()
+    pagina.locator("#proximo-passo .btn", has_text="Autorizar e publicar no Instagram").click()
     pagina.wait_for_selector("#recado .erro >> text=Resolva antes de publicar no Instagram: 1 ponto(s)")
     assert limpo.execute("select count(*) from radar_redes_envios").fetchone()[0] == 0
 
@@ -6183,7 +6183,7 @@ def test_publicar_em_todos_de_uma_vez(pagina, limpo):
     assert [x[0] for x in limpo.execute("select imagem from radar_redes_envios order by canal").fetchall()] == [site, site]
     assert redes[0][3].endswith("Editado na tela.") and "{LINK DO SITE}" in redes[0][3]
     assert "saem logo depois que a notícia entrar no site" in pagina.inner_text("#proximo-passo")
-    assert "vai junto com o site" in pagina.inner_text(".autorizacao li[data-canal=instagram]")
+    assert "vai junto com o site" in pagina.inner_text(".canais-passo li[data-canal=instagram]")
     assert pagina.locator(f"#todos-{c}").count() == 0                                      # já autorizado: o quadro some
     # varredura geral (v0.22.0): com o site na vez do robô, nada de "Registrar publicação no site" à mão (o banco recusa: RADAR145)
     assert pagina.locator(f"#site-url-{c}").count() == 0 and pagina.locator("form[data-form=conteudo] .registrar-site-robo").count() == 1
@@ -6249,7 +6249,7 @@ def test_publicar_em_todos_pela_aba_publicacoes_e_o_robo_e_acionado_na_hora(pagi
     assert pagina.locator("#tab-pendentes >> text=Publicar em todos").count() == 1
     pagina.locator("#tab-canais tr", has_text="Informativo de teste").locator("[data-canal=site] >> text=Publicar em todos").click()
     pagina.wait_for_selector(f"#todos-{c}[open]")
-    assert pagina.locator("section[data-etapa=publicar]").is_visible()
+    assert pagina.locator("#sec-publicar").is_visible()
     pagina.select_option(f"#site-cat-{c}", "Tributário")
     pagina.wait_for_function(f"() => /^data:image\\/jpeg;base64,/.test(document.querySelector('#todos-imagem-{c}')?.getAttribute('src') || '')")
     pagina.click(f"#todos-{c} >> text=Autorizar e publicar em todos")
@@ -6286,7 +6286,7 @@ def test_publicar_nos_canais_que_faltam_depois_do_site(pagina, limpo):
     assert "Leia a matéria completa: https://artecon.cnt.br/news/view/cbs" in pagina.input_value(f"#faltam-legenda-facebook-{c}")   # o link real
     assert "link na bio" in pagina.input_value(f"#faltam-legenda-instagram-{c}")
     # a trilha também leva até lá, sem obrigar a concluir o Instagram antes do Facebook
-    assert pagina.locator(".autorizacao li.agora >> text=Publicar nos canais que faltam").count() == 1
+    assert pagina.locator("#proximo-passo >> text=Publicar nos canais que faltam").count() == 1
     pagina.click(f"#faltam-{c} >> text=Publicar nos que faltam")
     pagina.wait_for_selector("text=Publicado no Instagram. Publicado no Facebook.")
     assert [p["acao"] for p in pedidos] == ["publicar", "publicar"]
@@ -6493,8 +6493,8 @@ def test_redes_usam_a_imagem_da_publicacao_e_a_legenda_leva_a_identificacao_sem_
     assert pagina.evaluate("() => { const i = document.querySelector('#rede-imagem'); return [i.naturalWidth, i.naturalHeight]; }") == [1200, 630]
     assert pagina.locator(".arte-campos, .arte-chamada, .arte-apoio, .arte-fundo, .arte-corte").count() == 0
     assert pagina.evaluate("typeof desenharArte") == "undefined" and pagina.evaluate("typeof montarArtesPeca") == "function"   # a da Pauta fica
-    assert "falta o CNPJ e o CRC" in pagina.inner_text(".autorizacao li.agora .identificacao-falta")
-    assert "A legenda sai só com “Artecon Artes Contábeis ME”" in pagina.inner_text(".autorizacao li.agora .identificacao-falta")
+    assert "falta o CNPJ e o CRC" in pagina.inner_text("#proximo-passo .identificacao-falta")
+    assert "A legenda sai só com “Artecon Artes Contábeis ME”" in pagina.inner_text("#proximo-passo .identificacao-falta")
     hashtags = "#Contabilidade #ArteconContabeis #LegislacaoFederal"
     assert pagina.input_value("#rede-legenda").endswith("Fonte: Receita Federal\n\nArtecon Artes Contábeis ME\n\n" + hashtags)
     assert not re.search(r"CNPJ|CRC|X{2,}|0{2}\.0{3}", pagina.input_value("#rede-legenda"))     # nada inventado
@@ -6534,7 +6534,7 @@ def test_redes_com_a_imagem_da_ia_levam_a_mesma_imagem_e_a_linha_do_aviso_na_leg
     pagina.wait_for_function(IMAGEM_PRONTA)
     site = limpo.execute("select i.dados from radar_imagens i join radar_conteudos c on c.imagem_id = i.id where c.id = %s", (c,)).fetchone()[0]
     assert pagina.get_attribute("#rede-imagem", "src") == site
-    assert "A mesma imagem do site, com o aviso “Imagem ilustrativa gerada por IA” no canto." in pagina.inner_text(".autorizacao li.agora")
+    assert "A mesma imagem do site, com o aviso “Imagem ilustrativa gerada por IA” no canto." in pagina.inner_text("#proximo-passo")
     # o administrador vê a imagem inteira, na proporção dela, com o aviso do canto (e não o miolo numa caixa 4:5)
     for img in ("#rede-imagem", f"#faltam-imagem-{c}"):
         caixa, imagem_tela = _proporcoes(pagina, img)
@@ -6550,7 +6550,7 @@ def test_redes_com_a_imagem_da_ia_levam_a_mesma_imagem_e_a_linha_do_aviso_na_leg
     assert pagina.input_value("#rede-legenda").endswith("Imagem ilustrativa gerada por IA.\n\n" + linha + "\n\n#CBS #ReformaTributaria #DocumentoFiscal")
     # sem a linha do aviso: não autoriza
     pagina.fill("#rede-legenda", pagina.input_value("#rede-legenda").replace("Imagem ilustrativa gerada por IA.\n\n", ""))
-    pagina.locator(".autorizacao li.agora .btn", has_text="Autorizar e publicar no Instagram").click()
+    pagina.locator("#proximo-passo .btn", has_text="Autorizar e publicar no Instagram").click()
     erro = pagina.wait_for_selector("#recado .erro >> text=A imagem desta publicação foi gerada por IA").inner_text()
     assert "a legenda do Instagram precisa ter a linha “Imagem ilustrativa gerada por IA.” (antes da identificação legal)" in erro
     assert limpo.execute("select count(*) from radar_redes_envios").fetchone()[0] == 0
@@ -6578,20 +6578,20 @@ def test_redes_com_a_capa_antiga_montada_com_a_ilustracao_levam_a_linha_do_aviso
     pagina.wait_for_function(IMAGEM_PRONTA)
     site = limpo.execute("select i.dados from radar_imagens i join radar_conteudos c on c.imagem_id = i.id where c.id = %s", (c,)).fetchone()[0]
     assert pagina.get_attribute("#rede-imagem", "src") == site
-    passo = pagina.inner_text(".autorizacao li.agora")
+    passo = pagina.inner_text("#proximo-passo")
     assert "capa montada com a ilustração da IA antes da v0.25.0" in passo and "a legenda leva a linha “Imagem ilustrativa gerada por IA.”" in passo
     linha = "Artecon Artes Contábeis ME · CNPJ 11.222.333/0001-81 · CRC-SC 012345/O-6"
     assert pagina.input_value("#rede-legenda").endswith("Imagem ilustrativa gerada por IA.\n\n" + linha + "\n\n#Contabilidade #ArteconContabeis #LegislacaoFederal")
     assert pagina.input_value(f"#faltam-legenda-facebook-{c}").endswith("Imagem ilustrativa gerada por IA.\n\n" + linha)
     pagina.fill("#rede-legenda", pagina.input_value("#rede-legenda").replace("Imagem ilustrativa gerada por IA.\n\n", ""))
-    pagina.locator(".autorizacao li.agora .btn", has_text="Autorizar e publicar no Instagram").click()
+    pagina.locator("#proximo-passo .btn", has_text="Autorizar e publicar no Instagram").click()
     pagina.wait_for_selector("#recado .erro >> text=A imagem desta publicação foi gerada por IA")
     assert limpo.execute("select count(*) from radar_redes_envios").fetchone()[0] == 0
     # sem a crua guardada (a capa padrão): nada da linha
     limpo.execute("update radar_conteudos set ilustracao_id = null where id = %s", (c,))
     pagina.evaluate("E.legendas = {}; document.querySelector('#recado').innerHTML = ''; desenhar()")
     pagina.wait_for_function(IMAGEM_PRONTA)
-    assert "Imagem ilustrativa gerada por IA" not in pagina.input_value("#rede-legenda") + pagina.inner_text(".autorizacao li.agora")
+    assert "Imagem ilustrativa gerada por IA" not in pagina.input_value("#rede-legenda") + pagina.inner_text("#proximo-passo")
 
 
 # v0.25.1: o texto com lista, como a legenda montada pelo Radar o resume (os itens em linhas próprias, “• Item”, com a inicial maiúscula;
@@ -6677,11 +6677,11 @@ def test_foto_antiga_fora_da_proporcao_do_instagram_trava_so_o_instagram(pagina,
     pagina.wait_for_selector("text=Painel do dia")
     abrir_por_id(pagina, a)
     pagina.wait_for_function(IMAGEM_PRONTA)
-    assert "Esta foto não serve para o Instagram (900×1200)" in pagina.inner_text(".autorizacao li.agora .proporcao-instagram")
+    assert "Esta foto não serve para o Instagram (900×1200)" in pagina.inner_text("#proximo-passo .proporcao-instagram")
     assert pagina.locator(f"#faltam-{c} .proporcao-instagram").count() == 1
     caixa, imagem_tela = _proporcoes(pagina, "#rede-imagem")                     # inteira também em pé (sem corte)
     assert abs(caixa - imagem_tela) < 0.02, caixa
-    pagina.locator(".autorizacao li.agora .btn", has_text="Autorizar e publicar no Instagram").click()
+    pagina.locator("#proximo-passo .btn", has_text="Autorizar e publicar no Instagram").click()
     erro = pagina.wait_for_selector("#recado .erro >> text=Esta foto não serve para o Instagram").inner_text()
     assert "envie a foto de novo (ela vai em 3:2) ou use a capa padrão Artecon" in erro and "<b>" not in erro
     pagina.evaluate("document.querySelector('#recado').innerHTML = ''")
@@ -6778,7 +6778,7 @@ def test_legenda_editada_antes_da_identificacao_ganha_a_linha_e_a_sem_linha_pede
     assert fora == ["2000", "1500,50"]
     # a linha apagada à mão: a confirmação avisa (e o que vai ao ar é o que está na caixa)
     pagina.fill("#rede-legenda", "Legenda escrita na tela, sem a identificação.")
-    pagina.locator(".autorizacao li.agora .btn", has_text="Autorizar e publicar no Instagram").click()
+    pagina.locator("#proximo-passo .btn", has_text="Autorizar e publicar no Instagram").click()
     pagina.wait_for_selector("text=Publicado no Instagram.")
     confirmacao = next(m for m in mensagens if m.startswith("Publicar agora no Instagram"))
     assert f"Atenção: A legenda do Instagram está sem a identificação legal (“{linha}”): acrescente essa linha antes das hashtags." in confirmacao
@@ -6813,7 +6813,7 @@ def test_termos_de_publicidade_travam_a_legenda_e_avisam_no_conteudo(pagina, lim
     pagina.wait_for_selector("text=Painel do dia")
     abrir_por_id(pagina, a)
     pagina.wait_for_function(IMAGEM_PRONTA)
-    autorizar = pagina.locator(".autorizacao li.agora .btn", has_text="Autorizar e publicar no Instagram")
+    autorizar = pagina.locator("#proximo-passo .btn", has_text="Autorizar e publicar no Instagram")
     autorizar.click()
     erro = pagina.wait_for_selector("#recado .erro >> text=Troque antes de publicar:").inner_text()
     assert erro.startswith("Troque antes de publicar: “consulta grátis” na legenda do Instagram.")
@@ -12753,8 +12753,10 @@ def test_conferencia_item_2_aceita_a_linha_fonte_oficial_com_link(pagina, limpo,
 
 # ------------------------------------------------ v0.26.0: o assunto em 3 passos (Preparar · Conferir e aprovar · Publicar)
 def passo(pg, chave):
-    """O passo da trilha (preparar, conferir ou publicar)."""
-    return pg.locator(f".autorizacao li[data-passo={chave}]")
+    """v0.149.0 (Modelo B): onde fica cada passo — preparar no bloco 1 (Fonte e preparo), conferir no bloco 2 (Texto, do texto da vez) e
+    publicar no quadro Publicar, ao lado."""
+    return pg.locator({"preparar": "#bloco-fonte", "conferir": "#sec-conteudos > form[data-form=conteudo] details.bloco-b[data-bloco=texto]",
+                       "publicar": "#sec-publicar"}[chave])
 
 
 def assunto_oficial(db, titulo, n):
@@ -12786,14 +12788,12 @@ def test_assunto_em_tres_passos_do_preparar_ao_publicar(pagina, limpo):
     pagina.wait_for_selector("text=Painel do dia")
     ia_de_mentira(pagina, limpo, pedidos, revisar_texto=False)
     abrir_assunto(pagina, "CBS na transição")
-    assert pagina.locator(".trilha.passos3 li").count() == 3 and pagina.locator(".autorizacao li.passo-a").count() == 3
-    assert [x.split("\n")[1] for x in pagina.locator(".trilha li").all_inner_texts()] == ["Preparar", "Conferir e aprovar", "Publicar"]
-    assert passo(pagina, "preparar").get_attribute("class") == "passo-a agora" and "Preparar a publicação" in pagina.inner_text("#proximo-passo")
+    assert pagina.locator("#sec-conteudos > details.bloco-b").count() == 4 and pagina.inner_text("#progresso-b") == "0 de 4 prontos"
+    assert pagina.get_attribute("#proximo-passo", "data-passo") == "preparar" and "Preparar a publicação" in pagina.inner_text("#proximo-passo")
     assert pagina.locator("#proximo-passo #prox-formato").count() == 1 and pagina.locator("#proximo-passo [data-acao=ia-tudo]").count() == 1
     assert pagina.locator("#proximo-passo .mais-opcoes >> text=Escrever sem IA").count() == 1               # o resto, em “Mais opções”
-    for chave in ("conferir", "publicar"):                                                                # só o passo de agora tem botões
-        assert "aguardando" in passo(pagina, chave).inner_text().lower() and passo(pagina, chave).locator(".btn").count() == 0
-    assert pagina.locator(".trilha li.feito").count() == 0
+    assert "Ainda não há conteúdo aprovado" in passo(pagina, "publicar").inner_text() and pagina.locator("#sec-publicar [data-acao=autorizar-site]").count() == 0
+    assert pagina.locator("details.bloco-b.pronto[data-bloco=texto]").count() == 0
     pagina.screenshot(path=str(FOTOS / "52-tres-passos-preparar.png"), full_page=True)
     pagina.click("#proximo-passo [data-acao=ia-tudo]")
     pagina.wait_for_selector("#recado >> text=Preparado: o texto, a capa padrão, a conferência dos 10 critérios e o kit das redes.")
@@ -12802,8 +12802,8 @@ def test_assunto_em_tres_passos_do_preparar_ao_publicar(pagina, limpo):
     c, status, capa, kit = limpo.execute("select id, status, imagem_id, kit_ia from radar_conteudos where assunto_id = %s", (a,)).fetchone()
     assert status == "em_revisao" and kit == KIT_TELA and pedidos[2]["conteudo_id"] == c and pedidos[2]["lido"]
     assert limpo.execute("select largura, altura from radar_imagens where id = %s", (capa,)).fetchone() == (1200, 630)
-    assert passo(pagina, "conferir").get_attribute("class") == "passo-a agora" and "Conferir e aprovar o texto" in pagina.inner_text("#proximo-passo")
-    assert "Fonte oficial: falta o trecho que comprova" in passo(pagina, "preparar").inner_text() and pagina.locator(".trilha li.feito").count() == 1
+    assert pagina.get_attribute("#proximo-passo", "data-passo") == "conferir" and "Conferir e aprovar o texto" in pagina.inner_text("#proximo-passo")
+    assert "Fonte oficial: falta o trecho que comprova" in passo(pagina, "preparar").inner_text() and pagina.locator("details.bloco-b.pronto[data-bloco=texto]").count() == 0
     # sem o trecho que comprova, nada de confirmar: o passo 2 diz o que falta (só o site exige)
     assert pagina.locator("#proximo-passo [data-acao=confirmar-oficial]").count() == 0
     assert "falta o trecho que comprova" in pagina.inner_text("#proximo-passo")
@@ -12818,28 +12818,28 @@ def test_assunto_em_tres_passos_do_preparar_ao_publicar(pagina, limpo):
     assert "✓ Fonte oficial conferida, com 1 trecho(s) que comprovam." in pagina.inner_text("#proximo-passo")
     pagina.click("#proximo-passo [data-botao=aprovar]")
     pagina.wait_for_selector("#recado >> text=Conteúdo aprovado.")
-    pagina.wait_for_selector(".autorizacao li[data-passo=publicar].agora")
-    assert "Publicar no site" in pagina.inner_text("#proximo-passo") and pagina.locator(".trilha li.feito").count() == 2
+    pagina.wait_for_selector("#proximo-passo[data-passo=publicar]")
+    assert "Publicar no site" in pagina.inner_text("#proximo-passo") and pagina.locator("details.bloco-b.pronto[data-bloco=texto]").count() == 1
     assert pagina.locator("#proximo-passo >> text=Publicar em todos (site, Instagram e Facebook)").count() == 1
-    assert [pagina.inner_text(f"#proximo-passo li[data-canal={k}]") for k in ("site", "instagram", "facebook")] == \
+    assert [pagina.inner_text(f".canais-passo li[data-canal={k}]") for k in ("site", "instagram", "facebook")] == \
         ["Site: falta", "Instagram: depois do site", "Facebook: depois do site"]
-    assert "Aprovado em" in passo(pagina, "conferir").inner_text() and "Se o texto mudar, ele volta para conferir." in passo(pagina, "conferir").inner_text()
+    assert "Aprovado em" in passo(pagina, "conferir").inner_text() and passo(pagina, "conferir").get_attribute("class") == "bloco-b pronto"
     pagina.screenshot(path=str(FOTOS / "57-publicar-tres-canais.png"), full_page=True)
     # aprovado sem a confirmação da fonte: o que falta para o site fica no passo 3 (a trilha não volta para o começo)
     limpo.execute("update radar_assuntos set situacao_confirmacao = 'em_verificacao' where id = %s", (a,))
     pagina.evaluate("desenhar()")
-    pagina.wait_for_selector(".autorizacao li.agora[data-passo=publicar] >> text=Para o site: confirmar o assunto")
-    assert pagina.locator("#proximo-passo [data-acao=confirmar-oficial]").count() == 1 and pagina.locator(".trilha li.feito").count() == 2
-    assert "falta você confirmar (no passo 3)" in passo(pagina, "preparar").inner_text()
+    pagina.wait_for_selector("#proximo-passo[data-passo=publicar] >> text=Para o site: confirmar o assunto")
+    assert pagina.locator("#proximo-passo [data-acao=confirmar-oficial]").count() == 1 and pagina.locator("details.bloco-b.pronto[data-bloco=texto]").count() == 1
+    assert "falta você confirmar na fonte oficial" in passo(pagina, "preparar").inner_text()
     # o texto aprovado que não vai ao site: o passo 3 fica concluído e o botão de confirmar está no aviso do passo 2
     limpo.execute("update radar_conteudos set fora_do_site = true where assunto_id = %s", (a,))
     pagina.evaluate("desenhar()")
     pagina.wait_for_selector(".proximo.fim >> text=Concluído: conteúdo aprovado, só do Informativo Mensal")
-    assert "falta você confirmar (no passo 2)" in passo(pagina, "preparar").inner_text()
-    aviso = pagina.locator(".aviso", has_text="Ainda não pode ser publicado no site")
-    assert aviso.locator("[data-acao=confirmar-oficial]").count() == 1 and pagina.locator("section[data-etapa=publicar] [data-acao=confirmar-oficial]").count() == 0
-    pagina.evaluate("() => { sessionStorage.setItem('por_etapas', '1'); localStorage.removeItem('radar_tudo'); return desenhar(); }")   # um passo de cada vez
-    pagina.wait_for_selector("section[data-etapa=conteudo]:not([hidden]) .aviso [data-acao=confirmar-oficial]")
+    assert "falta você confirmar na fonte oficial" in passo(pagina, "preparar").inner_text()
+    # v0.149.0: o botão de confirmar fica no bloco 1 (Fonte e preparo), que abre nele quando é o que falta
+    assert pagina.locator("#bloco-fonte [data-acao=confirmar-oficial]").count() == 1 and pagina.locator("#sec-publicar [data-acao=confirmar-oficial]").count() == 0
+    pagina.evaluate("() => { sessionStorage.setItem('por_etapas', '1'); localStorage.removeItem('radar_tudo'); return desenhar(); }")   # um bloco de cada vez
+    pagina.wait_for_selector("#bloco-fonte[open] [data-acao=confirmar-oficial]")
 
 
 def test_preparar_confere_os_10_criterios_de_verdade_e_nao_marca_confirmado(pagina, limpo, conferencia_de_verdade):
@@ -12919,7 +12919,7 @@ def test_preparar_usa_o_tamanho_ao_lado_e_pula_o_trecho_ja_conferido(pagina, lim
     pagina.locator("tr.clicavel", has_text="Assunto sem texto capturado").click()
     pagina.wait_for_selector("#proximo-passo >> text=Escrever o texto")
     assert pagina.locator("[data-acao=ia-tudo]").count() == 0
-    pagina.click("text=Novo conteúdo (sem IA)")
+    pagina.click("[data-acao=novo-conteudo]")
     pagina.wait_for_selector("text=Conteúdo criado como rascunho.")
     assert limpo.execute("select c.formato from radar_conteudos c join radar_assuntos a on a.id = c.assunto_id where a.titulo = 'Assunto sem texto capturado'").fetchone()[0] == "artigo"
 
@@ -12977,7 +12977,7 @@ def test_preparar_este_texto_completa_o_rascunho_do_robo_sem_escrever_outro(pagi
     # valendo (a versão dela não olha qual capa)
     assert limpo.execute("select count(*), max(id) from radar_imagens").fetchone() == (1, 2) and imagem == 2
     assert pagina.get_attribute(f"form[data-form=conteudo][data-id='{rasc}']", "data-conferencia") == "ok"
-    assert passo(pagina, "conferir").get_attribute("class") == "passo-a agora"
+    assert pagina.get_attribute("#proximo-passo", "data-passo") == "conferir"
 
 
 def test_preparar_este_texto_sem_texto_oficial_nao_manda_conferir_na_fonte(pagina, limpo, conferencia_de_verdade):
@@ -13183,7 +13183,7 @@ def test_aprovar_pela_trilha_continua_com_todas_as_travas(pagina, limpo):
     assert "Autorizar o Informativo" in pagina.inner_text("#proximo-passo")
     assert pagina.locator("#proximo-passo [data-acao=trilha-clicar][data-botao=aprovar]").count() == 0
     abrir_assunto(pagina, "Texto rejeitado")
-    assert "Conteúdo rejeitado" in pagina.inner_text("#proximo-passo") and pagina.locator(".autorizacao [data-botao=aprovar]").count() == 0
+    assert "Conteúdo rejeitado" in pagina.inner_text("#proximo-passo") and pagina.locator("#proximo-passo [data-botao=aprovar]").count() == 0
     assert pagina.locator("#proximo-passo [data-acao=ia-tudo]").count() == 0                    # o Preparar não mexe no rejeitado
 
 
@@ -13199,7 +13199,7 @@ def test_informativo_no_passo_2_e_a_liberacao_na_linha_da_fonte(pagina, limpo):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
     abrir_assunto(pagina, "CBS na transição")
-    assert passo(pagina, "conferir").get_attribute("class") == "passo-a agora"
+    assert pagina.get_attribute("#proximo-passo", "data-passo") == "conferir"
     assert "Autorizar o Informativo" in pagina.inner_text("#proximo-passo") and "vale para o assunto inteiro" in pagina.inner_text("#proximo-passo")
     assert pagina.locator("#proximo-passo [data-acao=abrir-motivo]").count() == 0 and "Falta o administrador autorizar." in pagina.inner_text("#proximo-passo")
     trocar_para(pagina, "admin@artecon.test")
@@ -13229,29 +13229,29 @@ def test_publicar_mostra_os_tres_canais_e_so_conclui_com_cada_um_resolvido(pagin
     pagina.wait_for_selector("text=Painel do dia")
     abrir_por_id(pagina, a)
     pagina.wait_for_function(IMAGEM_PRONTA)
-    canal = lambda k: pagina.locator(f".autorizacao li[data-canal={k}]")
+    canal = lambda k: pagina.locator(f".canais-passo li[data-canal={k}]")
     assert canal("site").get_attribute("class") == "c-feito" and canal("site").inner_text().startswith("Site: publicado")
     assert canal("instagram").get_attribute("class") == "c-vez" and canal("facebook").get_attribute("class") == "c-falta"
     assert pagina.locator(".canais-passo .btn").count() == 0
-    assert pagina.locator(".autorizacao li.agora >> text=Publicar nos canais que faltam").count() == 1
-    assert passo(pagina, "publicar").get_attribute("class") == "passo-a agora"
-    assert pagina.inner_text(".trilha li[data-passo=publicar] i") == "3" and pagina.locator(".trilha li.feito").count() == 2     # não feito
+    assert pagina.locator("#proximo-passo >> text=Publicar nos canais que faltam").count() == 1
+    assert pagina.get_attribute("#proximo-passo", "data-passo") == "publicar"
+    assert pagina.locator(".proximo.fim").count() == 0 and pagina.locator("details.bloco-b.pronto[data-bloco=texto]").count() == 1     # não feito
     pagina.screenshot(path=str(FOTOS / "58-publicar-depois-do-site.png"), full_page=True)
     _publicado_nas_redes(limpo, c, ("instagram",))                         # o Instagram saiu: falta o Facebook
     pagina.evaluate("desenhar()")
-    pagina.wait_for_selector(".autorizacao li[data-canal=facebook].c-vez")
-    assert passo(pagina, "publicar").get_attribute("class") == "passo-a agora" and pagina.locator("text=Concluído").count() == 0
-    assert pagina.inner_text(".trilha li[data-passo=publicar] i") == "3"                    # só o Instagram resolvido: ainda não feito
+    pagina.wait_for_selector(".canais-passo li[data-canal=facebook].c-vez")
+    assert pagina.get_attribute("#proximo-passo", "data-passo") == "publicar" and pagina.locator("text=Concluído").count() == 0
+    assert pagina.locator(".proximo.fim").count() == 0                    # só o Instagram resolvido: ainda não feito
     assert "ver no Instagram ↗" in canal("instagram").inner_text() and canal("instagram").get_attribute("class") == "c-feito"
-    passo(pagina, "publicar").locator(".btn", has_text="Não publicar no Facebook").click()
+    pagina.locator("#proximo-passo .btn", has_text="Não publicar no Facebook").click()
     pagina.wait_for_selector("text=Concluído: publicado no site e no Instagram (o Facebook ficou de fora)")
-    assert passo(pagina, "publicar").get_attribute("class") == "passo-a feito" and pagina.locator(".trilha li.feito").count() == 3
+    assert pagina.locator(".proximo.fim").count() == 1 and pagina.locator("details.bloco-b.pronto[data-bloco=texto]").count() == 1
     assert canal("facebook").inner_text().startswith("Facebook: não vai") and canal("facebook").locator("text=Desfazer").count() == 1
     pagina.screenshot(path=str(FOTOS / "59-concluido.png"), full_page=True)
     trocar_para(pagina, "leitor@artecon.test")
     abrir_por_id(pagina, a)
     assert pagina.locator(".canais-passo li").count() == 3 and pagina.locator(".canais-passo >> text=Desfazer").count() == 0
-    assert pagina.locator(".autorizacao .btn").count() == 0
+    assert pagina.locator("#proximo-passo .btn").count() == 0
 
 
 def test_cancelar_so_uma_rede_que_ia_junto_com_o_site(pagina, limpo):
@@ -13269,9 +13269,9 @@ def test_cancelar_so_uma_rede_que_ia_junto_com_o_site(pagina, limpo):
     pagina.wait_for_function(f"() => /^data:image\\/jpeg;base64,/.test(document.querySelector('#todos-imagem-{c}')?.getAttribute('src') || '')")
     pagina.click(f"#todos-{c} >> text=Autorizar e publicar em todos")
     pagina.wait_for_selector("text=Autorizado em todos.")
-    linha = pagina.locator(".autorizacao li[data-canal=instagram]")
+    linha = pagina.locator(".canais-passo li[data-canal=instagram]")
     assert "vai junto com o site" in linha.inner_text() and linha.locator("text=Cancelar só o Instagram").count() == 1
-    assert pagina.locator(".autorizacao li[data-canal=facebook] >> text=Cancelar só o Facebook").count() == 1
+    assert pagina.locator(".canais-passo li[data-canal=facebook] >> text=Cancelar só o Facebook").count() == 1
     situacoes = lambda: (limpo.execute("select situacao from radar_site_envios").fetchone()[0],
                          dict(limpo.execute("select canal, situacao from radar_redes_envios").fetchall()))
     pagina.evaluate("window.perguntas = []; window.confirm = m => (window.perguntas.push(m), false); 0")     # a pessoa desiste
@@ -13283,8 +13283,8 @@ def test_cancelar_so_uma_rede_que_ia_junto_com_o_site(pagina, limpo):
     linha.locator("text=Cancelar só o Instagram").click()
     pagina.wait_for_selector("#recado >> text=Feito.")
     assert situacoes() == ("autorizado", {"instagram": "cancelado", "facebook": "aguardando_site"})
-    assert "depois do site" in pagina.inner_text(".autorizacao li[data-canal=instagram]")
-    assert "vai junto com o site" in pagina.inner_text(".autorizacao li[data-canal=facebook]")
+    assert "depois do site" in pagina.inner_text(".canais-passo li[data-canal=instagram]")
+    assert "vai junto com o site" in pagina.inner_text(".canais-passo li[data-canal=facebook]")
 
 
 # ------------------------------------------------- v0.32.0: vencimentos de chaves e contas e cópia de segurança no OneDrive
@@ -14998,7 +14998,7 @@ def test_noticia_no_molde_foto_unica_e_carrossel_no_passo_3_v148(pagina, limpo):
     lamina = pagina.get_attribute("#rede-laminas img.peca-arte", "src")
     assert lamina != site
     limpar_recados(pagina)
-    pagina.locator(".autorizacao li.agora .btn", has_text="Autorizar e publicar no Instagram (no molde)").click()
+    pagina.locator("#proximo-passo .btn", has_text="Autorizar e publicar no Instagram (no molde)").click()
     pagina.wait_for_selector("text=Publicado no Instagram.")
     imagem, artes = limpo.execute("select imagem, artes from radar_redes_envios").fetchone()
     assert imagem == lamina and not artes
@@ -15091,3 +15091,71 @@ def test_titulo_longo_da_noticia_cabe_nos_moldes_v1482(pagina, limpo):
         return out; }""", "CNPJ técnico: quais profissionais terão de fazer novo cadastro da Receita e o que muda")
     assert len(res) == 36 and not any(res.values()), {k: v for k, v in res.items() if v}
     assert pagina.evaluate("() => storyMoldeNaNoticia('numero')") is False
+
+
+def test_assunto_no_modelo_b_blocos_previa_e_arte_v149(pagina, limpo):
+    """v0.149.0 (Modelo B): a tela do assunto em quatro blocos (Fonte e preparo, Texto, Arte e Legendas) que abrem um de cada vez,
+    o contador “x de 4 prontos”, o resumo e o “Ajustar” do bloco pronto, a prévia ao lado (site, Instagram e Facebook) e o quadro
+    Publicar. Na Arte, a galeria (o Padrão do Radar e os 18 moldes, cada um com a amostra desenhada); trocar o formato e o molde
+    redesenha as lâminas sem recarregar a tela. Nas Legendas, “↻ Regerar com IA”. Nada é publicado nem guardado no banco."""
+    a, c = pronto_para_o_site(limpo)
+    com_imagem(limpo, c)
+    com_kit_v42(limpo, c)
+    with como("authenticated", EDITOR) as x:
+        x.execute("update radar_conteudos set status = 'aprovado' where id = %s", (c,))
+    imagens = limpo.execute("select count(*) from radar_imagens").fetchone()[0]
+    por_etapas(pagina)
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_assunto(pagina, "Informativo de teste")
+    blocos = "#sec-conteudos details.bloco-b"
+    assert [x.get_attribute("data-bloco") for x in pagina.locator(blocos).all()] == ["fonte", "texto", "arte", "legendas"]
+    prontos = pagina.locator(f"{blocos}.pronto").count()
+    assert pagina.inner_text("#progresso-b") == f"{prontos} de 4 prontos" and prontos >= 3       # texto aprovado, imagem e kit
+    for b in ("texto", "arte", "legendas"):
+        resumo = pagina.locator(f"{blocos}[data-bloco={b}] > summary")
+        assert "Ajustar" in resumo.inner_text() and pagina.locator(f"{blocos}[data-bloco={b}].pronto").count() == 1
+    assert pagina.locator(f"{blocos}[open]").count() <= 1                                        # um bloco aberto de cada vez
+    # a coluna ao lado: a prévia (site → Instagram → Facebook) e o Publicar
+    assert pagina.locator("aside.lateral-b #previa-b").count() == 1 and pagina.locator("aside.lateral-b #sec-publicar").count() == 1
+    assert "artecon.cnt.br/news" in pagina.inner_text("#previa-b .previa-b-corpo")
+    pagina.click("#previa-b [data-acao=previa-b][data-canal=instagram]")
+    pagina.wait_for_selector("#previa-b [data-canal=instagram][aria-pressed=true]")
+    assert pagina.locator("#previa-b .pb-rede img").count() == 1 and pagina.locator("#previa-b .pb-titulo").count() == 0
+    pagina.click("#previa-b [data-acao=previa-b][data-canal=facebook]")
+    pagina.wait_for_selector("#previa-b [data-canal=facebook][aria-pressed=true]")
+    assert "Agora" in pagina.inner_text("#previa-b .previa-b-corpo")
+    # a Arte: abre e fecha os outros; a galeria com as amostras dos moldes
+    pagina.click(f"{blocos}[data-bloco=arte] > summary")
+    pagina.wait_for_selector(f"#arte-galeria-{c}")
+    assert pagina.locator(f"{blocos}[open]").count() == 1 and pagina.locator(f"{blocos}[data-bloco=arte][open]").count() == 1
+    assert pagina.locator(f"#arte-galeria-{c} [data-acao=arte-molde]").count() == 19                  # o Padrão do Radar + 18 moldes
+    assert pagina.locator(f"#arte-galeria-{c} canvas[data-arte-mini]").count() == 18
+    pronta = f"() => {{ const i = [...document.querySelectorAll('#arte-laminas-{c} img.peca-arte')]; return i.length && i.every(x => !x.dataset.pendente && x.complete && x.naturalWidth); }}"
+    pagina.wait_for_function(pronta)
+    assert pagina.locator(f"#arte-laminas-{c} img.peca-arte").count() == 1                            # foto única
+    pagina.click(f"#arte-galeria-{c} [data-molde=vocesabia]")
+    pagina.wait_for_selector(f"#arte-galeria-{c} [data-molde=vocesabia][aria-pressed=true]")
+    pagina.wait_for_function(pronta)
+    assert pagina.locator(f"#arte-paleta-{c}").count() == 1 and pagina.evaluate(f"() => estiloRedeDe({c}).molde") == "vocesabia"
+    assert "Você sabia?" in pagina.inner_text(f"{blocos}[data-bloco=arte] > summary")                    # o resumo acompanha a escolha
+    um = pagina.get_attribute(f"#arte-laminas-{c} img.peca-arte", "src")
+    pagina.select_option(f"#arte-paleta-{c}", "claro")
+    pagina.wait_for_function(f"() => document.querySelector('#arte-laminas-{c} img.peca-arte')?.src !== {json.dumps(um)}")
+    pagina.wait_for_function(pronta)
+    pagina.check(f"#arte-b-{c} .arte-formato[value=carrossel]")
+    pagina.wait_for_function(f"() => document.querySelectorAll('#arte-laminas-{c} img.peca-arte').length === 4")   # a capa + 3 cartões do kit
+    pagina.wait_for_function(pronta)
+    assert pagina.locator(f"{blocos}[data-bloco=arte][open]").count() == 1                              # a tela não recarregou
+    pagina.check(f"#arte-b-{c} .arte-formato[value=reel]")
+    pagina.wait_for_selector(f"#arte-b-{c} .arte-reel")
+    assert pagina.locator(f"#arte-b-{c} .arte-reel >> text=Criar peça de reel na Pauta").count() == 1
+    # as Legendas: o kit pronto e o “↻ Regerar com IA”
+    pagina.click(f"{blocos}[data-bloco=legendas] > summary")
+    pagina.wait_for_selector(f"{blocos}[data-bloco=arte][open]", state="detached")                    # abrir um fecha o outro
+    assert pagina.locator(f"{blocos}[data-bloco=legendas] [data-acao=ia-kit] >> text=Regerar com IA").is_visible()
+    # o texto aprovado: “Levar adiante” guarda a cópia para o site
+    pagina.click(f"{blocos}[data-bloco=texto] > summary")
+    assert pagina.locator(f"#levar-adiante-{c}").count() == 1
+    assert limpo.execute("select count(*) from radar_redes_envios").fetchone()[0] == 0
+    assert limpo.execute("select count(*) from radar_imagens").fetchone()[0] == imagens

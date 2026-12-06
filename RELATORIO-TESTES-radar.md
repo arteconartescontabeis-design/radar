@@ -1,4 +1,13 @@
-# Radar Artecon — Relatório de testes (v0.148.2)
+# Radar Artecon — Relatório de testes (v0.149.0)
+
+**v0.149.0 — A tela do assunto no Modelo B: quatro blocos, prévia e Publicar ao lado (só tela)**
+(06/12/2026): `test_radar_telas.py` — `test_assunto_no_modelo_b_blocos_previa_e_arte_v149`: os quatro blocos na ordem, um aberto de
+cada vez, o contador “x de 4 prontos” (0 sem texto; o texto aprovado, a imagem e o kit contam), o
+resumo e o “Ajustar” do bloco pronto, a prévia ao lado trocando entre site, Instagram e Facebook, a Arte com a galeria (o Padrão do
+Radar e os 18 moldes com a amostra desenhada), a troca de molde, de cores e de formato (foto única → carrossel de 4 lâminas → reel)
+redesenhando as lâminas sem recarregar a tela, as Legendas com “↻ Regerar com IA” e o “Levar adiante”; nada vai ao banco. Os testes da trilha de 3 passos (v0.12.2 e v0.26.0) passam a
+conferir os blocos e o Próximo passo; “Novo conteúdo (sem IA)” passa a ser “Escrever sem IA”; “Gerar texto com IA”, “Criar assunto
+com IA”.
 
 **v0.148.2 — Correção: o título longo da notícia cabe nos moldes (só tela)**
 (06/12/2026): em produção, o título “CNPJ técnico: quais profissionais terão de fazer novo cadastro da Receita e o que muda” (86

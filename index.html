@@ -228,6 +228,59 @@ details.todos{margin:12px 0 0} details.todos summary{cursor:pointer} .rede-legen
 details.excluidas{margin:10px 0 0} details.excluidas summary{cursor:pointer}
 @media (max-width:560px){.trilha.passos3 li i{width:28px;height:28px}.trilha.passos3 li span{display:none}}
 .assunto-corpo{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}
+/* v0.149.0 (Modelo B): a tela do assunto em quatro blocos que abrem um de cada vez, com a prévia e o Publicar ao lado */
+.linha-assunto{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.progresso-b{margin-left:auto;background:var(--azul-claro);color:var(--marinho);font-weight:700;font-size:.8rem;border-radius:999px;padding:3px 12px}
+.progresso-b.completo{background:var(--ok-fundo);color:var(--ok)}
+.rotulo-agora{display:block;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--alerta)}
+.assunto-b{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.blocos-b{display:flex;flex-direction:column;gap:10px;min-width:0}
+.conteudo-b{display:flex;flex-direction:column;gap:10px;margin:0;min-width:0}
+.conteudo-b.painel{background:#FCFDFE;padding:10px}
+details.bloco-b{background:#fff;border:1px solid var(--linha);border-radius:10px;min-width:0}
+details.bloco-b[open]{border-color:var(--azul);box-shadow:0 0 0 3px var(--azul-claro)}
+details.bloco-b>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:12px 14px}
+details.bloco-b>summary::-webkit-details-marker{display:none}
+details.bloco-b>summary b{color:var(--marinho);font-size:1rem}
+.num-b{font-style:normal;width:30px;height:30px;border-radius:50%;border:2px solid #C9D2DC;color:#8A96A3;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+details.bloco-b.pronto .num-b{background:var(--ok);border-color:var(--ok);color:#fff}
+details.bloco-b[open] .num-b{border-color:var(--azul);color:var(--marinho)} details.bloco-b.pronto[open] .num-b{color:#fff}
+.resumo-b{flex:1;min-width:160px;color:#5F6B78;font-size:.85rem;overflow-wrap:anywhere}
+.ajustar-b{font-size:.8rem;font-weight:700;color:var(--azul);border:1px solid var(--linha);border-radius:999px;padding:2px 10px}
+details.bloco-b[open] .ajustar-b{display:none}
+details.bloco-b[data-travado] summary{opacity:.65}
+.corpo-b{padding:0 14px 14px;min-width:0} .corpo-b>.acoes{margin:10px 0 0}
+.fonte-b{font-size:.9rem;margin:0 0 4px}
+details.mais-fonte,details.analises-b,details.levar-adiante,details.outros-textos{margin:10px 0 0;border:1px solid var(--linha);border-radius:8px;padding:8px 12px;background:#FBFCFD}
+details.mais-fonte>summary,details.analises-b>summary,details.levar-adiante>summary,details.outros-textos>summary{cursor:pointer;color:var(--marinho)}
+details.mais-fonte .painel{margin:10px 0 0}
+.conf-b{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:2px 12px;font-size:.85rem}
+.conf-b li[data-situacao=atende] .marca-conf{color:var(--ok)} .conf-b li[data-situacao=nao_atende]{color:var(--erro)} .conf-b li[data-situacao=pendente]{color:var(--alerta)}
+.marca-conf{display:inline-block;width:1.3em;font-weight:700}
+.conf-texto-b{margin:8px 0 0}
+#proximo-passo{display:block} #proximo-passo>.acoes{margin:10px 0 0} #proximo-passo .acoes .btn{padding:8px 14px}
+.corpo-b .acoes .btn,.corpo-b .acoes select{font-size:.88rem} .corpo-b .acoes .btn{padding:6px 12px}
+.corpo-b .ia-barra select{width:auto;min-width:0;max-width:220px} .conf-linha[data-situacao=falta] b{color:var(--alerta)} .conf-linha[data-situacao=ok] b{color:var(--ok)}
+.acoes-texto{align-items:center}
+.kit-solto .kit-legendas{margin-top:4px}
+.lateral-b{display:flex;flex-direction:column;gap:12px;position:sticky;top:12px;min-width:0} .lateral-b .btn{padding:6px 12px;font-size:.88rem}
+.lateral-b .painel{margin:0;padding:14px} .lateral-b h2{font-size:1.05rem;margin:0 0 6px} .lateral-b h3{margin:0 0 6px}
+.lateral-b label{display:block;margin-top:8px} .lateral-b #mais-detalhes input,.lateral-b #mais-detalhes select,.lateral-b #mais-detalhes textarea{width:100%}
+.lateral-b summary{cursor:pointer;color:var(--marinho)}
+.lateral-b .rede-montagem{grid-template-columns:minmax(0,1fr)}
+.assunto-b:has(details.bloco-b[data-bloco=arte][open]) #previa-b{display:none}
+.arte-galeria{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));max-height:340px;overflow:auto;padding:2px}
+.arte-mini-padrao{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;margin-bottom:3px;background:var(--azul-claro)}
+.arte-cores{display:flex;gap:8px;align-items:center;margin:6px 0} .arte-cores label{margin:0}
+.arte-laminas{display:flex;gap:10px;overflow-x:auto;padding:4px 0} .arte-laminas figure{margin:0;flex:0 0 220px} .arte-laminas img{width:100%;height:auto;border-radius:8px;border:1px solid var(--linha)}
+.arte-b{margin:0 0 10px;padding:0 0 10px;border-bottom:1px dashed var(--linha)} .arte-formato-b label{display:inline-flex;gap:4px;align-items:center;margin:0 12px 0 0}
+.cab-previa-b{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.abas-b{display:flex;gap:4px} .aba-b{border:1px solid var(--linha);background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-size:.8rem;cursor:pointer;color:var(--marinho)}
+.aba-b[aria-pressed=true]{background:var(--marinho);border-color:var(--marinho);color:#fff}
+.previa-b-corpo{margin-top:8px;font-size:.88rem} .previa-b-corpo img{display:block;width:100%;height:auto;border-radius:6px;margin:6px 0}
+.pb-titulo{display:block;font-size:1rem;color:var(--marinho);margin:4px 0} .pb-legenda{overflow-wrap:anywhere}
+.publicar-b .publicar-item h3{font-size:.95rem}
+@media (max-width:1000px){ .assunto-b{grid-template-columns:minmax(0,1fr)} .lateral-b{position:static} }
 .lateral .painel{padding:14px} .lateral h3{margin-bottom:6px} .lateral label{display:block;margin-top:8px}
 .lateral input,.lateral select,.lateral textarea{width:100%}
 .lateral summary{cursor:pointer;color:var(--marinho)}
@@ -509,22 +562,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.148.2"></script>
-<script src="radar-video.js?v=0.148.2"></script>
-<script src="radar-stories.js?v=0.148.2"></script>
-<script src="radar-setor.js?v=0.148.2"></script>
-<script src="radar-respostas.js?v=0.148.2"></script>
+<script src="radar-pauta.js?v=0.149.0"></script>
+<script src="radar-video.js?v=0.149.0"></script>
+<script src="radar-stories.js?v=0.149.0"></script>
+<script src="radar-setor.js?v=0.149.0"></script>
+<script src="radar-respostas.js?v=0.149.0"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.148.2";
+const VERSAO = "0.149.0";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.149.0", "06/12/2026", [
+    "<b>A tela do assunto, mais simples: quatro blocos, um de cada vez</b>. O assunto agora segue em <b>1. Fonte e preparo</b>, <b>2. Texto</b>, <b>3. Arte</b> e <b>4. Legendas</b>: abre um bloco de cada vez, o que já está pronto fecha com o resumo e o botão “Ajustar”, e no alto aparece “x de 4 prontos” e o <b>Próximo passo</b>. Ao lado ficam a <b>prévia</b> (site, Instagram e Facebook) e o quadro <b>Publicar</b>. Na Fonte, “Mais opções da fonte” guarda a Conferência das Diretrizes; no Texto, os botões ficam juntos (com “Criar assunto com IA”) e as análises ficam em “Ver as análises do texto”; na <b>Arte</b>, escolha o formato (foto única, carrossel ou reel), o molde na galeria (cada um com a amostra) e as cores, e a prévia das lâminas muda na hora; nas Legendas, “↻ Regerar com IA”. Copiar para o site, Story, Reel e registrar o link ficam em “Levar adiante”. “Mostrar tudo numa página” continua.",
+    "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
   ["0.148.2", "06/12/2026", [
     "<b>Correção: o título da notícia saía cortado nos moldes</b>. Os moldes foram desenhados para o título curto de um Story; o título da notícia, mais longo (por exemplo, “CNPJ técnico: quais profissionais terão de fazer novo cadastro da Receita e o que muda”), não cabia e saía terminando em “…”, travando a autorização. Agora, na lâmina do feed, o texto que não cabe ganha letra um pouco menor e até 2 linhas a mais, na mesma caixa do molde, antes de ser cortado; e a página do carrossel (“1/4”) fica numa faixa própria, sem cobrir o título. Com esse título, os 18 moldes da notícia saem inteiros. O <b>Número em destaque</b> saiu da notícia (sem um número, mostrava só o “%” e o título miúdo): continua na Pauta e nos Stories. O mesmo ajuste vale para a Imagem 4:5 e o Carrossel da Pauta no molde.",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js e o radar-pauta.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
@@ -1727,7 +1783,9 @@ async function desenhar(){
       if(!E.assunto && E.aba === "pauta" && typeof depoisDeDesenharPauta === "function") depoisDeDesenharPauta();      // v0.21.0: a peça aberta (radar-pauta.js)
       if(!E.assunto && E.aba === "video" && typeof depoisDeDesenharAbaVideo === "function") depoisDeDesenharAbaVideo();     // v0.33.0: o editor do vídeo (radar-video.js)
       if(E.assunto && $("#rede-laminas")) montarLaminasNoticia();
-      if(E.assunto && $("#rede-estilo") && typeof montarEstiloRede === "function") montarEstiloRede(); }   // v0.148.0: as miniaturas dos moldes   // v0.42.0: o carrossel da notícia (as lâminas, desenhadas na tela)
+      if(E.assunto && $("#rede-estilo") && typeof montarEstiloRede === "function") montarEstiloRede();
+      const arteAberta = E.assunto && $("details.bloco-b[data-bloco=arte][open]");                  // v0.149.0: o bloco Arte aberto (amostras e lâminas)
+      if(arteAberta && typeof montarArteB === "function") montarArteB(arteAberta); }   // v0.148.0: as miniaturas dos moldes   // v0.42.0: o carrossel da notícia (as lâminas, desenhadas na tela)
   }catch(e){ if(g === GERACAO && E.sessao && E.perfil) app.innerHTML = moldura(`<div class="aviso erro">${h(e.message)}</div>`); }
 }
 function telaEntrada(erro){
@@ -2469,7 +2527,7 @@ const TELAS = {
       <p class="sub">O Radar acompanha as fontes oficiais, ajuda a escrever e a conferir, e guarda o registro do que foi divulgado. A publicação é feita nas páginas da Artecon.</p>
       <div class="painel"><h2>O caminho de uma publicação</h2><ol class="passos">
         <li><b>Capturas.</b> O robô lê as fontes cadastradas e, depois de cada coleta, a IA dá uma nota a cada novidade. A tela abre só com o que está <b>em alta</b>: as 10 de maior nota, sem repetição. Em cada item, clique em <b>Abrir assunto</b> para trabalhar ou em <b>Ignorar</b>. Cada cartão diz se a notícia tem <b>fundamentação legal</b>: “com fundamentação legal” mostra as normas que o texto capturado cita (lei, lei complementar, decreto, medida provisória, instrução normativa, resolução, portaria, solução de consulta, ato declaratório, ato conjunto do CGIBS, convênio ICMS, edital de transação e outros atos, além da Constituição, do CTN, do RIR, do RICMS e da CLT); “sem fundamentação legal” quer dizer que o texto não cita nenhuma, e “fundamentação legal não identificada”, que o texto capturado está cortado e não cita norma no trecho que veio — nos dois casos, confira na fonte antes de usar. É uma leitura automática do texto: diz o que está citado, não se a citação está certa nem se a norma está em vigor; decisões judiciais (Tema, RE, ADI) e projetos de lei não contam. Não muda a nota nem a relevância. O restante fica em “Relevantes”, “Baixa relevância” e “Todas”, e pode ser ignorado de uma vez.</li>
-        <li><b>Assunto.</b> No alto ficam os três passos — <b>1. Preparar</b>, <b>2. Conferir e aprovar</b> e <b>3. Publicar</b> — e, no passo de agora, o botão do que falta fazer. Ao lado do <b>Preparar com IA</b> você combina tudo antes: o <b>tamanho do texto</b>, a <b>imagem</b> (foto real com o título, imagem com IA ou a capa padrão) e <b>nas redes</b> (foto única ou carrossel — os cartões só são escritos quando a notícia vai sair como carrossel). Um clique e a IA busca o trecho que comprova (ou a fonte oficial na internet), escreve o texto, faz a imagem escolhida, confere os 10 critérios e monta o kit das redes; o rascunho que já existe é completado com <b>Preparar este texto</b>. Em <b>Conferir e aprovar</b> ficam os 10 critérios: o Aprovar só funciona com todos em ✓ (ou com o “Revisei e assumo” do administrador). Clique em <b>Conferi na fonte oficial</b> quando conferir a informação na fonte (o site exige). Em <b>Publicar</b>, o administrador autoriza o site, o Instagram e o Facebook — de uma vez, em “Publicar em todos”, ou um por um.</li>
+        <li><b>Assunto.</b> A tela tem quatro blocos, que abrem um de cada vez — <b>1. Fonte e preparo</b>, <b>2. Texto</b>, <b>3. Arte</b> e <b>4. Legendas</b> —, com a <b>prévia</b> (site, Instagram e Facebook) e o quadro <b>Publicar</b> ao lado. No alto, o contador “x de 4 prontos” e o <b>Próximo passo</b>, com o botão do que falta fazer; o bloco pronto fica fechado, com o resumo e o “Ajustar”. Na <b>Arte</b>, escolha o formato (foto única, carrossel ou reel), o molde (o Padrão do Radar ou um dos moldes, cada um com a amostra) e as cores: a prévia das lâminas muda na hora. Ao lado do <b>Preparar com IA</b> você combina tudo antes: o <b>tamanho do texto</b>, a <b>imagem</b> (foto real com o título, imagem com IA ou a capa padrão) e <b>nas redes</b> (foto única ou carrossel — os cartões só são escritos quando a notícia vai sair como carrossel). Um clique e a IA busca o trecho que comprova (ou a fonte oficial na internet), escreve o texto, faz a imagem escolhida, confere os 10 critérios e monta o kit das redes; o rascunho que já existe é completado com <b>Preparar este texto</b>. No bloco <b>Texto</b> fica a linha da Conferência dos 10 critérios (a lista inteira em “Ver as análises do texto”): o Aprovar só funciona com todos em ✓ (ou com o “Revisei e assumo” do administrador). Clique em <b>Conferi na fonte oficial</b> quando conferir a informação na fonte (o site exige). Em <b>Publicar</b>, o administrador autoriza o site, o Instagram e o Facebook — de uma vez, em “Publicar em todos”, ou um por um.</li>
         <li><b>Fundamentação.</b> No texto oficial, selecione o trecho que sustenta a informação e clique em <b>Usar trecho selecionado como evidência</b>. O sistema confere se o trecho existe mesmo no texto. Se o robô ainda não capturou a página, use <b>Incluir texto oficial</b> e cole o texto com o endereço.</li>
         <li><b>Conteúdo.</b> Clique em <b>Novo conteúdo</b> e escreva (ou use <b>Preparar com IA</b>, no passo 1). O conteúdo já nasce com a <b>capa no padrão da Artecon</b> e com a <b>fonte</b> preenchida. <b>A mesma imagem vai para o site, o Instagram e o Facebook</b>: se preferir, use <b>Gerar imagem com IA</b> (uma imagem com aparência de foto, com pessoas fictícias; dá para dizer como quer a imagem, em até 500 caracteres; ela vai inteira, com o aviso “Imagem ilustrativa gerada por IA” pequeno no canto) ou envie uma foto própria (foto de alguém da equipe só com o termo de uso de imagem assinado). O Radar compara o texto com a fonte: o trecho igual ao da fonte fica num quadro (citar a fonte não autoriza copiar: transcrição literal só entre aspas e com a fonte); o botão <b>Revisar com IA</b> reescreve com palavras próprias — ou, com o motivo registrado, <b>Autorizar mesmo assim</b>. Do boletim pago (ITC), as frases nunca são reproduzidas. Antes de aprovar, o quadro <b>Conferência das Diretrizes</b> mostra os 10 critérios do escritório: <b>Revisar com IA</b> confere o texto, e com ✗ ou critério não conferido o <b>Aprovar</b> fica travado (o administrador pode liberar com <b>Revisei e assumo</b>, com o motivo). Logo abaixo, o quadro <b>Revisão editorial</b> mostra como a IA releu o texto que escreveu (10 perguntas, com ✓ ou ✎, e o que foi reescrito); ele só informa. Sem fonte oficial, a IA escreve um texto <b>Informativo</b>, que só vai ao site depois que o administrador autoriza. Salve, envie para revisão e <b>aprove</b>.</li>
         <li><b>Preparar em lote (v0.39.0).</b> Na lista de <b>Assuntos</b>, marque as caixas das notícias, escolha o tamanho do texto, a imagem e o formato nas redes (v0.62.0) e clique em <b>Preparar as marcadas com IA</b>: o Radar prepara uma a uma (fonte, texto, imagem, Conferência e kit) e cada texto chega pronto no passo “Conferir e aprovar” — nada é publicado sozinho. A capa pode ser uma <b>foto real</b> — primeiro do <b>acervo da Artecon</b> (Configurações → “Fotos da Artecon”, grupo Ambiente, sem rosto) e, sem acervo, do banco de imagens (grátis, sem IA) —, com o título escrito por cima pelo próprio Radar; no conteúdo, o botão <b>Usar foto real com o título</b> mostra as fotos da Artecon e a busca para trocar a foto.</li>
@@ -2831,7 +2889,7 @@ async function telaAssunto(id){
   // confirmar fica no passo 3 quando há texto aprovado que vai ao site; senão, no passo 2 (na trilha ou no aviso do alto da seção)
   const linhaFonte = () => `<p class="fonte-passo">${liberado ? `Fonte: liberada sem fonte oficial pelo administrador em ${dataHora(a.liberado_sem_base_em)}. Motivo: ${h(String(a.liberado_sem_base_motivo || "").replace(/[.\s]+$/, ""))}. Vale para o assunto inteiro (é a mesma autorização do texto Informativo e do “Publicar mesmo assim”).${ehAdmin() ? ` <button class="link" type="button" data-acao="desfazer-liberacao">Desfazer</button>` : ""}`
     : pronto ? `Fonte oficial confirmada, com ${conferidasOficiais} trecho(s) conferido(s) em fonte oficial.`
-    : `Fonte oficial: ${!temTexto ? "sem texto capturado" : !temOficial ? "só fonte não oficial" : !conferidasOficiais ? "falta o trecho que comprova" : `falta você confirmar (no passo ${vaoAoSite.length ? 3 : 2})`}. Necessária só para o site; o Informativo Mensal não exige.`}</p>`;
+    : `Fonte oficial: ${!temTexto ? "sem texto capturado" : !temOficial ? "só fonte não oficial" : !conferidasOficiais ? "falta o trecho que comprova" : "falta você confirmar na fonte oficial"}. Necessária só para o site; o Informativo Mensal não exige.`}</p>`;
   // v0.26.0: uma linha por canal no passo 3 (só informa: os botões ficam no passo de agora). O texto de referência é o que está no site
   // (ou o primeiro aprovado que falta). “Desfazer” o “não vai” e “Cancelar só o Instagram/Facebook” que ia junto com o site são do
   // administrador; “Não publicar” nunca aparece com a rede esperando o site (o banco recusaria)
@@ -2869,21 +2927,21 @@ async function telaAssunto(id){
   else if(a.status === "ignorado" || a.status === "arquivado") prox = [a.status === "ignorado" ? "Assunto ignorado" : "Assunto arquivado", "Este item está fora do trabalho do dia. Para retomar, troque a etapa em “Mais detalhes” e salve.", ir("#mais-campos", "Abrir “Mais detalhes”", "sec"), -1];
   // passo 1 (Preparar): sem texto ainda
   else if(!cont.length && temOficial) prox = ["Preparar a publicação", "O texto oficial já está aqui. “Preparar com IA” faz tudo de uma vez: busca no texto oficial o trecho que comprova a notícia, escreve o texto, faz a capa padrão Artecon, confere os 10 critérios das Diretrizes e monta as legendas do Instagram e do Facebook. Leva de 2 a 5 minutos, e nada é publicado. Depois, você confere e aprova no passo 2.",
-    seletoresPreparo("prox") + prepararBtn(), 0, "", ir("#sec-conteudos", "Escrever sem IA", "peq sec")];
+    seletoresPreparo("prox") + prepararBtn(), 0, "", `<button class="btn peq sec" type="button" data-acao="novo-conteudo" data-id="${a.id}">Escrever sem IA</button>`];
   // v0.24.0: sem texto oficial, o texto da IA é Informativo, que só é aprovado depois da autorização do administrador
   else if(!cont.length && temTexto) prox = ["Preparar a publicação", "Este assunto só tem fonte não oficial. “Preparar com IA” procura a fonte oficial na internet e escreve um texto <b>Informativo</b> (sem base legal específica), com a capa padrão, a conferência dos 10 critérios e as legendas. O texto Informativo só é aprovado depois que o administrador autoriza, com o motivo. Para o texto sair com a fonte oficial, verifique antes e inclua o texto oficial.",
     seletoresPreparo("prox") + prepararBtn() + verificarBtn.replace('class="btn"', 'class="btn sec"'), 0, "",
-    ir("#sec-conteudos", "Escrever sem IA", "peq sec") + ir("#sec-texto", "Ir para o texto oficial", "peq sec")];
+    `<button class="btn peq sec" type="button" data-acao="novo-conteudo" data-id="${a.id}">Escrever sem IA</button>` + ir("#sec-texto", "Ir para o texto oficial", "peq sec")];
   // a função radar-ia exige texto capturado: sem nenhum, não há Preparar
   else if(!cont.length) prox = ["Escrever o texto", "Este assunto não tem texto capturado, então a IA não tem de onde partir. Escreva o texto — depois de aprovado, ele já pode ir ao Informativo Mensal — ou cole o texto da fonte oficial logo abaixo, em “Texto oficial capturado”: com ele, o “Preparar com IA” faz o resto.",
-    ir("#sec-conteudos", "Escrever sem IA"), 0, "", ir("#sec-texto", "Ir para o texto oficial", "peq sec")];
+    `<button class="btn" type="button" data-acao="novo-conteudo" data-id="${a.id}">Escrever sem IA</button>`, 0, "", ir("#sec-texto", "Ir para o texto oficial", "peq sec")];
   else if(!paraPublicar.length && !aprovados.length){                 // só o texto para análise (fonte não oficial)
     if(liberado) prox = ["Transformar o texto para análise", "O texto para análise não vai ao site. " + (ehAdmin() ? "Transforme-o em texto para publicar: a cópia entra como rascunho, com o aviso de fonte não oficial, e segue revisão e aprovação."
       : "O administrador transforma o texto para análise em texto para publicar."),
       ehAdmin() ? `<button class="btn" type="button" data-acao="converter-analise" data-id="${analises[0].id}">Transformar em texto para publicar</button>` : "", 0, "",
       ehAdmin() ? "" : irTexto(analises[0].id)];
     else if(pronto) prox = ["Preparar o texto para publicar", "A fonte oficial está conferida. “Preparar com IA” escreve o texto para publicar, com a capa, a conferência dos 10 critérios e as legendas; o texto para análise fica só como apoio.",
-      temTexto ? seletoresPreparo("prox") + prepararBtn() : "", 0, "", ir("#sec-conteudos", "Escrever sem IA", "peq sec")];
+      temTexto ? seletoresPreparo("prox") + prepararBtn() : "", 0, "", `<button class="btn peq sec" type="button" data-acao="novo-conteudo" data-id="${a.id}">Escrever sem IA</button>`];
     else prox = ["Conferir a fonte", "Só há texto para análise, feito a partir de fonte não oficial. “Preparar com IA” escreve um texto Informativo, que só é aprovado depois que o administrador autoriza a publicação, com o motivo; a IA também pode procurar a fonte oficial na internet. Com ela, inclua o texto oficial e fundamente" + (ehAdmin() ? ", ou libere a publicação sem a fonte oficial (o motivo fica registrado)." : "."),
       verificarBtn + (temTexto ? prepararBtn("Preparar com IA", "btn sec") : "") + semFonte, 0, "", ir("#sec-texto", "Ir para o texto oficial", "peq sec")];
   }
@@ -2933,9 +2991,9 @@ async function telaAssunto(id){
   else if(aguardando.length === faltamRegistrar.length) prox = ["Aguardando o robô publicar", "A publicação foi autorizada. O robô é acionado na hora e cadastra a notícia no site em 1 a 2 minutos (se não der, na próxima rodada automática do GitHub), e registra o link aqui sozinho." +
     (redes.some(x => x.situacao === "aguardando_site") ? " O Instagram e o Facebook autorizados junto saem logo depois que a notícia entrar no site." : ""), ir("#sec-publicar", "Ver a publicação"), 2];
   else if(semRegistro) prox = ["Registrar o link da notícia publicada", "O robô publicou a notícia no site, mas o registro em “Publicações no site” não entrou" +
-    (envioDe(semRegistro).erro ? ": " + h(envioDe(semRegistro).erro) : ".") + " Confira e registre o link à mão (não autorize de novo, para não duplicar).", ir("#sec-conteudos", "Ir para registrar"), 2];
+    (envioDe(semRegistro).erro ? ": " + h(envioDe(semRegistro).erro) : ".") + " Confira e registre o link à mão (não autorize de novo, para não duplicar).", ir(`#levar-adiante-${semRegistro.id}`, "Ir para registrar"), 2];
   else if(falhou) prox = ["Publicação não concluída", h(envioDe(falhou).erro || "O robô não conseguiu publicar."), ir("#sec-publicar", "Ir para publicar"), 2];
-  else if(jaRegistrado) prox = ["Atualizar o site e registrar de novo", "O conteúdo foi alterado depois do registro. Atualize a notícia no site da Artecon e registre de novo, para o Radar guardar o texto que está no ar.", ir("#sec-conteudos", "Ir para copiar e registrar"), 2];
+  else if(jaRegistrado) prox = ["Atualizar o site e registrar de novo", "O conteúdo foi alterado depois do registro. Atualize a notícia no site da Artecon e registre de novo, para o Radar guardar o texto que está no ar.", ir(`#levar-adiante-${(faltamRegistrar.find(c => pubs.some(p => p.conteudo_id === c.id)) || faltamRegistrar[0]).id}`, "Ir para copiar e registrar"), 2];
   else { const cTodos = ehAdmin() ? faltamRegistrar.find(c => !pubs.some(p => p.conteudo_id === c.id) && !["autorizado","enviando","publicado"].includes(envioDe(c)?.situacao)
                                                   && redeLivre(redes.filter(r => r.conteudo_id === c.id)).length) : null;
     // v0.26.0: o site sai primeiro; as redes marcadas no “Publicar em todos”, logo depois que a notícia entra no site
@@ -2945,23 +3003,9 @@ async function telaAssunto(id){
       cTodos ? ir(`#todos-${cTodos.id}`, "Publicar em todos (site, Instagram e Facebook)", "verde") : ir("#sec-publicar", "Ir para publicar"), 2, "",
       (cTodos ? ir("#sec-publicar", "Ir para publicar", "peq sec") : "") + (cTodos && typeof storyLamina === "function" && typeof desenharPeca === "function"     // v0.148.1: ver nos moldes antes de publicar
         ? ` <button class="btn peq sec" type="button" data-acao="moldes-previa" data-id="${cTodos.id}">Pré-visualizar nos moldes</button>` : "")]; }
-  const atual = prox ? prox[3] : ed ? -1 : passos.findIndex(x => !x.feito);
   // v0.26.0: o “Concluído” diz o canal que ficou de fora (“Não publicar”)
   const foraDasRedes = () => { const fora = ["instagram", "facebook"].filter(k => redeDe(k)?.situacao === "dispensado");
     return fora.length === 2 ? " (o Instagram e o Facebook ficaram de fora)" : fora.length ? ` (o ${NOME_REDE[fora[0]]} ficou de fora)` : ""; };
-  const estado = (x, n) => n === atual && prox ? "agora" : x.feito ? "feito" : n === atual ? "agora" : n < atual ? "pendente" : "espera";
-  const ROTULO_ESTADO = {feito:"Feito", agora:"Agora", pendente:"Falta", espera:"Aguardando"};
-  // v0.26.0: o passo de agora tem o título, a explicação, o bloco extra, os botões e a linha “Mais opções”; os outros, o que foi feito, o
-  // que esperam ou a nota (fora da trilha, como no assunto ignorado, só a nota). As linhas dos canais (passo 3, feito ou agora) e a linha
-  // da fonte (passo 1) ficam sempre
-  const corpoPasso = (x, n, st) => (["agora", "feito"].includes(st) && x.topo ? x.topo : "") + (st === "feito" ? `<p class="feito-info">${x.feitoTxt}</p>`
-    : st === "agora" && prox ? `<p><b class="prox-titulo">${prox[0]}</b> ${prox[1]}</p>${prox[4] || ""}${prox[2] ? `<div class="acoes">${prox[2]}</div>` : ""}${prox[5] ? `<div class="mais-opcoes"><span class="sub">Mais opções:</span> ${prox[5]}</div>` : ""}`
-    : st === "espera" && atual >= 0 && x.espera ? `<p>${x.espera}</p>` : `<p>${h(x.nota)}.</p>`) + (x.fim || "");
-  // uma etapa de cada vez (ou tudo numa página, para quem preferir); abre na etapa que falta fazer (v0.26.0: com o texto aprovado e a fonte
-  // pendente, no passo 3, onde está o “Para o site: …”)
-  const tudo = modoTudo();
-  if(!["fonte","conteudo","publicar"].includes(E.etapa)) E.etapa = !cont.length && vinc.length ? "fonte" : aprovados.length && (!noSite || redeAgora) && !foraDoSite ? "publicar" : "conteudo";
-  const oculta = e => tudo || E.etapa === e ? "" : " hidden";
   const avisoRegistro = `<div class="aviso alerta"><b>Ainda não pode ser publicado no site.</b> ${a.situacao_confirmacao !== "confirmado_oficialmente" ? "O assunto precisa estar marcado como “Confirmado oficialmente”. " : ""}${conferidasOficiais ? "" : conferidas ? "Os trechos conferidos são de fonte não oficial: é preciso ao menos um trecho conferido em fonte oficial. " : "É preciso ao menos um trecho conferido em fonte oficial (FUNDAMENTAÇÃO NÃO CONFIRMADA). "}<span class="sub">O Informativo Mensal exige só o conteúdo aprovado.</span>
     ${podeEditar() ? `<div class="acoes" style="margin:8px 0 0">${a.situacao_confirmacao !== "confirmado_oficialmente" ? `<button class="btn peq verde" type="button" data-acao="confirmar-oficial">✓ Conferi na fonte oficial</button>` : ""}
       ${conferidasOficiais ? "" : `<button class="btn peq sec" data-acao="etapa" data-etapa="fonte">Buscar o trecho que comprova (passo 1)</button>`}
@@ -2979,65 +3023,38 @@ async function telaAssunto(id){
   const paga = v => FONTES_PAGAS.includes(v.radar_capturas.radar_fontes.slug) ? 1 : 0;
   const porId = [...vinc].sort((x, y) => (paga(x) - paga(y)) || (y.radar_capturas.radar_fontes.oficial - x.radar_capturas.radar_fontes.oficial) || (x.radar_capturas.id - y.radar_capturas.id));
   const urlFonte = linkDaCaptura(porId[0]?.radar_capturas.url || "");          // a mesma que o robô usa ao publicar
-  return `<button class="voltar" data-acao="voltar">← Voltar para a lista</button>
-    <h1>${h(a.titulo)}</h1>
-    <p>${seloSituacao(a.situacao_confirmacao)} ${selo(ROTULOS.status[a.status],"neutro")} ${selo(conferidas + " trecho(s) conferido(s)", conferidas ? "ok" : "erro")}${origem ? ` <span class="sub">${h(origem.radar_fontes.orgao)} · capturado em ${data(origem.capturado_em)}</span>` : ""}</p>
-    <ol class="trilha passos3" aria-label="Andamento do assunto">${passos.map((x, n) => { const st = estado(x, n);
-      return `<li class="${st}${!tudo && x.etapa === E.etapa ? " aberta" : ""}" data-passo="${x.chave}" data-acao="etapa" data-etapa="${x.etapa}" role="button" tabindex="0" title="Ir para este passo"><i>${x.feito ? "✓" : n + 1}</i><b>${x.nome}</b><span>${h(x.nota)}</span></li>`; }).join("")}</ol>
-    ${prox && prox[3] < 0 ? `<div class="proximo" id="proximo-passo"><div><h2>${prox[0]}</h2><p style="margin:0">${prox[1]}</p></div><div class="acoes">${prox[2]}</div></div>` : ""}
-    <ol class="autorizacao" aria-label="Trilha de autorização">${passos.map((x, n) => { const st = estado(x, n);
-      return `<li class="passo-a ${st}" data-passo="${x.chave}"${st === "agora" && prox ? ` id="proximo-passo"` : ""}><span class="num">${x.feito ? "✓" : n + 1}</span>
-        <div class="cab"><h3>${x.titulo}</h3><span class="estado">${ROTULO_ESTADO[st]}</span></div><div class="corpo">${corpoPasso(x, n, st)}</div></li>`; }).join("")}</ol>
-    ${ed && (foraDoSite || (noSite && !redeAgora)) ? `<div class="proximo fim" id="proximo-passo"><h2>${noSite ? "Concluído: publicado no site" +
-      ["instagram", "facebook"].filter(k => redeDe(k)?.situacao === "publicado").map(k => " e no " + NOME_REDE[k]).join("") + foraDasRedes() : "Concluído: conteúdo aprovado, só do Informativo Mensal"}</h2><p style="margin:0">${revisando.length || rascunhos.length ? "Há outro conteúdo deste assunto ainda em rascunho ou em revisão." : "Nada pendente neste assunto."}</p></div>` : ""}
-    ${!tudo ? "" : (pronto ? avisoLiberado : avisoRegistro)}
-
-    <nav class="etapas" aria-label="Modo de exibição"><button class="voltar modo" data-acao="modo-tudo" style="margin:0">${tudo ? "Mostrar um passo de cada vez" : "Mostrar tudo numa página"}</button></nav>
-
-    <div class="assunto-corpo">
-    <aside class="lateral">
-      <div class="painel" id="base-texto"><h3>Base do texto</h3>
-        <ul class="checagem">
-          <li class="${temOficial ? "ok" : "falta"}">${temOficial ? "✓" : "✗"} Texto oficial${origem && temOficial ? ": " + h(origem.radar_fontes.orgao) : temTexto ? " (só de fonte não oficial)" : ""}</li>
-          <li class="${conferidasOficiais ? "ok" : "falta"}">${conferidasOficiais ? "✓" : "✗"} ${conferidasOficiais || "Nenhum"} trecho(s) que comprova(m)</li>
-          <li class="${a.situacao_confirmacao === "confirmado_oficialmente" ? "ok" : "falta"}">${a.situacao_confirmacao === "confirmado_oficialmente" ? "✓ Conferido na fonte oficial" : "✗ Ainda não confirmado oficialmente"}</li>
-          ${a.verificacao ? `<li class="${["confirmada","parcialmente_confirmada"].includes(a.verificacao.situacao) ? "ok" : "falta"}">${["confirmada","parcialmente_confirmada"].includes(a.verificacao.situacao) ? "✓" : "✗"} Verificação na internet: ${h(SITUACAO_VERIF[a.verificacao.situacao] || "—")}</li>` : ""}
-        </ul>
-        ${vinc.length ? `<button class="btn peq sec" data-acao="etapa" data-etapa="fonte">Ver o texto oficial</button>` : ""}
-      </div>
-      <div class="painel" id="capa-lateral"><h3>Imagem da publicação</h3>
-        ${capa ? `<img class="miniatura" style="max-width:100%" src="${h(capa)}" alt="Imagem da publicação do conteúdo">${cont.length > 1 ? `<p class="sub" style="margin:4px 0 0">${h(cCapa.titulo)}</p>` : ""}` : `<p class="sub" style="margin:0">Sem imagem ainda.</p>`}
-        ${cont.length ? `<p class="sub" style="margin:6px 0 0">A mesma imagem vai para o site, o Instagram e o Facebook.${ed ? " Para trocar (imagem com IA, arquivo próprio ou capa padrão Artecon), use os botões do conteúdo no passo 2." : ""}</p>` : ""}
-      </div>
-      <details class="painel" id="mais-detalhes"${E.maisDetalhes ? " open" : ""}><summary><b>Mais detalhes</b> <span class="sub">(categoria, relevância, público, etapa)</span></summary>
-      <form data-form="assunto" data-id="${a.id}">
-        <label for="a-titulo">Título do assunto</label><input id="a-titulo" type="text" name="titulo" value="${h(a.titulo)}" style="width:100%"${des}>
-        <label for="a-cat">Categoria</label><select id="a-cat" name="categoria"${des}>${opcoes(catMapa(), a.categoria || "", "— escolher —")}</select>
-        <label for="a-rel">Relevância</label><select id="a-rel" name="relevancia"${des}>${opcoes(ROTULOS.relevancia, a.relevancia)}</select>
-        <label for="a-sit">Situação da confirmação</label><select id="a-sit" name="situacao_confirmacao"${des}>${opcoes(ROTULOS.situacao, a.situacao_confirmacao)}</select>
-        <details id="mais-campos"><summary>Mais campos (abrangência, etapa, subcategoria, resumo e público afetado)</summary>
-          <label for="a-abr">Abrangência</label><select id="a-abr" name="abrangencia"${des}>${opcoes(ROTULOS.abrangencia, a.abrangencia)}</select>
-          <label for="a-sta">Etapa</label><select id="a-sta" name="status"${des}>${opcoes(ROTULOS.status, a.status)}</select>
-          <label for="a-sub">Subcategoria</label><input id="a-sub" type="text" name="subcategoria" value="${h(a.subcategoria || "")}" style="width:100%"${des}>
-          <label for="a-res">Resumo objetivo</label><textarea id="a-res" name="resumo"${des}>${h(a.resumo || "")}</textarea>
-          <label for="a-pub">Público potencialmente afetado</label><input id="a-pub" type="text" name="publico_afetado" value="${h(a.publico_afetado || "")}" style="width:100%"${des}>
-        </details>
-        ${ed ? `<div class="acoes"><button class="btn">Salvar dados do assunto</button></div>` : ""}
-      </form>
-      </details>
-    </aside>
-
-    <div class="principal">
-    <section data-etapa="fonte"${oculta("fonte")}>
-    <div class="painel" id="sec-origem"><h2>1. Preparar: a fonte oficial</h2>
-      ${origem ? `<div class="original"><span class="sub">Título original da captura</span><b>${h(origem.titulo)}</b>
-        <span class="sub">Fonte: <b>${h(origem.radar_fontes.orgao)}</b>${origem.data_publicacao ? ` · publicado em ${data(origem.data_publicacao)}` : ""} · </span>${linkFonte(origem.url, "Abrir na fonte ↗")}</div>`
-        : `<p class="sub">Assunto criado pela equipe, sem captura de origem.</p>`}
-      ${ed ? `<div class="acoes ia-barra">${temTexto ? seletoresPreparo("fonte") + prepararBtn(paraPublicar.length ? "Preparar outro texto" : "Preparar com IA", "btn") : ""}<button class="btn sec" data-acao="ia-verificar">Verificar em fontes oficiais</button>
-        <button class="btn sec" data-acao="ia-fundamentar">Buscar trecho que comprova com IA</button>
-        <button class="btn sec" type="button" data-acao="ia-classificar">Classificar com IA</button>
-        <span class="sub">${temTexto ? `“Preparar com IA” ${temOficial ? "busca o trecho que comprova" : "procura a fonte oficial na internet"}, escreve o texto, faz a capa padrão, confere os 10 critérios e monta as legendas das redes, de uma vez. ` : ""}A IA propõe; só entram os trechos que existem literalmente no texto oficial. A classificação vai para “Mais detalhes”.</span></div>` : ""}
-    </div>
+  // v0.149.0 (Modelo B): a tela em quatro blocos que abrem um de cada vez — 1. Fonte e preparo, 2. Texto, 3. Arte e 4. Legendas — e, ao
+  // lado, a prévia (site, Instagram e Facebook) e o quadro Publicar. O “Próximo passo” (#proximo-passo) continua no alto, com o que falta
+  // agora. Os blocos 2 a 4 são do “texto da vez” (o que está em andamento); os outros textos do assunto ficam em “Outros textos”.
+  const cVez = cont.find(c => c.id === E.contVez) || aprovavel || cRede || faltamRegistrar[0] || vaoAoSite[0] || aprovados[0] || revisando[0] || rascunhos[0] || rejeitados[0] || analises[0] || null;
+  const outros = cont.filter(c => c !== cVez), imgVez = cVez ? imgs[cVez.imagem_id] || "" : "";
+  const okB = {fonte:pronto, texto:cVez?.status === "aprovado", arte:!!cVez && /^data:image\/(jpeg|png|webp);base64,/.test(imgVez), legendas:!!cVez && !ehAnalise(cVez) && !!kitDe(cVez)};
+  const prontosB = Object.values(okB).filter(Boolean).length;
+  // o bloco aberto: o que a pessoa abriu (enquanto o texto da vez não muda de situação) ou o que falta fazer
+  const sigB = [cVez?.id, cVez?.status, okB.arte, pronto].join(":");
+  const abertoB = E.blocoB?.assunto === a.id && E.blocoB.sig === sigB ? E.blocoB.bloco
+    : !cVez ? "fonte" : cVez.status !== "aprovado" ? "texto" : !okB.arte ? "arte" : !pronto && (vaoAoSite.length || conferidasOficiais) ? "fonte" : "";
+  const resumoFonte = liberado ? "Liberada sem a fonte oficial pelo administrador" : pronto ? `Fonte oficial confirmada · ${conferidasOficiais} trecho(s) que comprovam`
+    : !temTexto ? "Sem texto capturado" : !temOficial ? "Só fonte não oficial" : !conferidasOficiais ? "Falta o trecho que comprova" : "Falta confirmar na fonte oficial";
+  // a Conferência das Diretrizes do texto da vez, também em “Mais opções da fonte” (só leitura; o “Revisar com IA” é o do texto)
+  const cvFonte = cVez && !ehAnalise(cVez) && cVez.status !== "aprovado" && !E.semConferencia ? confDaVez(cVez) : null;
+  const confFonte = cvFonte ? `<div class="conf-fonte" id="conf-fonte"><h3>Conferência das Diretrizes</h3>
+      <ol class="conf-b" aria-label="Os 10 critérios das Diretrizes">${cvFonte.conf.itens.map(i => `<li data-situacao="${i.situacao}"><span class="marca-conf">${MARCA_CONFERENCIA[i.situacao]}</span> ${i.n}. ${h(i.nome)}</li>`).join("")}</ol>
+      ${ed && !cvFonte.conf.assumida && (cvFonte.temPendente || cvFonte.temX) ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="trilha-clicar" data-botao="revisar" data-id="${cVez.id}">Revisar com IA</button></div>` : ""}</div>` : "";
+  const tudo = modoTudo();              // “Mostrar tudo numa página”: todos os blocos (e os quadros de dentro) abertos ao mesmo tempo
+  const blocoFonte = blocoB("fonte", "fonte", 1, "Fonte e preparo", okB.fonte, resumoFonte, tudo || abertoB === "fonte", `
+    <div id="sec-origem" class="fonte-b">${origem ? `<span class="sub">Título original da captura:</span> <b>${h(origem.titulo)}</b><br><span class="sub">Fonte: <b>${h(origem.radar_fontes.orgao)}</b>${origem.data_publicacao ? ` · publicado em ${data(origem.data_publicacao)}` : ""} · </span>${linkFonte(origem.url, "Abrir na fonte ↗")}`
+      : `<span class="sub">Assunto criado pela equipe, sem captura de origem.</span>`}</div>
+    ${linhaFonte()}
+    ${ed && conferidasOficiais && !pronto ? `<div class="acoes-fonte"><button class="btn peq verde" type="button" data-acao="confirmar-oficial">✓ Conferi na fonte oficial</button>
+      <span class="sub">A IA acha o trecho; a confirmação é sua, depois de conferir na fonte.</span></div>` : ""}
+    ${ed ? `<div class="acoes ia-barra">${temTexto ? seletoresPreparo("fonte") + prepararBtn(paraPublicar.length ? "Preparar outro texto" : "Preparar com IA", "btn") : seletorFormato("novo-formato")}<button class="btn sec" type="button" data-acao="ia-verificar">Verificar em fontes oficiais</button>
+      <button class="btn sec" type="button" data-acao="ia-fundamentar">Buscar trecho que comprova com IA</button>
+      <button class="btn sec" type="button" data-acao="ia-classificar">Classificar com IA</button>
+      <button class="btn sec" type="button" data-acao="novo-conteudo" data-id="${a.id}">Escrever sem IA</button></div>
+      <p class="sub" style="margin:0">${temTexto ? `“Preparar com IA” ${temOficial ? "busca o trecho que comprova" : "procura a fonte oficial na internet"}, escreve o texto, faz a capa padrão, confere os 10 critérios e monta as legendas das redes, de uma vez. ` : "Sem texto capturado, a IA não tem de onde partir: escreva sem IA ou inclua o texto oficial em “Mais opções da fonte”. "}A IA propõe; só entram os trechos que existem literalmente no texto oficial. A classificação vai para “Mais detalhes”.</p>` : ""}
+    <details class="mais-fonte" id="mais-fonte"${E.maisFonte || tudo ? " open" : ""}><summary><b>Mais opções da fonte</b> <span class="sub">(${cvFonte ? "Conferência das Diretrizes, " : ""}verificação, texto oficial e fundamentação)</span></summary>
+    ${confFonte}
     ${painelVerificacao(a.verificacao, ed)}
     <div class="painel" id="sec-texto"><h2>Texto oficial capturado</h2>
       ${ed ? `<p class="sub">Para fundamentar: selecione o trecho exato no texto abaixo e clique em “Usar trecho selecionado” — ou clique sem selecionar e cole o trecho. O sistema confere se ele existe mesmo no texto oficial.</p>` : ""}
@@ -3056,7 +3073,6 @@ async function telaAssunto(id){
         <span class="sub">Para quando o robô ainda não capturou a página da fonte.</span></div><div id="form-texto-oficial"></div>` : ""}
       <div id="form-evidencia"></div>
     </div>
-
     <div class="painel" id="sec-fundamentacao"><h2>Fundamentação (trechos que comprovam)</h2>
       ${evid.length ? evid.map(e => `<div class="evidencia ${e.trecho_conferido ? "" : "nao"}">
           ${e.trecho_conferido ? selo("Conferido no texto oficial","ok") : selo("NÃO CONFERIDO — o trecho não está no texto oficial","erro")}
@@ -3067,32 +3083,69 @@ async function telaAssunto(id){
         : `<div class="aviso erro"><b>FUNDAMENTAÇÃO NÃO CONFIRMADA</b> — necessária análise técnica. Nenhum trecho foi indicado ainda.</div>`}
       <div id="ia-descartadas"></div>
     </div>
-    </section>
-
-    <section data-etapa="conteudo"${oculta("conteudo")}>
-    ${tudo || !cont.length ? "" : (pronto ? avisoLiberado : avisoRegistro)}
-    <div class="painel" id="sec-conteudos"><h2>2. Conferir e aprovar</h2>
-      ${ed ? `<div class="acoes ia-barra"><span class="sub">Outro texto:</span> ${seletorFormato("novo-formato")}
-        ${temTexto ? `<button class="btn sec" data-acao="ia-gerar">Gerar texto com IA</button>` : ""}
-        <button class="btn sec" data-acao="novo-conteudo" data-id="${a.id}">Novo conteúdo (sem IA)</button></div>
-        <p class="sub" style="margin-top:0">${temOficial ? "Aqui ficam os textos do assunto. “Gerar texto com IA” só escreve (e faz a capa); para o trecho, a conferência e as legendas, use “Preparar este texto” no passo 1. Conferir e aprovar é sempre da equipe."
-          : temTexto ? "Este assunto só tem fonte <b>não oficial</b>: a IA escreve um texto <b>Informativo</b> a partir dela, com palavras próprias (sem fundamentação legal específica), que só é aprovado — para o site, as redes e o Informativo Mensal — depois que o administrador autoriza a publicação, com o motivo. O texto escrito pela equipe é revisado e aprovado como antes; para o site, inclua o texto oficial e fundamente no passo 1, ou o administrador usa “Publicar mesmo assim”."
-          : "Sem texto capturado: escreva sem IA, ou inclua o texto oficial no passo 1."}</p>` : ""}
-      ${cont.map(c => blocoConteudo(c, pubs.filter(p => p.conteudo_id === c.id), ed, imgs[c.imagem_id], pronto, fontesTxt, a.categoria, urlFonte, liberado, jaConvertido,
-        envios.some(e => e.conteudo_id === c.id && ["autorizado","enviando"].includes(e.situacao)))).join("") || `<p class="sub">Nenhum conteúdo escrito ainda.</p>`}
-    </div>
-    </section>
-
-    <section data-etapa="publicar"${oculta("publicar")}>
-    <div class="painel" id="sec-publicar"><h2>3. Publicar (site, Instagram e Facebook)</h2>
-      ${!aprovados.length ? `<div class="aviso info"><b>Ainda não há conteúdo aprovado.</b> A publicação no site aparece aqui depois que um conteúdo for aprovado no passo 2.
+    </details>`, ` data-etapa="fonte"`);
+  // sem texto ainda: os blocos 2 a 4 aparecem travados, com o caminho para começar
+  const semTextoB = blocoB("texto", "texto", 2, "Texto", false, "Depois do preparo", tudo || abertoB === "texto",
+      ed ? `<p class="sub" style="margin:0 0 8px">Ainda não há texto neste assunto. ${temTexto ? "“Preparar com IA” (bloco 1) faz tudo de uma vez; “Criar assunto com IA” só escreve o texto." : "Escreva sem IA ou inclua o texto oficial no bloco 1."}</p>
+      <div class="acoes">${temTexto ? `<button class="btn" type="button" data-acao="ia-gerar">Criar assunto com IA</button>` : ""}<button class="btn sec" type="button" data-acao="novo-conteudo" data-id="${a.id}">Escrever sem IA</button></div>` : `<p class="sub">Nenhum conteúdo escrito ainda.</p>`, ` data-etapa="conteudo"`)
+    + blocoB("arte", "arte", 3, "Arte", false, "Depois do texto", false, `<p class="sub">A arte (formato, molde e cores) aparece quando houver texto.</p>`, " data-travado=\"1\"")
+    + blocoB("legendas", "legendas", 4, "Legendas", false, "Depois do texto", false, `<p class="sub">As legendas do Instagram e do Facebook aparecem quando houver texto.</p>`, " data-travado=\"1\"");
+  const conteudoHtml = c => blocoConteudo(c, pubs.filter(p => p.conteudo_id === c.id), ed, imgs[c.imagem_id], pronto, fontesTxt, a.categoria, urlFonte, liberado, jaConvertido,
+    envios.some(e => e.conteudo_id === c.id && ["autorizado","enviando"].includes(e.situacao)), {aberto:c === cVez ? abertoB : "texto", vez:c === cVez, temTexto, tudo});
+  const publicarB = `<div class="painel publicar-b" id="sec-publicar" data-etapa="publicar"><h2>Publicar</h2>
+      ${canaisPasso()}
+      ${!aprovados.length ? `<div class="aviso info"><b>Ainda não há conteúdo aprovado.</b> A publicação aparece aqui depois que o texto for aprovado (bloco 2). Nada vai ao site nem às redes sem a autorização do administrador.
           ${revisando.length ? `<br>Há ${revisando.length} conteúdo(s) em revisão esperando o “Aprovar”.` : ""}
-          <div class="acoes" style="margin:8px 0 0"><button class="btn peq" data-acao="ir-conteudo" data-id="${(revisando[0] || cont.find(c => !ehAnalise(c)) || cont[0] || {}).id || ""}">Ir para o conteúdo${revisando.length ? " em revisão" : ""}</button></div></div>`
+          ${cont.length ? `<div class="acoes" style="margin:8px 0 0"><button class="btn peq" data-acao="ir-conteudo" data-id="${(revisando[0] || cont.find(c => !ehAnalise(c)) || cont[0]).id}">Ir para o texto${revisando.length ? " em revisão" : ""}</button></div>` : ""}</div>`
         : !vaoAoSite.length ? `<p class="sub">O conteúdo aprovado está marcado como “não vai ao site”: fica só para o Informativo Mensal.</p>`
         : (pronto ? avisoLiberado : avisoRegistro) + vaoAoSite.map(c => blocoPublicar(c, envioDe(c), pubs.filter(p => p.conteudo_id === c.id), pronto, a.categoria, redes.filter(r => r.conteudo_id === c.id), imgs[c.imagem_id])).join("")}
+      ${ed && cVez?.status === "aprovado" && !ehAnalise(cVez) ? `<div class="acoes levar-b"><b class="sub">Levar adiante:</b> ${ir(`#levar-adiante-${cVez.id}`, "Story, Reel, Informativo, copiar e registrar o link", "peq sec")}</div>` : ""}
+    </div>`;
+  return `<button class="voltar" data-acao="voltar">← Voltar aos assuntos</button>
+    <h1>${h(a.titulo)}</h1>
+    <p class="linha-assunto">${seloSituacao(a.situacao_confirmacao)} ${selo(ROTULOS.status[a.status],"neutro")} ${selo(conferidas + " trecho(s) conferido(s)", conferidas ? "ok" : "erro")}${origem ? ` <span class="sub">${h(origem.radar_fontes.orgao)} · capturado em ${data(origem.capturado_em)}</span>` : ""}
+      <span class="progresso-b${prontosB === 4 ? " completo" : ""}" id="progresso-b" title="Fonte e preparo, Texto, Arte e Legendas">${prontosB} de 4 prontos</span></p>
+    ${prox ? `<div class="proximo" id="proximo-passo"${prox[3] >= 0 ? ` data-passo="${passos[prox[3]].chave}"` : ""}><div><span class="rotulo-agora">Próximo passo</span><h2>${prox[0]}</h2><p style="margin:0">${prox[1]}</p>${prox[4] || ""}</div>${prox[2] ? `<div class="acoes">${prox[2]}</div>` : ""}${prox[5] ? `<div class="mais-opcoes"><span class="sub">Mais opções:</span> ${prox[5]}</div>` : ""}</div>` : ""}
+    ${ed && (foraDoSite || (noSite && !redeAgora)) ? `<div class="proximo fim" id="proximo-passo"><h2>${noSite ? "Concluído: publicado no site" +
+      ["instagram", "facebook"].filter(k => redeDe(k)?.situacao === "publicado").map(k => " e no " + NOME_REDE[k]).join("") + foraDasRedes() : "Concluído: conteúdo aprovado, só do Informativo Mensal"}</h2><p style="margin:0">${revisando.length || rascunhos.length ? "Há outro conteúdo deste assunto ainda em rascunho ou em revisão." : "Nada pendente neste assunto."}</p></div>` : ""}
+
+    <nav class="etapas" aria-label="Modo de exibição"><button class="voltar modo" data-acao="modo-tudo" style="margin:0">${tudo ? "Mostrar um bloco de cada vez" : "Mostrar tudo numa página"}</button></nav>
+    <div class="assunto-b">
+    <div class="blocos-b grupo-b${tudo ? " tudo" : ""}" id="sec-conteudos" data-sig="${h(sigB)}">
+      ${blocoFonte}
+      ${cVez ? conteudoHtml(cVez) : semTextoB}
+      ${outros.length ? `<details class="outros-textos painel" id="outros-textos"${E.outrosTextos || tudo ? " open" : ""}><summary><b>Outros textos deste assunto (${outros.length})</b> <span class="sub">— ${outros.map(c => h(ROTULOS.conteudo[c.status] || c.status) + (ehAnalise(c) ? " (para análise)" : "")).join(", ")}</span></summary>
+        ${outros.map(conteudoHtml).join("")}</details>` : ""}
     </div>
-    </section>
-    </div>
+    <aside class="lateral-b">
+      ${cVez ? previaB(cVez, imgVez, a.categoria) : ""}
+      ${publicarB}
+      <div class="painel" id="base-texto"><h3>Base do texto</h3>
+        <ul class="checagem">
+          <li class="${temOficial ? "ok" : "falta"}">${temOficial ? "✓" : "✗"} Texto oficial${origem && temOficial ? ": " + h(origem.radar_fontes.orgao) : temTexto ? " (só de fonte não oficial)" : ""}</li>
+          <li class="${conferidasOficiais ? "ok" : "falta"}">${conferidasOficiais ? "✓" : "✗"} ${conferidasOficiais || "Nenhum"} trecho(s) que comprova(m)</li>
+          <li class="${a.situacao_confirmacao === "confirmado_oficialmente" ? "ok" : "falta"}">${a.situacao_confirmacao === "confirmado_oficialmente" ? "✓ Conferido na fonte oficial" : "✗ Ainda não confirmado oficialmente"}</li>
+          ${a.verificacao ? `<li class="${["confirmada","parcialmente_confirmada"].includes(a.verificacao.situacao) ? "ok" : "falta"}">${["confirmada","parcialmente_confirmada"].includes(a.verificacao.situacao) ? "✓" : "✗"} Verificação na internet: ${h(SITUACAO_VERIF[a.verificacao.situacao] || "—")}</li>` : ""}
+        </ul>
+        ${vinc.length ? `<button class="btn peq sec" type="button" data-acao="ir" data-alvo="#sec-texto">Ver o texto oficial</button>` : ""}
+      </div>
+      <details class="painel" id="mais-detalhes"${E.maisDetalhes ? " open" : ""}><summary><b>Mais detalhes</b> <span class="sub">(categoria, relevância, público, etapa)</span></summary>
+      <form data-form="assunto" data-id="${a.id}">
+        <label for="a-titulo">Título do assunto</label><input id="a-titulo" type="text" name="titulo" value="${h(a.titulo)}" style="width:100%"${des}>
+        <label for="a-cat">Categoria</label><select id="a-cat" name="categoria"${des}>${opcoes(catMapa(), a.categoria || "", "— escolher —")}</select>
+        <label for="a-rel">Relevância</label><select id="a-rel" name="relevancia"${des}>${opcoes(ROTULOS.relevancia, a.relevancia)}</select>
+        <label for="a-sit">Situação da confirmação</label><select id="a-sit" name="situacao_confirmacao"${des}>${opcoes(ROTULOS.situacao, a.situacao_confirmacao)}</select>
+        <details id="mais-campos"><summary>Mais campos (abrangência, etapa, subcategoria, resumo e público afetado)</summary>
+          <label for="a-abr">Abrangência</label><select id="a-abr" name="abrangencia"${des}>${opcoes(ROTULOS.abrangencia, a.abrangencia)}</select>
+          <label for="a-sta">Etapa</label><select id="a-sta" name="status"${des}>${opcoes(ROTULOS.status, a.status)}</select>
+          <label for="a-sub">Subcategoria</label><input id="a-sub" type="text" name="subcategoria" value="${h(a.subcategoria || "")}" style="width:100%"${des}>
+          <label for="a-res">Resumo objetivo</label><textarea id="a-res" name="resumo"${des}>${h(a.resumo || "")}</textarea>
+          <label for="a-pub">Público potencialmente afetado</label><input id="a-pub" type="text" name="publico_afetado" value="${h(a.publico_afetado || "")}" style="width:100%"${des}>
+        </details>
+        ${ed ? `<div class="acoes"><button class="btn">Salvar dados do assunto</button></div>` : ""}
+      </form>
+      </details>
+    </aside>
     </div>`;
 }
 /* v0.14.0: verificação em fontes oficiais pela IA (busca na internet, só em sites de órgão público) */
@@ -3543,6 +3596,38 @@ function avisoTituloSite(c, id = `titulo-site-${c.id}`){
   return `<div class="aviso info titulo-site" id="${h(id)}">No site, o título sai sem “nº”, “º” e “ª” (o site da Artecon não aceita esses sinais no endereço): <b>${h(tituloParaOSite(c.titulo))}</b></div>`;
 }
 /* O passo 3 (Publicar) de um conteúdo aprovado: prévia, autorização (só o administrador) e o andamento do robô. */
+/* v0.149.0 (Modelo B): um bloco da tela do assunto — fechado, mostra o número (ou ✓), o nome, o resumo do que foi feito e “Ajustar”;
+   abre um de cada vez (o evento "toggle" fecha os outros do mesmo grupo) */
+function blocoB(chave, id, n, nome, ok, resumo, aberto, corpo, attrs = ""){
+  return `<details class="bloco-b${ok ? " pronto" : ""}" data-bloco="${chave}" id="bloco-${id}"${aberto ? " open" : ""}${attrs}>
+    <summary><i class="num-b" aria-hidden="true">${ok ? "✓" : n}</i><b>${n}. ${nome}</b><span class="resumo-b">${resumo}</span><span class="ajustar-b">${ok ? "Ajustar" : "Abrir"}</span></summary>
+    <div class="corpo-b">${corpo}</div></details>`;
+}
+/* v0.149.0: a prévia ao lado dos blocos (site, Instagram e Facebook), com o texto salvo e a imagem da publicação; “Ampliar” abre a
+   prévia completa (a do site e a das redes, que leem o que está digitado) */
+const NOME_PREVIA_B = {site:"Site", instagram:"Instagram", facebook:"Facebook"};
+function previaBCorpo(c, capa, categoria, canal){
+  const img = /^data:image\/(jpeg|png|webp);base64,/.test(capa || "") ? `<img src="${h(capa)}" alt="Imagem da publicação">` : `<div class="rede-sem-img sub">Sem imagem ainda (bloco 3, Arte).</div>`;
+  if(canal === "site"){
+    const par = String(c.corpo || "").split(/\n\s*\n/).map(x => x.replace(/^#+\s*|\*\*/g, "").trim()).find(x => x && !x.startsWith("|")) || "";
+    return `<div class="pb-site"><span class="sub">${CATEGORIA_SITE[categoria] ? h(CATEGORIA_SITE[categoria]) + " · " : ""}artecon.cnt.br/news</span>
+      <b class="pb-titulo">${h(tituloParaOSite(c.titulo || ""))}</b>${img}<p>${h(par.length > 240 ? par.slice(0, 240) + "…" : par)}</p></div>`;
+  }
+  const legenda = legendaIA(c, canal, "artecon.cnt.br/news", 2000) ?? legendaRede(c, canal, "artecon.cnt.br/news", categoria, 2000);
+  const curta = h(legenda.length > 260 ? legenda.slice(0, 260) + "…" : legenda).replace(/\n/g, "<br>");
+  const perfil = textoIdentificacao("empresa") || "Artecon";
+  return canal === "instagram" ? `<div class="pb-rede"><div class="rede-top"><b>${h(perfil)}</b></div>${img}<div class="pb-legenda"><b>${h(perfil)}</b> ${curta}</div></div>`
+    : `<div class="pb-rede"><div class="rede-top"><b>${h(perfil)}</b> <span class="sub">· Agora · 🌐</span></div><div class="pb-legenda">${curta}</div>${img}</div>`;
+}
+function previaB(c, capa, categoria){
+  const canal = NOME_PREVIA_B[E.previaB] && (E.previaB === "site" || !ehAnaliseTexto(c)) ? E.previaB : "site";
+  return `<div class="painel previa-b" id="previa-b" data-id="${c.id}"><div class="cab-previa-b"><h3>Prévia</h3>
+      <div class="abas-b" role="group" aria-label="Prévia em">${Object.entries(NOME_PREVIA_B).filter(([k]) => k === "site" || !ehAnaliseTexto(c)).map(([k, nome]) =>
+        `<button type="button" class="aba-b" data-acao="previa-b" data-canal="${k}" aria-pressed="${k === canal}">${nome}</button>`).join("")}</div></div>
+    <div class="previa-b-corpo">${previaBCorpo(c, capa, categoria, canal)}</div>
+    <div class="acoes" style="margin:6px 0 0"><button class="btn peq sec" type="button" data-acao="previa-b-ampliar" data-id="${c.id}">Ampliar a prévia</button></div></div>`;
+}
+const ehAnaliseTexto = c => Array.isArray(c.avisos_ia) && String(c.avisos_ia[0] || "").startsWith("TEXTO PARA ANÁLISE");
 function blocoPublicar(c, envio, pubs, pronto, categoria, redes = [], capa = null){
   const sugerida = CATEGORIA_SITE[categoria] || "";
   const atual = pubs.find(p => !p.texto_mudou && !p.versao_anterior);
@@ -3676,11 +3761,36 @@ function abrirPrevia(id){
 function fecharPrevia(){ $("#previa-site")?.remove(); }
 /* Preferência de quem usa: ver o assunto inteiro numa página (guardada neste navegador). */
 function modoTudo(){ try{ return localStorage.getItem("radar_tudo") === "1"; }catch(e){ return false; } }
+/* v0.149.0 (Modelo B): a etapa é um bloco — fonte (1. Fonte e preparo), conteudo (2. Texto do texto da vez) e publicar (o quadro ao lado) */
 function mostrarEtapa(e){
   E.etapa = e;
-  document.querySelectorAll("section[data-etapa]").forEach(x => { x.hidden = !modoTudo() && x.dataset.etapa !== e; });
-  document.querySelectorAll(".trilha li[data-etapa]").forEach(b => b.classList.toggle("aberta", !modoTudo() && b.dataset.etapa === e));
+  const alvo = e === "fonte" ? $("#bloco-fonte") : e === "publicar" ? $("#sec-publicar")
+    : $('#sec-conteudos > form[data-form=conteudo] details.bloco-b[data-bloco=texto]') || $('#sec-conteudos > details.bloco-b[data-bloco=texto]');
+  if(alvo?.matches("details")) alvo.open = true;
+  return alvo;
 }
+/* abre o bloco (e o que mais estiver fechado em volta) do formulário de um conteúdo */
+function abrirBlocoDoConteudo(f, bloco = "texto"){
+  if(!f) return;
+  for(let d = f.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+  const b = f.querySelector(`details.bloco-b[data-bloco="${bloco}"]`); if(b) b.open = true;
+}
+/* um bloco de cada vez: abrir um fecha os outros do mesmo grupo; o bloco aberto (e os quadros internos) ficam guardados para o redesenho */
+document.addEventListener("toggle", ev => {
+  const d = ev.target; if(!d?.matches?.("details")) return;
+  if(d.id === "mais-fonte") E.maisFonte = d.open;
+  else if(d.id === "outros-textos") E.outrosTextos = d.open;
+  else if(d.matches(".analises-b")) (E.analisesAbertas ||= {})[d.dataset.id] = d.open;
+  else if(d.matches(".levar-adiante")) (E.levarAberto ||= {})[d.id.replace("levar-adiante-", "")] = d.open;
+  if(!d.matches(".bloco-b")) return;
+  const g = d.parentElement?.closest(".grupo-b"); if(!g) return;
+  if(d.open && !modoTudo()) g.querySelectorAll("details.bloco-b[open]").forEach(x => { if(x !== d && x.parentElement.closest(".grupo-b") === g) x.open = false; });
+  if(g.id === "sec-conteudos"){
+    const aberto = [...g.querySelectorAll("details.bloco-b[open]")].find(x => x.parentElement.closest(".grupo-b") === g);
+    E.blocoB = {assunto:E.assunto, sig:g.dataset.sig, bloco:aberto ? aberto.dataset.bloco : ""};
+  }
+  if(d.dataset.bloco === "arte" && d.open && typeof montarArteB === "function") montarArteB(d);
+}, true);
 
 /* Trechos do conteúdo iguais ao texto da fonte: sequências com 12 palavras "que contam" ou mais.
    Compara palavras (sem acento, sem pontuação). Não contam para as 12: números e datas, nomes próprios e siglas
@@ -3963,10 +4073,11 @@ function roteiroDoKit(k){
     textoDe(reel.chamada_final) ? "Chamada final: " + textoDe(reel.chamada_final) : "", legenda ? "Legenda do reel:\n" + legenda : ""].filter(Boolean).join("\n\n");
   return {reel, cenas, tempo, legenda, texto};
 }
-function blocoKit(c, ed, urlSite){
+function blocoKit(c, ed, urlSite, solto = false){
   const k = kitDe(c), bruto = c.kit_ia && typeof c.kit_ia === "object" && !Array.isArray(c.kit_ia) ? c.kit_ia : {}, tem = Object.keys(bruto).length > 0;
   const situacao = k ? `gerado em ${dataHora(k.gerado_em)}` : bruto.desatualizado ? "desatualizado: gere de novo" : tem ? "incompleto: gere de novo" : "não gerado";
-  const gerar = ed ? `<button class="btn peq${k ? " sec" : ""}" type="button" data-acao="ia-kit" data-id="${c.id}">Gerar kit das redes com IA</button>` : "";
+  // v0.149.0: no bloco Legendas, com o kit pronto, o botão é “↻ Regerar com IA” (a mesma ação)
+  const gerar = ed ? `<button class="btn peq${k ? " sec" : ""}" type="button" data-acao="ia-kit" data-id="${c.id}">${k && solto ? "↻ Regerar com IA" : "Gerar kit das redes com IA"}</button>` : "";
   const reserva = "o Instagram e o Facebook usam a legenda montada pelo Radar (título, começo do texto e fonte), com a imagem da publicação";
   let corpo;
   if(!k) corpo = bruto.desatualizado
@@ -3996,6 +4107,10 @@ function blocoKit(c, ed, urlSite){
     // v0.148.1: a foto única e o carrossel num dos moldes dos Stories, antes de publicar (nada é publicado nem guardado)
     (c.imagem_id && typeof desenharPeca === "function" && typeof storyLamina === "function"
       ? `<button class="btn peq sec" type="button" data-acao="moldes-previa" data-id="${c.id}">Pré-visualizar nos moldes</button>` : "");
+  if(solto) return `<div class="kit-redes kit-solto" data-id="${c.id}"><p class="sub kit-cab" style="margin:0 0 6px"><b>Kit das redes</b> — legendas do Instagram e do Facebook e roteiro do reel · ${h(situacao)}</p>
+    ${gerar || previa ? `<div class="acoes" style="margin:0 0 6px">${gerar}${previa}</div>` : ""}
+    ${corpo}
+    <p class="sub" style="margin:6px 0 0">É sugestão da IA: confira antes de usar. No Instagram e no Facebook vai ao ar o que o administrador autorizar no quadro Publicar.</p></div>`;
   return `<details class="kit-redes" data-id="${c.id}"${(E.kitAberto || {})[c.id] ? " open" : ""}><summary><b>Kit das redes</b> <span class="sub">— legendas do Instagram e do Facebook e roteiro do reel · ${h(situacao)}</span></summary>
     ${corpo}
     <p class="sub" style="margin:6px 0 0">É sugestão da IA: confira antes de usar. No Instagram e no Facebook vai ao ar o que o administrador autorizar no passo Publicar.</p>
@@ -4136,7 +4251,7 @@ function analiseConteudo(c, fontes){
   return {analise, daTela, todas, semCredito, citadas, pagas, semFonte, citadasFora, citadasAspas, vermelho, soFaltaFonte, marcas, duvidas, termos,
           autorizada, informativo, conf};
 }
-function blocoConteudo(c, pubs, ed, imagem, pronto, fontes, categoria, urlFonte = "", liberado = false, jaConvertido = false, siteNaFila = false){
+function blocoConteudo(c, pubs, ed, imagem, pronto, fontes, categoria, urlFonte = "", liberado = false, jaConvertido = false, siteNaFila = false, opc = {}){
   // v0.26.0: as contas que travam a aprovação vêm de analiseConteudo (as mesmas do passo 2 da trilha)
   const {analise, daTela, todas, semCredito, pagas, semFonte, citadasFora, citadasAspas, vermelho, soFaltaFonte, marcas, duvidas, termos,
          autorizada, informativo, conf} = analiseConteudo(c, fontes);
@@ -4150,7 +4265,24 @@ function blocoConteudo(c, pubs, ed, imagem, pronto, fontes, categoria, urlFonte 
   const caixaAspas = citadasAspas.length && !semCredito ? `<div class="aviso info copia-aspas"><b>Transcrição literal entre aspas em ${citadasAspas.length} trecho(s), com a fonte citada no parágrafo.</b> Pode ficar assim (Diretriz 3: dispositivo legal ou declaração relevante, entre aspas e com a fonte); deixe só o indispensável. A notícia sai com “Fonte: ${h(String(c.fonte_credito || "").trim())}” no fim.
       <ul>${citadasAspas.slice(0, 4).map(t => `<li><span class="copiado">${h(t.texto.length > 160 ? t.texto.slice(0, 160) + "…" : t.texto)}</span>${deOnde(t)}</li>`).join("")}</ul></div>` : "";
   const travaConferencia = !E.semConferencia && !conf.liberado;
-  return `<form class="painel" style="background:#FCFDFE" data-form="conteudo" data-id="${c.id}" data-lido="${h(c.atualizado_em)}"${imagem ? ` data-tem-imagem="1"` : ""}${c.ilustracao_id ? ` data-ilustracao="1"` : ""}${c.ilustracao_id && !iaGuardadaComAviso(c) ? ` data-ia-antiga="1"` : ""}${imagemDaIA(c) ? ` data-imagem-ia="1"` : ""}${E.capaDesenhada?.has(c.imagem_id) ? ` data-capa-titulo="1"` : ""}${c.status === "aprovado" ? ` data-aprovado="1"` : ""} data-copiados="${autorizada ? 0 : vermelho.length}"${semCredito && daTela.length ? ` data-falta-fonte="1"` : ""}${pagas.length ? ` data-pagas="1"` : ""}${autorizada ? ` data-copia-autorizada="1"` : ""} data-categoria-site="${h(CATEGORIA_SITE[categoria] || "")}" data-fonte-url="${h(urlFonte)}"${informativo ? ` data-informativo="${liberado ? "autorizado" : "aguardando"}"` : ""}${analise || c.status === "aprovado" ? "" : ` data-conferencia="${travaConferencia ? "falta" : "ok"}"`}>
+  // v0.149.0 (Modelo B): o formulário do conteúdo tem os blocos 2 (Texto), 3 (Arte) e 4 (Legendas), um aberto de cada vez
+  const tudo = !!opc.tudo, aberto = opc.aberto ?? "texto", ok = {texto:c.status === "aprovado", arte:!!imagem && /^data:image\/(jpeg|png|webp);base64,/.test(imagem), legendas:!analise && !!kitDe(c)};
+  const cvx = !analise && c.status !== "aprovado" && !E.semConferencia ? conf : null, faltamConf = cvx ? cvx.itens.filter(i => i.situacao === "nao_atende" || i.situacao === "pendente").length : 0;
+  const confLinha = cvx ? `<p class="conf-texto-b sub" data-situacao="${cvx.liberado ? "ok" : "falta"}"><b>Conferência das Diretrizes:</b> ${cvx.assumida ? "revisada e assumida pelo administrador." : cvx.ok ? "✓ os 10 critérios atendem (ou não se aplicam)." : `${faltamConf} critério(s) com ✗ ou ? — o Aprovar fica travado até resolver.`}
+      <button class="link" type="button" data-acao="ir" data-alvo="#conf-${c.id}">Ver a conferência</button></p>` : "";
+  const extrasTexto = (ed && opc.temTexto && !analise ? `<button class="btn sec" type="button" data-acao="ia-gerar" title="A IA escreve um texto novo para este assunto, com outros títulos; este texto continua guardado em “Outros textos”">Criar assunto com IA</button>` : "")
+    + (ed && cvx && !cvx.assumida && faltamConf ? `<button class="btn sec" type="button" data-acao="trilha-clicar" data-botao="revisar" data-id="${c.id}">Revisar com IA</button>` : "")
+    + botoesPrevia(c.id, false);            // as prévias do Instagram e do Facebook ficam na prévia ao lado (“Ampliar”)
+  const analises = `${Array.isArray(c.avisos_ia) && c.avisos_ia.length ? `<div class="aviso alerta avisos-ia"><b>Pontos a conferir neste texto gerado pela IA</b> (verificação automática contra o texto oficial, feita na geração; não lê números por extenso nem avalia a interpretação):
+      <ul>${c.avisos_ia.map(a => `<li>${h(a)}</li>`).join("")}</ul></div>`
+      : c.gerado_por === "ia" ? `<div class="aviso info avisos-ia">Texto gerado pela IA. A verificação automática não achou, fora do texto oficial, número de norma, artigo, percentual, valor, data ou prazo. Ela não lê números por extenso nem avalia a interpretação: a revisão técnica continua necessária.</div>` : ""}${analise || c.status === "aprovado" ? "" : quadroConferencia(c, conf, ed) + quadroEditorial(c, ed)}`;
+  const abrirAnalises = (E.analisesAbertas || {})[c.id] ?? (!!cvx && cvx.itens.some(i => i.situacao === "nao_atende"));
+  const resumoTexto = `${h(ROTULOS.conteudo[c.status] || c.status)}${analise ? " (texto para análise)" : ""}${c.aprovado_em && c.status === "aprovado" ? " em " + dataHora(c.aprovado_em) : ""} · “${h(String(c.titulo || "").slice(0, 60))}${String(c.titulo || "").length > 60 ? "…" : ""}”`;
+  const estB = typeof estiloRedeDe === "function" ? estiloRedeDe(c.id) : null;
+  const resumoArte = ok.arte ? (estB ? "Molde " + h(SM.M[estB.molde].nome) : "Padrão do Radar") + ((E.formatoRede || {})[c.id] === "carrossel" ? " · carrossel" : (E.formatoRede || {})[c.id] === "reel" ? " · reel" : " · foto única") : "Sem imagem ainda";
+  const resumoLeg = analise ? "" : kitDe(c) ? "Instagram e Facebook prontas (kit da IA)" : "Montadas pelo Radar a partir do texto (sem kit da IA)";
+  return `<form class="conteudo-b${opc.vez ? "" : " grupo-b painel"}" data-form="conteudo" data-id="${c.id}" data-lido="${h(c.atualizado_em)}"${imagem ? ` data-tem-imagem="1"` : ""}${c.ilustracao_id ? ` data-ilustracao="1"` : ""}${c.ilustracao_id && !iaGuardadaComAviso(c) ? ` data-ia-antiga="1"` : ""}${imagemDaIA(c) ? ` data-imagem-ia="1"` : ""}${E.capaDesenhada?.has(c.imagem_id) ? ` data-capa-titulo="1"` : ""}${c.status === "aprovado" ? ` data-aprovado="1"` : ""} data-copiados="${autorizada ? 0 : vermelho.length}"${semCredito && daTela.length ? ` data-falta-fonte="1"` : ""}${pagas.length ? ` data-pagas="1"` : ""}${autorizada ? ` data-copia-autorizada="1"` : ""} data-categoria-site="${h(CATEGORIA_SITE[categoria] || "")}" data-fonte-url="${h(urlFonte)}"${informativo ? ` data-informativo="${liberado ? "autorizado" : "aguardando"}"` : ""}${analise || c.status === "aprovado" ? "" : ` data-conferencia="${travaConferencia ? "falta" : "ok"}"`}>
+    ${blocoB("texto", "texto-" + c.id, 2, "Texto", ok.texto, resumoTexto, tudo || aberto === "texto", `
     ${ed ? avisoRascunho(c) : ""}
     ${marcas.length ? `<div class="aviso erro marcas-verificar"><b>${marcas.length} ponto(s) marcado(s) com [VERIFICAR] — resolva antes de liberar ou publicar.</b>
       <ul>${marcas.map(m => `<li><span class="copiado">${h(m)}</span></li>`).join("")}</ul>Troque cada marca pela informação conferida (ou tire o trecho) e salve${ed ? ", ou clique em “Revisar com IA”: a IA tira as marcas e o que não estiver confirmado vai para os pontos a conferir" : ""}. Enquanto houver marca, o Radar não aprova nem publica.
@@ -4182,9 +4314,6 @@ function blocoConteudo(c, pubs, ed, imagem, pronto, fontes, categoria, urlFonte 
       ${liberado ? `Publicação autorizada pelo administrador${lib.em ? " em " + dataHora(lib.em) : ""}${lib.motivo ? ` — motivo: “${h(lib.motivo)}”` : ""}. No site, a notícia sai com a linha “Conteúdo informativo” no fim.`
         : `Ele fica em análise: só o administrador autoriza a publicação, com o motivo (fica no histórico do assunto); depois, segue a revisão, a aprovação e a publicação como os outros.
         ${ehAdmin() && ed ? `<div class="acoes"><button class="btn peq" type="button" data-acao="abrir-motivo" data-informativo="1">Autorizar a publicação do Informativo…</button></div>` : ""}`}</div>` : ""}
-    ${Array.isArray(c.avisos_ia) && c.avisos_ia.length ? `<div class="aviso alerta avisos-ia"><b>Pontos a conferir neste texto gerado pela IA</b> (verificação automática contra o texto oficial, feita na geração; não lê números por extenso nem avalia a interpretação):
-      <ul>${c.avisos_ia.map(a => `<li>${h(a)}</li>`).join("")}</ul></div>`
-      : c.gerado_por === "ia" ? `<div class="aviso info avisos-ia">Texto gerado pela IA. A verificação automática não achou, fora do texto oficial, número de norma, artigo, percentual, valor, data ou prazo. Ela não lê números por extenso nem avalia a interpretação: a revisão técnica continua necessária.</div>` : ""}
     ${termos.trava.length || termos.aviso.length ? `<div class="aviso alerta termos-publicidade"><b>Termos que a publicidade da profissão contábil evita:</b> ${[...termos.trava, ...termos.aviso].map(x => `<span class="copiado">${h(x)}</span>`).join(", ")}.
       No texto do site é só um aviso: confira se é fato da notícia (“isenção de 100%”, “decisão definitiva”) e não promessa ou propaganda.${termos.trava.length ? ` Na legenda e na arte do Instagram e do Facebook, ${termos.trava.map(x => `“${h(x)}”`).join(", ")} impede a publicação.` : ""}</div>` : ""}
     <label for="c-titulo-${c.id}">Título</label><input id="c-titulo-${c.id}" type="text" name="titulo" value="${h(c.titulo)}" style="width:100%"${ed ? "" : " disabled"}>
@@ -4197,6 +4326,47 @@ function blocoConteudo(c, pubs, ed, imagem, pronto, fontes, categoria, urlFonte 
       <div><label for="c-fonte-${c.id}">Fonte (já vem com o órgão da captura; pode alterar)</label><input id="c-fonte-${c.id}" type="text" name="fonte_credito" maxlength="300" value="${h(c.fonte_credito || "")}" placeholder="Ex.: Receita Federal"${ed ? "" : " disabled"}></div>
     </div>
     ${urlFonte ? `<p class="sub link-fonte" style="margin:2px 0 0">No fim do texto, a fonte sai com o link: ${linkFonte(urlFonte, urlFonte.length > 70 ? urlFonte.slice(0, 70) + "…" : urlFonte)}</p>` : ""}
+    ${confLinha}
+    <div class="acoes acoes-texto">${ed ? `<button class="btn sec" data-acao="salvar-conteudo">Salvar</button>
+      <button class="btn sec" type="button" data-acao="estrutura" data-id="${c.id}">Inserir estrutura padrão</button>
+      ${analise ? (jaConvertido ? `<span class="sub analise">Este texto já foi transformado em texto para publicar: a cópia está acima, para revisar e aprovar.</span>`
+        : liberado && ehAdmin() ? `<button class="btn" type="button" data-acao="converter-analise" data-id="${c.id}">Transformar em texto para publicar</button>
+          <span class="sub analise">A publicação deste assunto foi liberada: o botão cria uma cópia normal deste texto, que segue revisão e aprovação.</span>`
+        : `<span class="sub analise">Texto para análise: não vai para revisão nem ao site. Inclua o texto oficial e gere (ou escreva) um conteúdo novo${ehAdmin() ? ", ou use “Publicar mesmo assim” no aviso de publicação" : ""}.</span>`)
+        : c.status === "rascunho" || c.status === "rejeitado" ? `<button class="btn" type="button" data-acao="mudar-conteudo" data-id="${c.id}" data-status="em_revisao">Enviar para revisão</button>` : ""}
+      ${c.status === "em_revisao" && !analise ? `${informativo && !liberado ? `<span class="sub informativo-sem-aprovar">O botão da aprovação aparece depois que o administrador autorizar a publicação do Informativo.</span>`
+        : `<button class="btn verde" type="button" data-acao="aprovar" data-id="${c.id}">Aprovar</button>`}
+        <button class="btn perigo" type="button" data-acao="mudar-conteudo" data-id="${c.id}" data-status="rejeitado">Rejeitar</button>` : ""}
+    ` : ""}${extrasTexto}</div>
+    ${c.status === "aprovado" ? `<div class="aviso info">Se você alterar o título, o texto, o autor, a fonte ou a imagem, o conteúdo volta para revisão e precisa ser aprovado de novo.</div>
+      <details class="levar-adiante" id="levar-adiante-${c.id}"${(E.levarAberto || {})[c.id] || tudo ? " open" : ""}><summary><b>Levar adiante</b> <span class="sub">— Story, Reel, Informativo, publicar o site à mão e registrar o link</span></summary>
+      ${avisoTituloSite(c, `titulo-site-copiar-${c.id}`)}<div class="acoes para-site"><b class="sub">Para o site da Artecon:</b>
+        <span class="sub">1.</span><button class="btn peq sec" type="button" data-acao="copiar-titulo">Copiar título</button>
+        <span class="sub">2.</span><button class="btn peq sec" type="button" data-acao="copiar-texto">Copiar texto formatado</button>
+        ${imagem ? `<span class="sub">3.</span><a class="btn peq sec" style="text-decoration:none" download="radar-imagem-${c.id}.${imagem.slice(11, 14) === "png" ? "png" : imagem.slice(11, 15) === "webp" ? "webp" : "jpg"}" href="${h(imagem)}">Baixar imagem</a>` : ""}</div>
+      ${CATEGORIA_SITE[categoria] || (!pubs.length && !c.fora_do_site) ? `<p class="sub dica-site">${CATEGORIA_SITE[categoria] ? `Categoria no site: <b>${h(CATEGORIA_SITE[categoria])}</b>. ` : ""}${pubs.length || c.fora_do_site ? "" : "Depois de publicar, o robô encontra a notícia no site e registra o link sozinho na próxima coleta (a cada 6 horas); se preferir, registre agora."}</p>` : ""}
+      ${!analise && ed && typeof STORY === "object" ? `<div class="acoes story-noticia"><b class="sub">Story:</b>
+        <button class="btn peq sec" type="button" data-acao="story-da-noticia" data-id="${c.id}">${ehAdmin() ? "Criar Story desta notícia" : "Abrir o Story desta notícia"}</button>
+        <span class="sub">${ehAdmin() ? "Abre na Pauta um Story de hoje já montado (título, apoio, fonte e os números do texto conferidos), para conferir e baixar o vídeo. Se a notícia já tem Story, abre o mesmo." : "Abre na Pauta o Story desta notícia, se o administrador já o criou (só ele cria peça nova)."}</span></div>` : ""}
+      ${analise ? "" : blocoLevar(c, ed)}${ed && c.status === "aprovado" && !pronto ? `<div class="aviso alerta sem-fonte">Para registrar a publicação no site, o assunto precisa estar <b>confirmado oficialmente</b> e ter ao menos um <b>trecho conferido em fonte oficial</b>. No Informativo Mensal este conteúdo já pode entrar.</div>` : ""}
+    ${ed && c.status === "aprovado" && pronto && siteNaFila ? `<p class="sub registrar-site-robo">A publicação no site está autorizada: o robô registra o link sozinho quando a notícia entrar no site.</p>` : ""}
+    ${ed && c.status === "aprovado" && pronto && !siteNaFila ? `<div class="acoes registrar-site"><b class="sub">Depois de publicar no site:</b>
+        <input type="text" id="site-url-${c.id}" data-enter="registrar-site" placeholder="Link da notícia (https://artecon.cnt.br/…)" aria-label="Link da notícia no site" style="flex:1;min-width:240px" maxlength="500">
+        <input type="date" id="site-data-${c.id}" data-enter="registrar-site" aria-label="Data da publicação no site" value="${hojeLocal()}" max="${hojeLocal()}">
+        <input type="text" id="site-obs-${c.id}" data-enter="registrar-site" placeholder="Observação (opcional)" aria-label="Observação" maxlength="500" style="min-width:160px">
+        <button class="btn verde" type="button" data-acao="registrar-site" data-id="${c.id}">Registrar publicação no site</button></div>` : ""}
+      </details>` : ""}
+    ${pubs.map(p => `<div class="aviso ${(p.texto_mudou && !p.versao_anterior) || p.base_caiu ? "alerta" : "info"} registro-site"><b>Publicado no site</b> em ${data(p.publicado_em)} — ${linkFonte(p.url, p.url)}
+        ${p.observacao ? `<br><span class="sub">${h(p.observacao)}</span>` : ""}
+        <br>${fundamentacaoHtml(p.fundamentacao)}
+        ${p.base_caiu ? `<br><b>A fundamentação deixou de estar completa depois deste registro.</b> Revise o que está no site.` : ""}
+        ${p.versao_anterior ? `<br><span class="sub">Registro de uma versão anterior do texto.</span>`
+          : p.texto_mudou ? `<br><b>O conteúdo foi alterado depois deste registro.</b> Se a correção vale para o site, atualize a notícia lá e registre de novo.` : ""}</div>`).join("")}
+    ${c.fora_do_site ? `<div class="aviso info fora-do-site">Marcado como <b>não vai ao site</b> (fica fora da fila de publicações).
+        ${ed ? ` <button class="btn peq sec" type="button" data-acao="fora-do-site" data-id="${c.id}" data-valor="">Voltar para a fila</button>` : ""}</div>` : ""}
+    ${analises.trim() ? `<details class="analises-b" id="analises-${c.id}" data-id="${c.id}"${abrirAnalises || tudo ? " open" : ""}><summary><b>Ver as análises do texto</b> <span class="sub">(${[analise || c.status === "aprovado" ? "" : "Conferência das Diretrizes, revisão editorial", Array.isArray(c.avisos_ia) && c.avisos_ia.length ? "pontos a conferir" : "", c.gerado_por === "ia" ? "verificação automática" : ""].filter(Boolean).join(", ") || "o que a IA conferiu"})</span></summary>${analises}</details>` : ""}`, ` data-etapa="conteudo"`)}
+    ${blocoB("arte", "arte-" + c.id, 3, "Arte", ok.arte, resumoArte, tudo || aberto === "arte", `
+    ${!analise && typeof blocoArteB === "function" ? blocoArteB(c, imagem, ed) : ""}
     <div class="rotulo">Imagem da publicação</div>
     <p class="sub imagem-regra" style="margin:0 0 4px"><b>A mesma imagem vai para o site, o Instagram e o Facebook.</b></p>
     ${imagem && /^data:image\/(jpeg|png|webp);base64,/.test(imagem) ? `<img class="miniatura" src="${h(imagem)}" alt="${imagemDaIA(c) ? `Imagem gerada pela IA, com o aviso “${AVISO_IA}” no canto` : "Imagem da publicação"}">
@@ -4218,47 +4388,8 @@ function blocoConteudo(c, pubs, ed, imagem, pronto, fontes, categoria, urlFonte 
       ${E.ilustracaoPendente?.conteudoId === c.id ? `<div class="aviso alerta ilustracao-pendente"><b>A imagem foi criada pela IA, mas não foi gravada neste conteúdo.</b>
         <div class="rede-montagem"><img class="miniatura" src="${h(E.ilustracaoPendente.imagem)}" alt="Imagem criada pela IA, ainda não gravada">
         <div class="acoes"><button class="btn peq" type="button" data-acao="gravar-ilustracao" data-id="${c.id}">Gravar a imagem de novo</button>
-        <span class="sub">Sem nova consulta à IA e sem nova cobrança.</span></div></div></div>` : ""}` : ""}
-    <div class="acoes">${botoesPrevia(c.id, !analise)}</div>
-    ${analise ? "" : blocoKit(c, ed, pubs.find(p => !p.versao_anterior)?.url || "")}
-    ${c.status === "aprovado" ? `<div class="aviso info">Se você alterar o título, o texto, o autor, a fonte ou a imagem, o conteúdo volta para revisão e precisa ser aprovado de novo.</div>
-      ${avisoTituloSite(c, `titulo-site-copiar-${c.id}`)}<div class="acoes para-site"><b class="sub">Para o site da Artecon:</b>
-        <span class="sub">1.</span><button class="btn peq sec" type="button" data-acao="copiar-titulo">Copiar título</button>
-        <span class="sub">2.</span><button class="btn peq sec" type="button" data-acao="copiar-texto">Copiar texto formatado</button>
-        ${imagem ? `<span class="sub">3.</span><a class="btn peq sec" style="text-decoration:none" download="radar-imagem-${c.id}.${imagem.slice(11, 14) === "png" ? "png" : imagem.slice(11, 15) === "webp" ? "webp" : "jpg"}" href="${h(imagem)}">Baixar imagem</a>` : ""}</div>
-      ${CATEGORIA_SITE[categoria] || (!pubs.length && !c.fora_do_site) ? `<p class="sub dica-site">${CATEGORIA_SITE[categoria] ? `Categoria no site: <b>${h(CATEGORIA_SITE[categoria])}</b>. ` : ""}${pubs.length || c.fora_do_site ? "" : "Depois de publicar, o robô encontra a notícia no site e registra o link sozinho na próxima coleta (a cada 6 horas); se preferir, registre agora."}</p>` : ""}
-      ${!analise && ed && typeof STORY === "object" ? `<div class="acoes story-noticia"><b class="sub">Story:</b>
-        <button class="btn peq sec" type="button" data-acao="story-da-noticia" data-id="${c.id}">${ehAdmin() ? "Criar Story desta notícia" : "Abrir o Story desta notícia"}</button>
-        <span class="sub">${ehAdmin() ? "Abre na Pauta um Story de hoje já montado (título, apoio, fonte e os números do texto conferidos), para conferir e baixar o vídeo. Se a notícia já tem Story, abre o mesmo." : "Abre na Pauta o Story desta notícia, se o administrador já o criou (só ele cria peça nova)."}</span></div>` : ""}
-      ${analise ? "" : blocoLevar(c, ed)}` : ""}
-    ${analise || c.status === "aprovado" ? "" : quadroConferencia(c, conf, ed) + quadroEditorial(c, ed)}
-    ${ed ? `<div class="acoes">
-      <button class="btn sec" data-acao="salvar-conteudo">Salvar</button>
-      <button class="btn sec" type="button" data-acao="estrutura" data-id="${c.id}">Inserir estrutura padrão</button>
-      ${analise ? (jaConvertido ? `<span class="sub analise">Este texto já foi transformado em texto para publicar: a cópia está acima, para revisar e aprovar.</span>`
-        : liberado && ehAdmin() ? `<button class="btn" type="button" data-acao="converter-analise" data-id="${c.id}">Transformar em texto para publicar</button>
-          <span class="sub analise">A publicação deste assunto foi liberada: o botão cria uma cópia normal deste texto, que segue revisão e aprovação.</span>`
-        : `<span class="sub analise">Texto para análise: não vai para revisão nem ao site. Inclua o texto oficial e gere (ou escreva) um conteúdo novo${ehAdmin() ? ", ou use “Publicar mesmo assim” no aviso de publicação" : ""}.</span>`)
-        : c.status === "rascunho" || c.status === "rejeitado" ? `<button class="btn" type="button" data-acao="mudar-conteudo" data-id="${c.id}" data-status="em_revisao">Enviar para revisão</button>` : ""}
-      ${c.status === "em_revisao" && !analise ? `${informativo && !liberado ? `<span class="sub informativo-sem-aprovar">O botão da aprovação aparece depois que o administrador autorizar a publicação do Informativo.</span>`
-        : `<button class="btn verde" type="button" data-acao="aprovar" data-id="${c.id}">Aprovar</button>`}
-        <button class="btn perigo" type="button" data-acao="mudar-conteudo" data-id="${c.id}" data-status="rejeitado">Rejeitar</button>` : ""}
-    </div>` : ""}
-    ${pubs.map(p => `<div class="aviso ${(p.texto_mudou && !p.versao_anterior) || p.base_caiu ? "alerta" : "info"} registro-site"><b>Publicado no site</b> em ${data(p.publicado_em)} — ${linkFonte(p.url, p.url)}
-        ${p.observacao ? `<br><span class="sub">${h(p.observacao)}</span>` : ""}
-        <br>${fundamentacaoHtml(p.fundamentacao)}
-        ${p.base_caiu ? `<br><b>A fundamentação deixou de estar completa depois deste registro.</b> Revise o que está no site.` : ""}
-        ${p.versao_anterior ? `<br><span class="sub">Registro de uma versão anterior do texto.</span>`
-          : p.texto_mudou ? `<br><b>O conteúdo foi alterado depois deste registro.</b> Se a correção vale para o site, atualize a notícia lá e registre de novo.` : ""}</div>`).join("")}
-    ${c.fora_do_site ? `<div class="aviso info fora-do-site">Marcado como <b>não vai ao site</b> (fica fora da fila de publicações).
-        ${ed ? ` <button class="btn peq sec" type="button" data-acao="fora-do-site" data-id="${c.id}" data-valor="">Voltar para a fila</button>` : ""}</div>` : ""}
-    ${ed && c.status === "aprovado" && !pronto ? `<div class="aviso alerta sem-fonte">Para registrar a publicação no site, o assunto precisa estar <b>confirmado oficialmente</b> e ter ao menos um <b>trecho conferido em fonte oficial</b>. No Informativo Mensal este conteúdo já pode entrar.</div>` : ""}
-    ${ed && c.status === "aprovado" && pronto && siteNaFila ? `<p class="sub registrar-site-robo">A publicação no site está autorizada: o robô registra o link sozinho quando a notícia entrar no site.</p>` : ""}
-    ${ed && c.status === "aprovado" && pronto && !siteNaFila ? `<div class="acoes registrar-site"><b class="sub">Depois de publicar no site:</b>
-        <input type="text" id="site-url-${c.id}" data-enter="registrar-site" placeholder="Link da notícia (https://artecon.cnt.br/…)" aria-label="Link da notícia no site" style="flex:1;min-width:240px" maxlength="500">
-        <input type="date" id="site-data-${c.id}" data-enter="registrar-site" aria-label="Data da publicação no site" value="${hojeLocal()}" max="${hojeLocal()}">
-        <input type="text" id="site-obs-${c.id}" data-enter="registrar-site" placeholder="Observação (opcional)" aria-label="Observação" maxlength="500" style="min-width:160px">
-        <button class="btn verde" type="button" data-acao="registrar-site" data-id="${c.id}">Registrar publicação no site</button></div>` : ""}
+        <span class="sub">Sem nova consulta à IA e sem nova cobrança.</span></div></div></div>` : ""}` : ""}`)}
+    ${analise ? "" : blocoB("legendas", "legendas-" + c.id, 4, "Legendas", ok.legendas, resumoLeg, tudo || aberto === "legendas", blocoKit(c, ed, pubs.find(p => !p.versao_anterior)?.url || "", true))}
   </form>`;
 }
 
@@ -4327,8 +4458,15 @@ const ACOES = {
     const n = await rpc("radar_ignorar_capturas", {p_capturas:ids}); await desenhar();
     recado(`${n} captura(s) ignorada(s)${n > ids.length ? ` (${n - ids.length} eram repetição das que você ignorou)` : ""}.`);
   },
-  etapa(el){ mostrarEtapa(el.dataset.etapa);
-    if(modoTudo()) document.querySelector(`section[data-etapa="${el.dataset.etapa}"]`)?.scrollIntoView({behavior:"smooth", block:"start"}); },
+  etapa(el){ mostrarEtapa(el.dataset.etapa)?.scrollIntoView({behavior:"smooth", block:"start"}); },
+  /* v0.149.0: a prévia ao lado dos blocos — troca o canal (site, Instagram, Facebook) e “Ampliar” abre a prévia completa */
+  "previa-b"(el){
+    const box = $("#previa-b"), d = box && (E.conteudoDados || {})[box.dataset.id]; if(!d) return;
+    E.previaB = el.dataset.canal;
+    box.querySelectorAll(".aba-b").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
+    box.querySelector(".previa-b-corpo").innerHTML = previaBCorpo(d.c, d.capa, d.categoria, E.previaB);
+  },
+  "previa-b-ampliar"(el){ const canal = E.previaB || "site"; canal === "site" ? abrirPrevia(el.dataset.id) : abrirPreviaRede(el.dataset.id, canal); },
   /* v0.16.0: a IA reescreve só os pontos marcados com [VERIFICAR] e os trechos iguais ao da fonte (citando de onde veio) */
   async "ia-revisar"(el){
     const f = el.closest("form"), id = Number(el.dataset.id);
@@ -4408,8 +4546,8 @@ const ACOES = {
     return desenhar();
   },
   ir(el){ const alvo = $(el.dataset.alvo); if(!alvo) return;
-    for(let d = alvo.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
-    const secao = alvo.closest("section[data-etapa]"); if(secao && secao.hidden) mostrarEtapa(secao.dataset.etapa);
+    if(alvo.matches("details")) alvo.open = true;           // v0.149.0: o alvo pode ser o próprio bloco (ou um quadro fechado)
+    for(let d = alvo.parentElement?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
     alvo.scrollIntoView({behavior:"smooth", block:"start"}); },
   async "confirmar-oficial"(){
     if(telaSuja()){ recado(avisoSujo(), true); return; }
@@ -5086,8 +5224,8 @@ const ACOES = {
      "Conferir com IA" do passo 2 usa o "Revisar com IA" da Conferência; o Aprovar continua sendo o do formulário (todas as travas e o
      texto que estava na tela) */
   "trilha-clicar"(el){
-    mostrarEtapa("conteudo");
     const f = $(`form[data-form=conteudo][data-id="${el.dataset.id}"]`); if(!f) return;
+    abrirBlocoDoConteudo(f, "texto");
     f.scrollIntoView({behavior:"smooth", block:"start"});
     f.querySelector({aprovar:'[data-acao="aprovar"]', revisar:'.conferencia [data-acao="ia-revisar"]'}[el.dataset.botao] || '[data-acao="mudar-conteudo"][data-status="em_revisao"]')?.click();
   },
@@ -5095,14 +5233,14 @@ const ACOES = {
     if(telaSuja()){ recado(avisoSujo(), true); return; }
     if(!confirm("Criar uma cópia deste texto para publicar?\n\nEla entra como rascunho, sem a marca de “texto para análise”, e segue revisão e aprovação. Confira os números, datas e normas antes de aprovar (a fonte não é oficial).")) return;
     const novo = await rpc("radar_converter_analise", {p_conteudo:Number(el.dataset.id)});
-    E.etapa = "conteudo"; await desenhar();
+    E.etapa = "conteudo"; E.contVez = novo; await desenhar();
     $(`form[data-form=conteudo][data-id="${novo}"]`)?.scrollIntoView({behavior:"smooth", block:"start"});
     recado("Cópia criada como rascunho. No passo 1, “Preparar este texto” completa o que falta (ou envie para a revisão sem IA); depois, confira e aprove (passo 2) e publique (passo 3).", "aviso");
   },
   "ir-conteudo"(el){
-    mostrarEtapa("conteudo");
-    const f = $(`form[data-form=conteudo][data-id="${el.dataset.id}"]`) || $("#sec-conteudos");
-    f?.scrollIntoView({behavior:"smooth", block:"start"});
+    const f = $(`form[data-form=conteudo][data-id="${el.dataset.id}"]`);
+    if(f) abrirBlocoDoConteudo(f, "texto"); else mostrarEtapa("conteudo");
+    (f || $("#sec-conteudos"))?.scrollIntoView({behavior:"smooth", block:"start"});
   },
   async "desfazer-liberacao"(){
     if(!confirm("Desfazer a liberação? O assunto volta a exigir a fundamentação oficial para ir ao site, e o texto Informativo aprovado volta para a revisão (precisa ser autorizado de novo).")) return;
@@ -5201,7 +5339,7 @@ const ACOES = {
     const assunto = E.assunto, r = await ia("gerar", {formato:formatoEscolhido(el), assunto_id:assunto});
     const capa = await capaAutomatica(r.conteudo_id);               // v0.20.0: a capa padrão (v0.19.0: com a ilustração da IA)
     if(!telaDoAssunto(assunto)) return;
-    E.etapa = "conteudo"; E.capaFoco = r.conteudo_id; (E.kitAberto ||= {})[r.conteudo_id] = true;     // o recado aponta o botão do kit
+    E.etapa = "conteudo"; E.capaFoco = r.conteudo_id; E.contVez = r.conteudo_id; (E.kitAberto ||= {})[r.conteudo_id] = true;     // o recado aponta o botão do kit
     await desenhar(); rolarAteConteudo(r.conteudo_id);
     recado((r.avisos.length ? `Rascunho gerado pela IA com ${r.avisos.length} ponto(s) a conferir.` : "Rascunho gerado pela IA.") + recadoEditorial(r.editorial) + avisoCapa(capa) +
       " Para as legendas e o roteiro do reel, use “Gerar kit das redes com IA”, no quadro “Kit das redes” do conteúdo.", r.avisos.length > 0 || !capa || editorialFalhou(r.editorial) ? "aviso" : false);
@@ -5382,7 +5520,7 @@ const ACOES = {
     const [novo] = await rest("POST", "radar_conteudos", {corpo:{assunto_id:Number(el.dataset.id), formato:formatoEscolhido(el), titulo:a.titulo,
       corpo:ESTRUTURA_PADRAO, gerado_por:"humano", status:"rascunho"}, params:{select:"id"}, prefer:"return=representation"});
     const capa = await capaAutomatica(novo.id);
-    E.etapa = "conteudo";
+    E.etapa = "conteudo"; E.contVez = novo.id;
     await desenhar(); recado("Conteúdo criado como rascunho." + (capa ? " A capa no padrão da Artecon já foi gerada." : SEM_CAPA), !capa); return;
   },
   "abrir-informativo"(el){ E.informativo = Number(el.dataset.id); E.assunto = null; E.aba = "informativos"; window.scrollTo(0,0); return desenhar(); },
@@ -5610,9 +5748,9 @@ async function salvarConteudo(f, extra = {}){
 const telaSuja = () => [...document.querySelectorAll("main form[data-form]")].some(sujo);
 /* Assunto por etapas: o que foi digitado e não salvo numa etapa que não está à vista não pode se perder quando uma
    ação feita em outra etapa redesenha a tela. Antes da ação os campos alterados são guardados; depois, devolvidos. */
-const NOME_ETAPA = {fonte:"1. Preparar", conteudo:"2. Conferir e aprovar", publicar:"3. Publicar"};
+const NOME_ETAPA = {fonte:"1. Fonte e preparo", conteudo:"2. Texto", publicar:"Publicar"};
 /* v0.26.0: o tamanho do texto escolhido ao lado do botão (o seletor do mesmo grupo de botões); sem ele, o da barra do passo 2 */
-const formatoEscolhido = el => (el?.closest?.(".acoes")?.querySelector("select[data-formato]") || $("#novo-formato"))?.value || "informativo";
+const formatoEscolhido = el => (el?.closest?.(".acoes")?.querySelector("select[data-formato]") || $("#novo-formato") || $("#fonte-formato"))?.value || "informativo";
 /* v0.62.0: a imagem e o formato nas redes escolhidos ao lado do Preparar (seletores do mesmo grupo); sem seletor por perto, vale a
    última escolha da tela (E), e sem nada, a foto real e a foto única — os padrões do preparo em lote */
 const imagemEscolhida = el => el?.closest?.(".acoes")?.querySelector("select[data-imagem]")?.value || E.prepImagem || "foto";
@@ -5620,9 +5758,11 @@ const redesEscolhidas = el => el?.closest?.(".acoes")?.querySelector("select[dat
 const alterado = c => c.name && c.type !== "file" && (c.tagName === "SELECT" ? [...c.options].some(o => o.selected !== o.defaultSelected)
   : c.type === "checkbox" ? c.checked !== c.defaultChecked : c.value !== c.defaultValue);
 const mexido = f => [...f.elements].some(alterado);
+// v0.149.0 (Modelo B): um campo alterado num bloco (ou quadro) fechado está escondido, como antes o passo que não estava à vista
+const escondido = c => !!c.closest("details:not([open])");
 function guardarDigitado(){
-  // o que está digitado nos passos escondidos e nos dados do assunto (quadro ao lado) sobrevive ao redesenho
-  return [...document.querySelectorAll("main section[data-etapa][hidden] form[data-form][data-id], main .lateral form[data-form][data-id]")].filter(mexido)
+  // o que está digitado nos blocos fechados e nos dados do assunto (quadro ao lado) sobrevive ao redesenho
+  return [...document.querySelectorAll("main form[data-form][data-id]")].filter(f => f.closest(".lateral-b") ? mexido(f) : [...f.elements].some(c => alterado(c) && escondido(c)))
     .map(f => ({el:f, form:f.dataset.form, id:f.dataset.id, campos:[...f.elements].filter(alterado).map(c => [c.name, c.type === "checkbox" ? c.checked : c.value])}));
 }
 function devolverDigitado(guardados){
@@ -5635,11 +5775,13 @@ function devolverDigitado(guardados){
   }
 }
 /* formulário aberto na hora (evidência, texto oficial), preenchido e escondido em outra etapa: não dá para recriá-lo depois do redesenho */
-const avulsoEscondido = () => [...document.querySelectorAll("main section[data-etapa][hidden] form[data-form]:not([data-id])")].find(mexido)?.closest("section[data-etapa]");
-const avisoEtapa = sec => `Há alterações não salvas no passo “${NOME_ETAPA[sec.dataset.etapa] || sec.dataset.etapa}”. Volte a ela e salve (ou recarregue a página para descartar) antes de continuar.`;
+const avulsoEscondido = () => [...document.querySelectorAll("main form[data-form]:not([data-id])")].find(f => mexido(f) && escondido(f))?.closest("details:not([open])");
+const nomeDoQuadro = d => (d.closest("details.bloco-b:not([open])") || d).querySelector("summary b")?.textContent.trim() || "Mais opções";
+const avisoEtapa = d => `Há alterações não salvas em “${nomeDoQuadro(d)}”. Abra e salve (ou recarregue a página para descartar) antes de continuar.`;
 function avisoSujo(){
-  const sec = [...document.querySelectorAll("main section[data-etapa][hidden]")].find(x => [...x.querySelectorAll("form[data-form]")].some(f => sujo(f) || mexido(f)));
-  return sec ? avisoEtapa(sec) : AVISO_SUJO;
+  const f = [...document.querySelectorAll("main form[data-form]")].find(f => [...f.elements].some(c => c.name && c.type !== "file" && escondido(c) && alterado(c)));
+  const d = f && [...f.elements].find(c => c.name && escondido(c) && alterado(c))?.closest("details:not([open])");
+  return d ? avisoEtapa(d) : AVISO_SUJO;
 }
 const AVISO_SUJO = "Há alterações não salvas nesta tela. Salve (ou recarregue a página para descartar) antes de continuar.";
 function sujo(f){ return [...f.elements].some(c => c.name && c.type !== "file" && (c.type === "checkbox" ? c.checked !== c.defaultChecked : c.value !== c.defaultValue && c.tagName !== "SELECT")); }
