@@ -15157,3 +15157,55 @@ def test_assunto_no_modelo_b_blocos_previa_e_arte_v149(pagina, limpo):
     assert pagina.locator(f"#levar-adiante-{c}").count() == 1
     assert limpo.execute("select count(*) from radar_redes_envios").fetchone()[0] == 0
     assert limpo.execute("select count(*) from radar_imagens").fetchone()[0] == imagens
+
+
+def test_textos_da_arte_editaveis_e_titulo_em_maiusculas_v150(pagina, limpo):
+    """v0.150.0: no bloco Arte, os Textos da arte (o título, o apoio no molde e os cartões no carrossel) vêm do texto aprovado e do kit
+    e podem ser ajustados só para a arte: a prévia redesenha sem recarregar a tela (o cursor fica no campo), o “Título em letras
+    maiúsculas” vale no molde, e “Puxar de novo do texto aprovado” desfaz. O que vai ao ar é o mesmo da prévia (laminasDaNoticia);
+    nada vai ao banco e o texto do site não muda."""
+    a, c = pronto_para_o_site(limpo)
+    com_imagem(limpo, c)
+    com_kit_v42(limpo, c)
+    with como("authenticated", EDITOR) as x:
+        x.execute("update radar_conteudos set status = 'aprovado' where id = %s", (c,))
+    por_etapas(pagina)
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_assunto(pagina, "Informativo de teste")
+    pagina.click(f"#bloco-arte-{c} > summary")
+    pagina.wait_for_selector(f"#arte-galeria-{c}")
+    pronta = f"() => {{ const i = [...document.querySelectorAll('#arte-laminas-{c} img.peca-arte')]; return i.length && i.every(x => !x.dataset.pendente && x.complete && x.naturalWidth); }}"
+    pagina.click(f"#arte-galeria-{c} [data-molde=alerta]")
+    pagina.wait_for_selector(f"#arte-galeria-{c} [data-molde=alerta][aria-pressed=true]")
+    pagina.wait_for_function(pronta)
+    pagina.click(f"#arte-textos-{c} > summary")
+    assert pagina.input_value(f"#arte-titulo-{c}") == "Informativo de teste" and pagina.input_value(f"#arte-apoio-{c}") == ""
+    assert pagina.locator(f"#arte-textos-{c} [data-acao=arte-puxar]").is_disabled()
+    antes = pagina.get_attribute(f"#arte-laminas-{c} img.peca-arte", "src")
+    pagina.fill(f"#arte-titulo-{c}", "CBS: nova regra")
+    pagina.fill(f"#arte-apoio-{c}", "Veja o que muda na apuração")
+    pagina.wait_for_function(f"a => document.querySelector('#arte-laminas-{c} img.peca-arte')?.src !== a", arg=antes)
+    pagina.wait_for_function(pronta)
+    assert pagina.evaluate("document.activeElement.id") == f"arte-apoio-{c}"                       # a tela não recarregou
+    assert pagina.evaluate(f"(() => {{ const d = E.conteudoDados[{c}]; const l = laminasDaNoticia(d.c, d.capa, estiloRedeDe({c})); return [l[0].titulo, l[0].texto]; }})()") == ["CBS: nova regra", "Veja o que muda na apuração"]
+    # maiúsculas: só no molde, guardado no estilo
+    um = pagina.get_attribute(f"#arte-laminas-{c} img.peca-arte", "src")
+    pagina.check(f"#arte-textos-{c} .arte-caps")
+    pagina.wait_for_function(f"a => document.querySelector('#arte-laminas-{c} img.peca-arte')?.src !== a", arg=um)
+    assert pagina.evaluate(f"estiloRedeDe({c}).caps") is True and pagina.evaluate(f"estiloDaNoticia(estiloRedeDe({c})).d.caps") is True
+    # carrossel: os cartões do kit, ajustáveis um a um
+    pagina.check(f"#arte-b-{c} .arte-formato[value=carrossel]")
+    pagina.wait_for_function(f"() => document.querySelectorAll('#arte-laminas-{c} img.peca-arte').length === 4")
+    assert pagina.locator(f"#arte-textos-{c}[open] .arte-cartao").count() == 3                         # o quadro continua aberto
+    assert pagina.input_value(f"#arte-titulo-{c}") == "CBS: nova regra"
+    pagina.fill(f"#arte-ct-{c}-0", "Cartão ajustado")
+    pagina.wait_for_function(f"() => E.arteTextos[{c}].cartoes[0].titulo === 'Cartão ajustado'")
+    assert pagina.evaluate(f"(() => {{ const d = E.conteudoDados[{c}]; return laminasDaNoticia(d.c, d.capa, estiloRedeDe({c}))[1].titulo; }})()") == "Cartão ajustado"
+    # puxar de novo: volta ao texto aprovado e ao kit
+    pagina.click(f"#arte-textos-{c} [data-acao=arte-puxar]")
+    pagina.wait_for_function(f"() => document.querySelector('#arte-titulo-{c}')?.value === 'Informativo de teste'")
+    assert pagina.evaluate(f"!!(E.arteTextos || {{}})[{c}]") is False
+    assert pagina.locator(f"form[data-form=conteudo][data-id='{c}'] [data-acao=salvar-conteudo]").count() == 1
+    assert pagina.evaluate(f"sujo(document.querySelector(\"form[data-form=conteudo][data-id='{c}']\"))") is False   # não é alteração do texto
+    assert limpo.execute("select titulo from radar_conteudos where id = %s", (c,)).fetchone()[0] == "Informativo de teste"

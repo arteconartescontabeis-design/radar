@@ -1142,10 +1142,10 @@ const STORY_NOTICIA_FORA = ["prazo", "mito", "atualizacao", "convite", "pergunta
 const storyMoldeNaNoticia = id => !!SM.M[id] && id !== "reelanim" && !STORY_NOTICIA_FORA.includes(id);
 const estiloRedeDe = id => {
   const x = (typeof E === "object" && E.estiloRede || {})[id], m = x && storyMoldeNaNoticia(x.molde) ? SM.M[x.molde] : null;
-  return m ? {molde:m.id, paleta:SM.PAL[x.paleta] ? x.paleta : m.padrao.paleta} : null;
+  return m ? {molde:m.id, paleta:SM.PAL[x.paleta] ? x.paleta : m.padrao.paleta, caps:!!x.caps} : null;     // v0.150.0: + o título em maiúsculas
 };
 /* O estilo no formato da lâmina (storyLamina): os textos do molde vazios (só o título e o apoio da notícia vão ao ar) */
-const estiloDaNoticia = est => ({molde:est.molde, d:storyDados(SM.M[est.molde], {paleta:est.paleta, cta:"nenhum"}, true), fotos:{pessoa:null, fundo:null}});
+const estiloDaNoticia = est => ({molde:est.molde, d:storyDados(SM.M[est.molde], {paleta:est.paleta, cta:"nenhum", caps:!!est.caps}, true), fotos:{pessoa:null, fundo:null}});
 function blocoEstiloNoticia(c, carrossel){
   storyEstilo();
   const est = estiloRedeDe(c.id), m = est ? SM.M[est.molde] : null;
@@ -1216,11 +1216,24 @@ function blocoArteB(c, imagem, ed){
     </div>
     ${est ? `<div class="arte-cores"><label for="arte-paleta-${id}">Cores</label><select id="arte-paleta-${id}" class="arte-paleta" data-id="${id}">${Object.entries(SM.PAL).map(([k, p]) =>
       `<option value="${k}"${k === est.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>` : ""}
-    <p class="sub arte-textos"><b>Textos da arte</b>, puxados do texto${c.status === "aprovado" ? " aprovado" : ""}: o título “${h(c.titulo || "")}”${formato === "carrossel" ? ` e os ${cartoes.length} cartões do kit, um por lâmina` : ""}. Mudou o texto? Salve: a arte acompanha.</p>
+    ${blocoTextosArte(c, est, formato === "carrossel", ed)}
     <div class="rotulo-arte">Como fica</div>
     <div class="peca-artes arte-laminas" id="arte-laminas-${id}">${temImg ? `<p class="sub">Montando a prévia…</p>` : `<p class="sub arte-sem-imagem">Escolha a imagem da publicação (logo abaixo) para ver como fica.</p>`}</div>
     <div id="arte-avisos-${id}"></div>`}
   </div>`;
+}
+/* v0.150.0: os Textos da arte — o título, o apoio (no molde) e os cartões (no carrossel), puxados do texto aprovado e do kit, e ajustáveis
+   aqui para a arte (E.arteTextos: fica na tela, como o molde; o site usa sempre o texto aprovado). "Título em letras maiúsculas", no molde. */
+function blocoTextosArte(c, est, carrossel, ed){
+  const id = c.id, tx = textosDaArte(c), des = ed ? "" : " disabled";
+  const campo = (rot, idc, campo, valor, linhas, i = "") => `<label for="${idc}">${rot}</label><textarea id="${idc}" class="arte-texto" data-id="${id}" data-campo="${campo}"${i !== "" ? ` data-i="${i}"` : ""} rows="${linhas}" maxlength="${campo === "titulo" ? 200 : 400}"${des}>${h(valor)}</textarea>`;
+  return `<details class="arte-textos-b" id="arte-textos-${id}"${(E.arteTextosAberto || {})[id] ? " open" : ""}><summary><b>Textos da arte</b> <span class="sub">(${tx.editado ? "ajustados aqui para a arte" : `puxados do texto${c.status === "aprovado" ? " aprovado" : ""}${carrossel ? " e do kit" : ""}`})</span></summary>
+    ${campo("Título na arte", `arte-titulo-${id}`, "titulo", tx.titulo, 2)}
+    ${est ? campo("Texto de apoio (opcional; aparece abaixo do título)", `arte-apoio-${id}`, "apoio", tx.apoio, 2) : ""}
+    ${carrossel ? tx.cartoes.map((x, i) => `<fieldset class="arte-cartao"><legend>Lâmina ${i + 2}</legend>${campo("Título", `arte-ct-${id}-${i}`, "ctitulo", x.titulo, 1, i)}${campo("Texto", `arte-cx-${id}-${i}`, "ctexto", x.texto, 2, i)}</fieldset>`).join("") : ""}
+    ${est ? `<label class="check arte-caps-b"><input type="checkbox" class="arte-caps" data-id="${id}"${est.caps ? " checked" : ""}${des}> Título em letras maiúsculas</label>` : ""}
+    ${ed ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="arte-puxar" data-id="${id}"${tx.editado ? "" : " disabled"}>↻ Puxar de novo do texto aprovado</button></div>` : ""}
+    <p class="sub" style="margin:4px 0 0">Vale só na arte do Instagram e do Facebook, e fica na tela (como o molde). O site usa sempre o texto aprovado; mudou o texto? Salve: a arte acompanha, se você não a ajustou aqui.</p></details>`;
 }
 /* desenha as amostras dos moldes e as lâminas do bloco Arte aberto (ou de todos, sem raiz) */
 function montarArteB(raiz = document){
@@ -1267,13 +1280,28 @@ function redesenharArteB(id){
 }
 STORY.acoes["arte-molde"] = el => {
   const id = Number(el.dataset.id), m = SM.M[el.dataset.molde], atual = estiloRedeDe(id);
-  if(m && storyMoldeNaNoticia(m.id)) (E.estiloRede ||= {})[id] = {molde:m.id, paleta:atual?.paleta || m.padrao.paleta};
+  if(m && storyMoldeNaNoticia(m.id)) (E.estiloRede ||= {})[id] = {molde:m.id, paleta:atual?.paleta || m.padrao.paleta, caps:!!atual?.caps};
   else if(E.estiloRede) delete E.estiloRede[id];
   redesenharArteB(id);
 };
+STORY.acoes["arte-puxar"] = el => { const id = Number(el.dataset.id); if(E.arteTextos) delete E.arteTextos[id]; redesenharArteB(id); };
+/* v0.150.0: o que se digita nos Textos da arte e o "maiúsculas" redesenham só as lâminas (o cursor fica no campo) */
+const ARTE_DIGITA = {};
+document.addEventListener("input", ev => {
+  const t = ev.target; if(!t?.matches?.(".arte-texto")) return;
+  const id = Number(t.dataset.id), d = (E.conteudoDados || {})[id]; if(!d) return;
+  const atual = textosDaArte(d.c), x = (E.arteTextos ||= {})[id] ||= {titulo:atual.titulo, apoio:atual.apoio, cartoes:atual.cartoes.map(k => ({...k}))};
+  if(t.dataset.campo === "titulo" || t.dataset.campo === "apoio") x[t.dataset.campo] = t.value;
+  else { const k = x.cartoes[Number(t.dataset.i)]; if(k) k[t.dataset.campo === "ctitulo" ? "titulo" : "texto"] = t.value; }
+  const puxar = $(`#arte-textos-${id} [data-acao=arte-puxar]`); if(puxar) puxar.disabled = false;
+  clearTimeout(ARTE_DIGITA[id]); ARTE_DIGITA[id] = setTimeout(() => desenharLaminasArteB(id, d.c, d.capa).catch(() => {}), 450);
+});
+document.addEventListener("toggle", ev => { if(ev.target?.matches?.("details.arte-textos-b")) (E.arteTextosAberto ||= {})[ev.target.id.replace("arte-textos-", "")] = ev.target.open; }, true);
 document.addEventListener("change", ev => {
-  const t = ev.target; if(!t?.matches?.(".arte-formato, .arte-paleta")) return;
+  const t = ev.target; if(!t?.matches?.(".arte-formato, .arte-paleta, .arte-caps")) return;
   const id = Number(t.dataset.id);
+  if(t.matches(".arte-caps")){ const est = estiloRedeDe(id), d = (E.conteudoDados || {})[id]; if(!est || !d) return;
+    E.estiloRede[id] = {...est, caps:t.checked}; desenharLaminasArteB(id, d.c, d.capa).catch(() => {}); return; }
   if(t.matches(".arte-formato")) (E.formatoRede ||= {})[id] = t.value;
   else { const est = estiloRedeDe(id); if(est) E.estiloRede[id] = {...est, paleta:t.value}; }
   redesenharArteB(id);

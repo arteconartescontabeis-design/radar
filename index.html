@@ -269,6 +269,8 @@ details.mais-fonte .painel{margin:10px 0 0}
 .lateral-b summary{cursor:pointer;color:var(--marinho)}
 .lateral-b .rede-montagem{grid-template-columns:minmax(0,1fr)}
 .assunto-b:has(details.bloco-b[data-bloco=arte][open]) #previa-b{display:none}
+.arte-textos-b{margin:10px 0 0;border:1px solid var(--linha);border-radius:8px;padding:8px 12px;background:#fff} .arte-textos-b summary{cursor:pointer}
+.arte-textos-b textarea{width:100%;box-sizing:border-box} .arte-cartao{border:1px solid var(--linha);border-radius:8px;margin:8px 0 0;padding:4px 10px 8px}
 .arte-galeria{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));max-height:340px;overflow:auto;padding:2px}
 .arte-mini-padrao{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;margin-bottom:3px;background:var(--azul-claro)}
 .arte-cores{display:flex;gap:8px;align-items:center;margin:6px 0} .arte-cores label{margin:0}
@@ -3321,13 +3323,21 @@ function cartoesDoKit(c){
 /* v0.42.0: a notícia como carrossel — a capa (a imagem da publicação em página cheia, com o título da notícia por cima, o modelo
    "foto" da arte da Pauta) e uma lâmina por cartão do kit (o modelo "texto"), todas 1080×1350 com a identificação legal, desenhadas
    por desenharPeca (radar-pauta.js). Sem pessoas e sem selo: a notícia não tem “Quem aparece”. */
+/* v0.150.0: os textos da arte — os do texto aprovado e do kit, ou os ajustados no bloco Arte (E.arteTextos, só na tela) */
+function textosDaArte(c){
+  const t = (E.arteTextos || {})[c.id], limpo = v => String(v ?? "").replace(/\s+/g, " ").trim();
+  const base = {titulo:limpo(c.titulo), apoio:"", cartoes:cartoesDoKit(c)};
+  if(!t) return {...base, editado:false};
+  return {titulo:limpo(t.titulo) || base.titulo, apoio:limpo(t.apoio), editado:true,
+    cartoes:base.cartoes.map((x, i) => ({titulo:limpo(t.cartoes?.[i]?.titulo ?? x.titulo), texto:limpo(t.cartoes?.[i]?.texto ?? x.texto)}))};
+}
 function laminasDaNoticia(c, capa, est = null){
-  const titulo = String(c.titulo || "").replace(/\s+/g, " ").trim();
+  const tx = textosDaArte(c), titulo = tx.titulo;
   // v0.148.0: no molde, a capa e os cartões no mesmo estilo; a imagem da notícia entra como foto de fundo do molde (com o aviso, se é da IA)
   const estilo = est && typeof estiloDaNoticia === "function" ? estiloDaNoticia(est) : null;
-  const l = estilo ? [{modelo:"molde", estilo, imagem:capa, avisoIA:imagemDaIA(c), titulo, texto:""},
-      ...cartoesDoKit(c).map(x => ({modelo:"molde", estilo, cartao:true, titulo:x.titulo, texto:x.texto}))]
-    : [{modelo:"foto", imagem:capa, titulo, texto:""}, ...cartoesDoKit(c).map(x => ({modelo:"texto", titulo:x.titulo, texto:x.texto}))];
+  const l = estilo ? [{modelo:"molde", estilo, imagem:capa, avisoIA:imagemDaIA(c), titulo, texto:tx.apoio},
+      ...tx.cartoes.map(x => ({modelo:"molde", estilo, cartao:true, titulo:x.titulo, texto:x.texto}))]
+    : [{modelo:"foto", imagem:capa, titulo, texto:""}, ...tx.cartoes.map(x => ({modelo:"texto", titulo:x.titulo, texto:x.texto}))];
   return l.map((x, i) => ({...x, selo:"", pessoas:[], pessoasJuntas:[], pagina:`${i + 1}/${l.length}`}));
 }
 /* v0.42.0: desenha as lâminas do carrossel no quadro do canal (#rede-laminas) e guarda o resultado em E.carrosselRede.feitas (o que
