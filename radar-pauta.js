@@ -148,7 +148,10 @@ function situacaoCartao(p){
   if(agendados.some(e => new Date(e.agendado_para).getTime() < Date.now() - 20 * 60000)) return "atrasada";
   if(agendados.length) return "pronta";    // agendada futura: azul, como o selo "Agendada"
   if(atuais.some(e => e.situacao === "excluido")) return "atrasada";    // v0.135.0: saiu e foi tirada da rede — atenção (como o selo "Excluída da rede"), nunca azul "pronta"
-  if(p.situacao !== "cancelada" && p.data && p.data < hojeBrasilia()) return "atrasada";   // v0.136.0: peça de dia que já passou, não publicada e não cancelada — ficou para trás
+  // v0.136.0: peça de dia que já passou, não publicada e não cancelada — ficou para trás. Só a que vai ao ar PELA PAUTA (a conta
+  // vaiAoAr de telaPeca): o dia de notícia sai por Assuntos, e o "sem post", o story e o formato "nenhum" não têm publicação aqui
+  const vaiAoAr = p.tipo !== "noticia" && p.tipo !== "sem_post" && !["story", "nenhum"].includes(p.formato);
+  if(vaiAoAr && p.situacao !== "cancelada" && p.data && p.data < hojeBrasilia()) return "atrasada";
   if(["pronta", "aprovada", "em_producao"].includes(p.situacao)) return "pronta";
   return "planejada";    // planejada e cancelada ficam no cinza (o selo já diz "Cancelada")
 }
@@ -537,8 +540,10 @@ async function lerCsvPauta(campo){
   if(!r.erros.length){
     // o efeito de cada linha, como o banco vai fazer: nova; mantida (a peça já saiu de "planejada" e não muda); igual; alterada
     const datas = r.linhas.map(l => l.data).sort(), CAMPOS = ["tipo", "formato", "assunto", "quem_aparece", "objetivo", "observacao"];
-    const atuais = Object.fromEntries((await ler("radar_pauta_pecas", {select:"data,situacao," + CAMPOS.join(","),
-      and:`(data.gte.${datas[0]},data.lte.${datas[datas.length - 1]})`, limit:"2000"})).map(p => [p.data, p]));
+    // com mais de uma peça no dia, o banco (radar_pauta_importar) casa com a MAIS ANTIGA (menor id): a prévia compara com ela
+    const atuais = {};
+    for(const p of await ler("radar_pauta_pecas", {select:"id,data,situacao," + CAMPOS.join(","),
+      and:`(data.gte.${datas[0]},data.lte.${datas[datas.length - 1]})`, order:"data,id", limit:"2000"})) atuais[p.data] ||= p;
     for(const l of r.linhas){ const p = atuais[l.data];
       l.efeito = !p ? "nova" : p.situacao !== "planejada" ? "mantida" : CAMPOS.every(k => (p[k] || "") === l[k]) ? "igual" : "alterada"; }
   }
@@ -1558,24 +1563,26 @@ async function assinarTermo(idPessoa){
         <span class="assinatura-linha" style="position:absolute;left:18px;right:18px;bottom:34px;border-bottom:1px solid #c7ccd8;pointer-events:none"></span></div>
       <div class="acoes" style="margin-top:8px"><button class="btn peq sec" type="button" data-limpar>Apagar e refazer</button></div>
       <p class="sub erro-assinatura" hidden style="color:var(--erro)"></p>
-      <div class="acoes" style="margin-top:12px"><button class="btn">Assinar e gravar</button><button class="btn sec" type="button" data-cancelar>Cancelar</button></div>
+      <div class="acoes" style="margin-top:12px"><button class="btn" type="submit" id="assinar-gravar">Assinar e gravar</button><button class="btn sec" type="button" data-cancelar>Cancelar</button></div>
     </div></form></div>`);
   const caixa = $("#assinar-termo"), form = caixa.querySelector("form"), cv = $("#assinar-quadro"), campoCpf = $("#assinar-cpf");
   const ctx = cv.getContext("2d"), msg = form.querySelector(".erro-assinatura");
   const fim = () => { caixa.remove(); document.removeEventListener("keydown", aoEscape, true); };
   const aoEscape = ev => { if(ev.key === "Escape"){ ev.stopPropagation(); fim(); } };
   const erro = txt => { msg.textContent = txt; msg.hidden = false; };
-  // o quadro em pixels de verdade (nítido no celular); fundo branco para a imagem não sair transparente
-  let desenhou = false;
+  // o quadro em pixels de verdade (nítido no celular); fundo branco para a imagem não sair transparente.
+  // Assinatura = um TRAÇO de verdade (alguns movimentos e um mínimo de comprimento): um toque só não vale
+  let desenhou = false, traco = 0, passos = 0;
   function limpar(){ const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, r.width, r.height);
-    ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#01204a"; desenhou = false; }
+    ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#01204a"; desenhou = false; traco = 0; passos = 0; }
   const pos = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
   let tracando = false, px = 0, py = 0;
-  cv.addEventListener("pointerdown", ev => { ev.preventDefault(); tracando = true; desenhou = true; [px, py] = pos(ev);
+  cv.addEventListener("pointerdown", ev => { ev.preventDefault(); tracando = true; [px, py] = pos(ev);
     ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 0.1, py + 0.1); ctx.stroke(); try{ cv.setPointerCapture(ev.pointerId); }catch(e){} });
-  cv.addEventListener("pointermove", ev => { if(!tracando) return; const [x, y] = pos(ev); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke(); [px, py] = [x, y]; });
+  cv.addEventListener("pointermove", ev => { if(!tracando) return; const [x, y] = pos(ev); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+    traco += Math.hypot(x - px, y - py); passos += 1; desenhou = passos >= 2 && traco >= 40; [px, py] = [x, y]; });
   const soltar = () => { tracando = false; };
   cv.addEventListener("pointerup", soltar); cv.addEventListener("pointercancel", soltar); cv.addEventListener("pointerleave", soltar);
   const verCpfVivo = () => caixa.querySelectorAll(".cpf-vivo").forEach(s => { s.textContent = formatarCpf(campoCpf.value) || "___.___.___-__"; });
@@ -1584,17 +1591,20 @@ async function assinarTermo(idPessoa){
   form.querySelector("[data-limpar]").onclick = limpar;
   document.addEventListener("keydown", aoEscape, true);
   requestAnimationFrame(() => { limpar(); verCpfVivo(); });
+  let gravando = false;                                             // o 2º "Assinar e gravar" não grava outra assinatura
   form.onsubmit = async ev => {
     ev.preventDefault(); ev.stopPropagation();
+    if(gravando) return;
     msg.hidden = true;
     const cpf = (campoCpf.value || "").replace(/\D/g, "");
     if(cpf.length !== 11){ erro("Informe o CPF com os 11 números."); campoCpf.focus(); return; }
     if(!desenhou){ erro("Assine no quadro: desenhe a assinatura com a caneta, o dedo ou o mouse."); return; }
-    const b = form.querySelector(".btn"); b.disabled = true;
+    // o botão de enviar (o ".btn" do formulário era o "Fechar" da barra do alto)
+    const b = form.querySelector("#assinar-gravar"); gravando = true; b.disabled = true;
     try{
       await rpc("radar_pessoa_assinar_termo", {p_pessoa:idPessoa, p_cpf:cpf, p_assinatura:cv.toDataURL("image/png"), p_aparelho:navigator.userAgent});
       fim(); await desenhar(); recado("Termo assinado e guardado.");
-    }catch(e){ b.disabled = false; erro(e.message || "Não foi possível gravar a assinatura agora."); }
+    }catch(e){ gravando = false; b.disabled = false; erro(e.message || "Não foi possível gravar a assinatura agora."); }
   };
 }
 
@@ -1722,6 +1732,8 @@ const PAUTA = {
     /* v0.64.0: "Mudar o dia e a hora" (só o administrador): muda o calendário sem mexer na situação da peça;
        a aprovada com publicação agendada é remarcada junto (radar_pauta_mudar_data, no banco). */
     async "peca-mudar-data"(el){
+      const f = $("form[data-form=peca]");                          // o redesenho descartaria o que foi digitado e não salvo
+      if(pecaMudou(f)) throw new ErroApi(avisoPecaSuja(f));
       const id = Number(el.dataset.id), dia = $("#peca-novo-dia")?.value || "", hora = $("#peca-nova-hora")?.value || "";
       if(!dia){ recado("Escolha o novo dia.", "aviso"); return; }
       const r = await rpc("radar_pauta_mudar_data", {p_id:id, p_data:dia, p_hora:hora || null});
@@ -1854,6 +1866,7 @@ const PAUTA = {
     },
     async "peca-desaprovar"(){
       const f = $("form[data-form=peca]"); if(!f) return;
+      if(pecaMudou(f)) throw new ErroApi(avisoPecaSuja(f));
       // à mão, a peça pode ter sido postada sem o link registrado: quem desfaz confere na rede antes (o banco também pede)
       const mao = $("#peca-conferi-mao");
       if(mao && !mao.checked) throw new ErroApi("A peça foi aprovada para publicar à mão: confira no Instagram e no Facebook que ela não foi postada e marque “Conferi no Instagram e no Facebook: não foi postada à mão”. Se foi postada, registre o link em vez de desfazer.");
@@ -1863,6 +1876,8 @@ const PAUTA = {
     },
     /* "Não publicar neste canal" (só o administrador): na peça ou no quadro "Não saíram" */
     async "peca-nao-publicar-canal"(el){
+      const f = $("form[data-form=peca]");                          // no quadro "Não saíram" não há peça aberta (f nulo)
+      if(pecaMudou(f)) throw new ErroApi(avisoPecaSuja(f));
       const nome = NOME_REDE[el.dataset.canal] || "canal";
       if(!confirm(`Não publicar esta peça no ${nome}? ${el.dataset.situacao === "erro" ? "A publicação que não saiu é cancelada (sem Tentar de novo neste canal)"
         : "A publicação agendada é cancelada e não sai"}; o outro canal fica como está e a peça continua aprovada.`)) return;

@@ -194,6 +194,8 @@ def test_fila_reivindica_para_nao_reenviar_e_recupera_o_preso(resp):
     novo_gatilho(**{"limite_hora": 5})
     r = receber(comentario="401")
     assert r["acao"] == "responder"
+    # v0.151.0: o "responder" já reivindica; aqui o registro volta a 'pendente' (como o que passou do limite por hora) para a fila
+    resp.execute("update radar_respostas_registro set situacao = 'pendente', enviado_em = null where id = %s", (r["registro"],))
     fila = servico("select radar_respostas_pendentes(10)")
     assert [f["comentario_id"] for f in fila] == ["401"]
     # reivindicado: marcado 'enviando' e NÃO volta na próxima rodada (nunca resposta pública em dobro)
@@ -209,6 +211,37 @@ def test_fila_reivindica_para_nao_reenviar_e_recupera_o_preso(resp):
     servico("select radar_respostas_pendentes(10)")
     servico("select radar_respostas_resultado(%s, true, '890', true, '')", (r2["registro"],))
     assert resp.execute("select situacao from radar_respostas_registro where id = %s", (r2["registro"],)).fetchone()[0] == "enviado"
+
+
+def test_receber_reivindica_o_registro_antes_de_responder(resp):
+    """v0.151.0: o "responder" do aviso da Meta já sai com o registro em 'enviando' (enviado_em = agora), na mesma chamada. Antes ficava
+    'pendente' enquanto a função falava com a Meta: a agenda (guarda radar_respostas_ha_pendentes + fila radar_respostas_pendentes) o
+    pegava junto, e uma falha ao gravar o resultado o devolvia à fila — resposta pública e privada em dobro. O preso em 'enviando'
+    vira 'erro' em 15 min (sem reenviar); o resultado aceita o 'enviando'; e o 'enviando' conta no limite por hora."""
+    novo_gatilho()                                                                          # limite_hora = 2
+    r = receber(comentario="601")
+    assert r["acao"] == "responder"
+    situacao, recente = resp.execute("select situacao, enviado_em > now() - interval '1 minute' from radar_respostas_registro where id = %s",
+                                     (r["registro"],)).fetchone()
+    assert (situacao, recente) == ("enviando", True)
+    # a agenda não dispara nem pega o que a função está respondendo
+    assert servico("select radar_respostas_ha_pendentes()") is False
+    assert servico("select radar_respostas_pendentes(10)") == []
+    # o 'enviando' conta no limite por hora: com 2 saindo, o terceiro espera
+    assert receber(comentario="602", texto="quero")["acao"] == "responder"
+    r3 = receber(comentario="603", texto="QUERO")
+    assert r3["acao"] == "pendente"
+    assert resp.execute("select situacao from radar_respostas_registro where id = %s", (r3["registro"],)).fetchone()[0] == "pendente"
+    # a função gravou o resultado: o 'enviando' vira 'enviado'
+    servico("select radar_respostas_resultado(%s, true, '991', true, '')", (r["registro"],))
+    assert resp.execute("select situacao from radar_respostas_registro where id = %s", (r["registro"],)).fetchone()[0] == "enviado"
+    # a função caiu depois de responder e não gravou o resultado do 602: passados 15 min, a fila o recupera para 'erro' (não reenvia)
+    resp.execute("update radar_respostas_registro set enviado_em = now() - interval '16 minutes' where comentario_id = '602'")
+    servico("select radar_respostas_pendentes(10)")
+    situacao, erro = resp.execute("select situacao, erro from radar_respostas_registro where comentario_id = '602'").fetchone()
+    assert situacao == "erro" and "preso" in erro
+    # o mesmo comentário de novo (a Meta reenvia o aviso): nada sai
+    assert receber(comentario="601") == {"acao": "ignorado", "motivo": "comentário já tratado"}
 
 
 def test_fila_respeita_a_janela_de_7_dias_e_o_interruptor(resp):

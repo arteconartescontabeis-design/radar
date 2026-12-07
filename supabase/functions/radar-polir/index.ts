@@ -321,9 +321,13 @@ Deno.serve(async (req) => {
     if (acao === "cota") return await cota(req);
     throw new Erro(400, "Ação desconhecida.");
   } catch (e) {
-    const err = e as Erro;
-    console.log("radar-polir:", err?.status ?? 500, acaoDe(err));
-    return responder(err?.status ?? 500, { erro: err?.message ?? "Erro inesperado." });
+    if (e instanceof Erro) {
+      console.log("radar-polir:", e.status, `status ${e.status}`);
+      return responder(e.status, { erro: e.message });
+    }
+    // v0.151.0: o imprevisto (rede, armazenamento, resposta fora do formato) não devolve a mensagem crua, que pode trazer endereço
+    // assinado, nome de arquivo ou detalhe interno: a resposta é fixa e o registro leva só o nome do erro
+    console.log("radar-polir: erro inesperado", e instanceof Error ? e.name : typeof e);
+    return responder(500, { erro: "Erro inesperado no polimento. Tente de novo." });
   }
 });
-function acaoDe(e: Erro): string { return e?.status ? `status ${e.status}` : "erro"; }

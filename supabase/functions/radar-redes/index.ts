@@ -9,7 +9,7 @@
 //     Facebook:  POST /{page}/video_reels (upload_phase=start) → rupload com file_url (o Facebook baixa do link assinado)
 //                → espera o envio terminar → video_reels (upload_phase=finish, video_state=PUBLISHED); o post é
 //                https://www.facebook.com/reel/<video_id>. O Facebook só aceita reel de até 90 s (o banco trava antes).
-//   O vídeo demora mais que a foto: a espera do reel vai até LIMITE_REEL_MS (110 s) dentro do mesmo pedido; estourou, vira
+//   O vídeo demora mais que a foto: a espera do reel vai até LIMITE_REEL_MS (60 s; v0.151.0, antes 110 s) dentro do mesmo pedido; estourou, vira
 //   "erro" com "tente de novo" (nada foi publicado). O media_publish e o finish continuam com a regra do Incerto.
 //
 // Publica no Instagram e no Facebook da Artecon, pela API da Meta (Graph API), o conteúdo que o administrador
@@ -140,10 +140,27 @@ class Incerto extends Erro {}
 // O Supabase encerra a chamada perto de 150 s: a publicação só é pedida até 55 s depois do início do pedido, para caber
 // o pior caso depois dela (publicar 40 s + link 8 s + registro 2 × 15 s ≈ 135 s). A tela espera 150 s.
 const LIMITE_PUBLICAR_MS = 55_000, TEMPO_PUBLICAR_MS = 40_000;
-// v0.46.0: o reel espera mais (o vídeo é baixado e processado pela Meta), dentro do mesmo pedido: depois do limite ainda cabem
-// o finish/publish (40 s) e o registro (2 × 15 s); o chamador pode já ter desistido (150 s), mas a função termina e registra.
-// O passo entre as consultas é o mesmo da foto (PASSO_IG_MS)
-const LIMITE_REEL_MS = Number(env("RADAR_REDES_LIMITE_REEL_MS", "110000"));
+// v0.46.0: o reel espera mais (o vídeo é baixado e processado pela Meta), dentro do mesmo pedido. v0.151.0: o Supabase ENCERRA a
+// função perto de 150 s (ela não "termina sozinha" depois): o media_publish/finish só é pedido até LIMITE_REEL_MS depois do início,
+// para caber o pior caso depois dele — publicar 40 s + link 8 s + registro 2 × 15 s ≈ 78 s → 60 + 78 ≈ 138 s, com folga. Antes
+// eram 110 s (110 + 78 > 150: o post saía e o registro era cortado, deixando a publicação sem registro). Passou do limite durante a
+// espera, nada foi publicado ("erro", tentar de novo). O passo entre as consultas é o mesmo da foto (PASSO_IG_MS)
+const LIMITE_REEL_MS = Number(env("RADAR_REDES_LIMITE_REEL_MS", "60000"));
+/** v0.151.0: a última consulta do andamento (até 8 s) pode ter passado do limite: aí o publish não é pedido (nada saiu). */
+const aindaDaTempoReel = (inicio: number, rede: string) => {
+  if (Date.now() - inicio > LIMITE_REEL_MS) {
+    throw new Erro(504, `O ${rede} demorou para processar o vídeo do reel. A publicação não saiu: use Tentar de novo em alguns minutos.`);
+  }
+};
+/** v0.151.0: a Meta respondeu 200 à publicação, mas sem o id do post: não dá para saber o que saiu (nunca registra "undefined"). */
+const idPublicado = (valor: unknown): string => {
+  const id = typeof valor === "string" || typeof valor === "number" ? String(valor).trim() : "";
+  if (!id) {
+    throw new Incerto(504, "A Meta respondeu à publicação sem o número do post. Confira na rede antes de qualquer coisa: " +
+      "se saiu, não publique de novo; se não saiu, espere 10 minutos, cancele a autorização e autorize de novo.");
+  }
+  return id;
+};
 const responder = (status: number, corpo: unknown) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -292,9 +309,18 @@ async function chamarMeta(metodo: "GET" | "POST" | "DELETE", caminho: string, pa
     throw new Erro(504, "Não foi possível falar com a Meta agora. Tente de novo em alguns minutos.");
   }
   if (publicacao && r.status >= 500) throw incerto();               // erro do lado da Meta: não dá para saber se saiu
-  const d: any = await r.json().catch(() => ({}));
+  // v0.151.0: na publicação, a resposta que não é JSON (página de erro de um proxy, corpo cortado) não diz se saiu: Incerto.
+  // Antes virava {} — com 200, "sucesso" sem id (o post registrado como "undefined"); com 4xx, recusa e nova tentativa automática.
+  const texto = await r.text().catch(() => null);
+  let d: any;
+  try { d = texto ? JSON.parse(texto) : null; } catch { d = null; }
+  if (publicacao && (d === null || typeof d !== "object")) throw incerto();
+  d = d ?? {};
   if (!r.ok || d?.error) {
     const e = d?.error ?? {};
+    // v0.151.0: na publicação, os códigos transitórios/desconhecidos da Meta (1 = erro desconhecido, 2 = serviço indisponível, ou
+    // is_transient) não são recusa certa — a Meta pode ter publicado. Fica "enviando" (Incerto), sem a nova tentativa automática.
+    if (publicacao && (e.code === 1 || e.code === 2 || e.is_transient === true)) throw incerto();
     const msg = String(e.error_user_msg || e.message || `erro ${r.status}`).slice(0, 300);
     const limpa = [c.token, token, env("META_IG_TOKEN").trim()].filter(Boolean).reduce((m, t) => m.split(t).join("***"), msg);
     const dica = e.code === 190 ? ` O token venceu, foi revogado ou foi copiado errado: gere outro no Business (Usuários do sistema) e troque o ${segredo}.`
@@ -428,16 +454,17 @@ async function publicarInstagram(imagemUrl: string, legenda: string, inicio: num
   }
   aindaDaTempo(inicio);
   const pub = await metaIg("POST", `${c.ig}/media_publish`, { creation_id: cont.id }, true);
+  const id = idPublicado(pub?.id);
   let url = "";
-  try { url = (await metaIg("GET", pub.id, { fields: "permalink" })).permalink ?? ""; } catch { /* o post saiu; o link é só conveniência */ }
-  return { post_id: String(pub.id), url };
+  try { url = (await metaIg("GET", id, { fields: "permalink" })).permalink ?? ""; } catch { /* o post saiu; o link é só conveniência */ }
+  return { post_id: id, url };
 }
 
 async function publicarFacebook(imagemUrl: string, legenda: string, inicio: number) {
   const c = configMeta("facebook");
   aindaDaTempo(inicio);
   const pub = await meta("POST", `${c.pagina}/photos`, { url: imagemUrl, message: legenda }, true);
-  const post = String(pub.post_id ?? pub.id);
+  const post = idPublicado(pub?.post_id ?? pub?.id);
   let url = "";
   try { url = (await meta("GET", post, { fields: "permalink_url" })).permalink_url ?? ""; } catch { /* idem */ }
   return { post_id: post, url };
@@ -473,9 +500,10 @@ async function publicarInstagramCarrossel(imagens: string[], legenda: string, in
   await esperarContainerIg(String(cont.id), inicio, "o carrossel");
   aindaDaTempo(inicio);
   const pub = await metaIg("POST", `${c.ig}/media_publish`, { creation_id: cont.id }, true);
+  const id = idPublicado(pub?.id);
   let url = "";
-  try { url = (await metaIg("GET", pub.id, { fields: "permalink" })).permalink ?? ""; } catch { /* o post saiu; o link é só conveniência */ }
-  return { post_id: String(pub.id), url };
+  try { url = (await metaIg("GET", id, { fields: "permalink" })).permalink ?? ""; } catch { /* o post saiu; o link é só conveniência */ }
+  return { post_id: id, url };
 }
 
 /** O carrossel do Facebook: cada lâmina sobe como foto SEM publicar e uma publicação única leva todas (attached_media). Se falhar
@@ -492,7 +520,7 @@ async function publicarFacebookCarrossel(imagens: string[], legenda: string, ini
   const params: Record<string, string> = { message: legenda };
   fotos.forEach((id, i) => { params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: id }); });
   const pub = await meta("POST", `${c.pagina}/feed`, params, true);
-  const post = String(pub.id);
+  const post = idPublicado(pub?.id);
   let url = "";
   try { url = (await meta("GET", post, { fields: "permalink_url" })).permalink_url ?? ""; } catch { /* idem */ }
   return { post_id: post, url };
@@ -514,10 +542,12 @@ async function publicarInstagramReel(videoUrl: string, capaUrl: string, legenda:
     }
     await dormir(PASSO_IG_MS);
   }
+  aindaDaTempoReel(inicio, "Instagram");
   const pub = await metaIg("POST", `${c.ig}/media_publish`, { creation_id: cont.id }, true);
+  const id = idPublicado(pub?.id);
   let url = "";
-  try { url = (await metaIg("GET", pub.id, { fields: "permalink" })).permalink ?? ""; } catch { /* o post saiu; o link é só conveniência */ }
-  return { post_id: String(pub.id), url };
+  try { url = (await metaIg("GET", id, { fields: "permalink" })).permalink ?? ""; } catch { /* o post saiu; o link é só conveniência */ }
+  return { post_id: id, url };
 }
 
 /** O reel do Facebook, em 3 fases (video_reels): start (cria o vídeo), upload por file_url (o Facebook baixa do link assinado;
@@ -558,8 +588,11 @@ async function publicarFacebookReel(videoUrl: string, legenda: string, inicio: n
     }
     await dormir(PASSO_IG_MS);
   }
-  await meta("POST", `${c.pagina}/video_reels`,
+  aindaDaTempoReel(inicio, "Facebook");
+  const fim = await meta("POST", `${c.pagina}/video_reels`,
              { upload_phase: "finish", video_id: videoId, video_state: "PUBLISHED", description: legenda }, true);
+  // v0.151.0: o finish responde {success: true}; sem isso, não dá para saber se o reel foi publicado
+  if (fim?.success !== true) idPublicado("");
   return { post_id: videoId, url: `https://www.facebook.com/reel/${videoId}` };
 }
 

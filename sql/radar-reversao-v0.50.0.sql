@@ -210,6 +210,7 @@ drop function if exists public.radar_autorizar_todos(bigint, text, timestamptz, 
 drop function if exists public.radar_autorizar_todos(bigint, text, timestamptz, text, text, text, boolean);
 drop function if exists public.radar_autorizar_todos(bigint, text, timestamptz, text, text, text, boolean, timestamptz);   -- v0.45.0: + a hora marcada
 drop function if exists public.radar_fn_site_envio_redes();
+drop function if exists public.radar_fn_site_envio_robo();                       -- v0.151.0
 drop function if exists public.radar_rede_marcar_excluida(bigint, text);
 drop function if exists public.radar_pedir_exclusao_site(bigint);
 drop function if exists public.radar_cancelar_exclusao_site(bigint);

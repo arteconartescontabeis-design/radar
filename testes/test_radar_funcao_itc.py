@@ -242,6 +242,12 @@ def test_so_o_administrador_ou_a_agenda_com_a_chave_certa(itc):
     assert [c for c in ESTADO["chaves"] if c[0] == "/rest/v1/rpc/radar_itc_conferir_agenda"] == [
         ("/rest/v1/rpc/radar_itc_conferir_agenda", SECRETA[:10], "")]
     assert ESTADO["graph"] == []
+    # v0.151.0: como na radar-redes/radar-video/radar-concorrentes, a chave fora de 32–200 caracteres nem chega ao banco, com a mesma recusa
+    ESTADO["chaves"] = []
+    for chave in ("curta", "a" * 31, "a" * 201):
+        status, r = pedir(cab={"x-radar-agenda": chave})
+        assert status == 401 and r["message"] == "Chave da agenda não confere.", r
+    assert [c for c in ESTADO["chaves"] if c[0] == "/rest/v1/rpc/radar_itc_conferir_agenda"] == [] and ESTADO["graph"] == []
 
 
 def test_diagnostico_mostra_o_que_falta_sem_ler_conteudo(itc):

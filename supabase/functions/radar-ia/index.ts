@@ -206,15 +206,24 @@ const responder = (status: number, corpo: unknown) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 // ------------------------------------------------------------------ banco (como o usuário)
+// v0.151.0: cada pedido ao banco tem prazo (como nas outras funções): um banco preso não segura a função até o Supabase encerrá-la
+// (o que também cortaria o registro do uso da IA no finally)
+const TEMPO_BANCO_MS = 20_000;
 async function banco(token: string, metodo: string, caminho: string, corpo?: unknown, prefer?: string) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${caminho}`, {
-    method: metodo,
-    headers: {
-      apikey: SUPABASE_ANON_KEY, Authorization: token, "Content-Type": "application/json",
-      ...(prefer ? { Prefer: prefer } : {}),
-    },
-    body: corpo === undefined ? undefined : JSON.stringify(corpo),
-  });
+  let r: Response;
+  try {
+    r = await fetch(`${SUPABASE_URL}/rest/v1/${caminho}`, {
+      method: metodo,
+      headers: {
+        apikey: SUPABASE_ANON_KEY, Authorization: token, "Content-Type": "application/json",
+        ...(prefer ? { Prefer: prefer } : {}),
+      },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      signal: AbortSignal.timeout(TEMPO_BANCO_MS),
+    });
+  } catch {
+    throw new Erro(504, "O banco do Radar não respondeu a tempo. Tente de novo em alguns minutos.");
+  }
   const texto = await r.text();
   let dados: any = null;
   try { dados = texto ? JSON.parse(texto) : null; } catch { dados = { message: texto }; }

@@ -3403,7 +3403,8 @@ def test_publicar_em_todos_so_libera_as_redes_com_o_link_do_site_registrado_pelo
     limpo.execute("update radar_site_envios set situacao = 'cancelado' where id = %s", (r["site"],))
     with como("authenticated", ADMIN) as c:
         r = c.execute(todos, (c1, _lido(limpo, c1), IMG, LEG_IG, LEG_FB)).fetchone()[0]
-    with como("service_role") as c:
+    with como("service_role") as c:                                     # v0.151.0: o robô passa por "enviando" (gatilho radar_tg_site_envio_robo)
+        c.execute("update radar_site_envios set situacao = 'enviando' where id = %s", (r["site"],))
         c.execute("update radar_site_envios set situacao = 'publicado', url = 'https://artecon.cnt.br/news/view/prazo' where id = %s", (r["site"],))
     registrar_site(c1, url="https://www.Artecon.cnt.br/news/view/prazo")
     assert redes()[:2] == ("autorizado", "Prazo do Simples prorrogado. Leia a matéria completa: https://www.Artecon.cnt.br/news/view/prazo")

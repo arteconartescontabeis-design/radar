@@ -354,6 +354,11 @@ def test_quem_pode_chamar(com_vault):
     # a conferência chega ao banco com a chave interna só no apikey
     assert [(p["caminho"], p["apikey"], p["auth_rest"]) for p in ESTADO["pedidos"] if p["caminho"].endswith("radar_copia_conferir_agenda")] == [
         ("/rest/v1/rpc/radar_copia_conferir_agenda", SECRETA[:10], "")]
+    # v0.151.0: a chave fora de 32–200 caracteres nem chega ao banco, com a mesma recusa (como na radar-redes/radar-video)
+    for chave in ("curta", "a" * 31, "a" * 201):
+        status, r, _ = pedir({"acao": "copiar"}, cab={"x-radar-agenda": chave})
+        assert status == 401 and r["message"] == "Chave da agenda não confere."
+    assert len([p for p in ESTADO["pedidos"] if p["caminho"].endswith("radar_copia_conferir_agenda")]) == 1
     assert graph() == [] and registro(db) == []
     agenda = {"x-radar-agenda": CHAVE_AGENDA}
     for acao in ("testar", "situacao"):

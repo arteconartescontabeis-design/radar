@@ -480,6 +480,20 @@ create table if not exists public.radar_divulgacoes (
   registrado_em   timestamptz not null default now()
 );
 create index if not exists radar_divulgacoes_conteudo_idx on public.radar_divulgacoes (conteudo_id);
+-- v0.151.0: o mesmo link não é registrado duas vezes para o mesmo conteúdo (a coleta, robo/radar_site.py, e o robô que publica,
+-- robo/radar_site_publicar.py, podem achar a mesma notícia na mesma hora). Com repetidos já gravados, o índice não é criado e
+-- o aviso diz o que conferir (sql/radar-varredura-v0.151.0.sql traz a consulta)
+do $$
+begin
+  if not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                 where n.nspname = 'public' and c.relname = 'radar_divulgacoes_conteudo_url_uk') then
+    if exists (select 1 from public.radar_divulgacoes group by conteudo_id, url having count(*) > 1) then
+      raise warning 'radar_divulgacoes tem o mesmo link registrado mais de uma vez para um conteúdo: o índice único (conteudo_id, url) NÃO foi criado. Veja sql/radar-varredura-v0.151.0.sql.';
+    else
+      create unique index radar_divulgacoes_conteudo_url_uk on public.radar_divulgacoes (conteudo_id, url);
+    end if;
+  end if;
+end $$;
 -- fotografia das evidências conferidas em fonte oficial no momento do registro
 alter table public.radar_divulgacoes add column if not exists fundamentacao jsonb not null default '[]'::jsonb;
 alter table public.radar_divulgacoes add column if not exists conteudo_lido_em timestamptz;
@@ -4165,7 +4179,9 @@ language sql stable security definer set search_path = public as $$
              where v.id = p.video_id and not x = any(coalesce(p.pessoas, '{}'))), '{}')
          else '{}'::bigint[] end;
 $$;
-revoke all on function public.radar_pauta_pessoas_conferir(public.radar_pauta_pecas) from public;
+-- v0.151.0: só as funções de publicação (security definer, do dono) a chamam: nenhum papel da API a executa. O "from public" sozinho
+-- (v0.102.0) deixava a concessão padrão do Supabase a anon/authenticated/service_role no banco já instalado.
+revoke all on function public.radar_pauta_pessoas_conferir(public.radar_pauta_pecas) from public, anon, authenticated, service_role;
 
 -- "Publicar agora" e "Tentar de novo" (só o administrador): só remarcam a hora dos envios que esperam (ou que deram erro) para
 -- agora; quem publica é a agenda do banco (ou a tela, com a agenda desligada), que confere tudo de novo. O que deu erro só volta
@@ -7036,6 +7052,32 @@ drop trigger if exists radar_tg_site_envio_redes on public.radar_site_envios;
 create trigger radar_tg_site_envio_redes after update of situacao on public.radar_site_envios
   for each row execute function public.radar_fn_site_envio_redes();
 
+-- v0.151.0: o robô do site (a chave service_role, gravando direto pela API) só anda pelo caminho dele: autorizado → enviando
+-- (marcando enviado_em), autorizado → cancelado/erro (conferência antes de enviar) e enviando → enviando (a nota)/publicado (com o
+-- link)/erro. Nada de reabrir, trocar o link de uma publicada ou mexer em cancelada/excluída. As funções do banco (security definer,
+-- como o dono) e o administrador (pelas funções) não passam por aqui. NÃO é security definer: current_user é quem grava.
+create or replace function public.radar_fn_site_envio_robo() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if current_user <> 'service_role' then
+    return new;
+  end if;
+  if not ((old.situacao = 'autorizado' and new.situacao in ('enviando', 'cancelado', 'erro'))
+          or (old.situacao = 'enviando' and new.situacao in ('enviando', 'publicado', 'erro'))) then
+    raise exception 'RADAR430: o robô do site não muda a publicação de "%" para "%"', old.situacao, new.situacao using errcode = '42501';
+  end if;
+  if new.url is distinct from old.url and new.situacao <> 'publicado' then
+    raise exception 'RADAR430: o robô do site só grava o link ao concluir a publicação' using errcode = '42501';
+  end if;
+  if new.enviado_em is distinct from old.enviado_em and not (old.situacao = 'autorizado' and new.situacao = 'enviando') then
+    raise exception 'RADAR430: o robô do site só marca a hora do envio ao começar a enviar' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+drop trigger if exists radar_tg_site_envio_robo on public.radar_site_envios;
+create trigger radar_tg_site_envio_robo before update on public.radar_site_envios
+  for each row execute function public.radar_fn_site_envio_robo();
+
 drop trigger if exists radar_tg_conteudo_aprovacao on public.radar_conteudos;
 create trigger radar_tg_conteudo_aprovacao before insert or update on public.radar_conteudos
   for each row execute function public.radar_fn_conteudo_aprovacao();
@@ -7332,7 +7374,10 @@ grant insert, update on public.radar_execucoes, public.radar_capturas to service
 grant insert on public.radar_divulgacoes to service_role;
 
 -- v0.10.0: o robô que publica no site marca o andamento de cada autorização (nunca cria nem apaga)
-grant update on public.radar_site_envios to service_role;
+-- v0.151.0: só as colunas que o robô grava (robo/radar_site_publicar.py, Publicador.marcar); as transições ficam no gatilho
+-- radar_tg_site_envio_robo (a chave do robô é segredo de um repositório público: vazada, não reescreve autorização nenhuma)
+revoke update on public.radar_site_envios from service_role;
+grant update (situacao, erro, url, enviado_em, atualizado_em) on public.radar_site_envios to service_role;
 grant insert, update on public.radar_assuntos, public.radar_assunto_capturas, public.radar_evidencias,
                         public.radar_conteudos, public.radar_normas to service_role;
 
@@ -7470,6 +7515,9 @@ grant execute on function public.radar_pauta_mudar_data(bigint, date, time) to a
 grant execute on function public.radar_pauta_apagar(bigint) to authenticated;        -- v0.122.0 (a função confere que é o administrador)
 grant execute on function public.radar_arquivar(text, bigint, boolean) to authenticated;   -- v0.133.0 (a função confere que é o administrador)
 grant execute on function public.radar_pauta_conferir(bigint, text[]) to authenticated;
+-- v0.151.0: as assinaturas da v0.120.0 nasceram depois do laço acima no banco já instalado (concessão padrão a PUBLIC e anon)
+revoke all on function public.radar_pauta_marcar_pronta(bigint, timestamptz, jsonb),
+                       public.radar_pauta_aprovar(bigint, timestamptz, text[], text, bigint[], text, text[], text, jsonb) from public, anon;
 grant execute on function public.radar_pauta_marcar_pronta(bigint, timestamptz, jsonb) to authenticated;   -- v0.120.0: + a liberação do administrador
 grant execute on function public.radar_pauta_aprovar(bigint, timestamptz, text[], text, bigint[], text, text[], text, jsonb) to authenticated;   -- v0.22.0: + o vídeo; v0.120.0: + a liberação
 grant execute on function public.radar_pauta_desaprovar(bigint, boolean) to authenticated;
@@ -9053,9 +9101,20 @@ begin
     update public.radar_respostas_registro set situacao = 'descartado', motivo = v_desc where id = v_id;
     return jsonb_build_object('acao', 'descartado', 'registro', v_id, 'motivo', v_desc);
   end if;
+  -- v0.151.0: o 'enviando' (reivindicado, ainda saindo na Meta) também conta no limite por hora, como na fila
   if (select count(*) from public.radar_respostas_registro r
-      where r.gatilho_id = v_g.id and r.situacao = 'enviado' and r.enviado_em > now() - interval '1 hour') >= v_g.limite_hora then
+      where r.gatilho_id = v_g.id
+        and ((r.situacao = 'enviado' and r.enviado_em > now() - interval '1 hour') or r.situacao = 'enviando')) >= v_g.limite_hora then
     return jsonb_build_object('acao', 'pendente', 'registro', v_id, 'motivo', 'limite por hora: sai na hora seguinte');
+  end if;
+  -- v0.151.0: o aviso da Meta REIVINDICA o registro (pendente → enviando, enviado_em = agora) antes de a função responder, como a
+  -- fila (radar_respostas_pendentes). Antes ele ficava 'pendente' enquanto a função falava com a Meta: a agenda (que só olha
+  -- 'pendente') podia pegá-lo ao mesmo tempo, e uma falha ao gravar o resultado o devolvia à fila — resposta pública e privada em
+  -- dobro. Se a função cair entre reivindicar e gravar o resultado, a fila o recupera para 'erro' em 15 min (sem reenviar).
+  update public.radar_respostas_registro set situacao = 'enviando', enviado_em = now()
+   where id = v_id and situacao = 'pendente';
+  if not found then
+    return jsonb_build_object('acao', 'ignorado', 'motivo', 'comentário já tratado');
   end if;
   return jsonb_build_object('acao', 'responder', 'registro', v_id, 'rede', p_rede, 'comentario_id', p_comentario,
                             'resposta_publica', v_g.resposta_publica, 'mensagem_privada', v_g.mensagem_privada,
@@ -11848,6 +11907,19 @@ grant execute on function public.radar_foto_acervo_gravar(text, text, bigint) to
 grant execute on function public.radar_foto_acervo_apagar(bigint) to authenticated;
 grant execute on function public.radar_assunto_foto(bigint) to authenticated;
 grant execute on function public.radar_assunto_foto_gravar(bigint, bigint) to authenticated;
+
+-- v0.151.0: a última palavra sobre as funções, depois de todos os módulos: nenhuma radar_* fica executável pelo visitante (anon) nem
+-- por PUBLIC (que o anon herda). O Supabase concede EXECUTE a PUBLIC e a anon em toda função nova; as recriadas por uma migração
+-- depois do laço da seção 5 (radar_pauta_aprovar e radar_pauta_marcar_pronta da v0.120.0, por exemplo) ficavam abertas ao anon.
+-- As concessões a authenticated e service_role continuam as de cada módulo.
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as assinatura from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.proname like 'radar\_%' loop
+    execute format('revoke execute on function %s from public, anon', f.assinatura);
+  end loop;
+end $$;
 
 -- ---------------------------------------------------------------------
 -- 7. REGISTRO DA INSTALAÇÃO E EVIDÊNCIA

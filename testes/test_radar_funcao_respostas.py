@@ -57,7 +57,8 @@ TOKEN_USUARIO = "EAAusuarioDeSistema678"                    # v0.35.1: o token d
 PAGINA, IG = "101", "17841400000000001"
 APP_ID, APP_ID_2 = "2452237768635139", "4470474209936489"   # v0.35.4: o app principal e o irmão do Instagram (veredito do Testar conexão)
 APPS_VALIDOS = {f"{APP_ID}|{APP_SECRET}"}                    # os pares app|segredo que a Graph de mentira aceita como token de app
-ESTADO: dict = {"meta": [], "erro_publica": None, "erro_privada": None, "erro_me": None}
+ESTADO: dict = {"meta": [], "erro_publica": None, "erro_privada": None, "erro_me": None,
+                "falhas_contas": 0, "situacao_durante": []}       # v0.151.0: /me/accounts que falha; a situação do registro na resposta
 
 
 def assinar(corpo: bytes) -> str:
@@ -137,6 +138,9 @@ class PonteRespostas(BaseHTTPRequestHandler):
                 return self._responder(200, {"id": caminho})
             return self._erro(190, "Invalid OAuth access token")
         if self.command == "GET" and caminho == "me/accounts":
+            if ESTADO["falhas_contas"] > 0:                                     # v0.151.0: a Meta falha na troca (limite de chamadas)
+                ESTADO["falhas_contas"] -= 1
+                return self._erro(4, "Application request limit reached")
             # v0.35.1: a troca do token do usuário de sistema pelo da página — o token vai no cabeçalho, como nas outras chamadas
             if pedido["auth"] == "Bearer " + TOKEN_USUARIO:
                 return self._responder(200, {"data": [{"access_token": TOKEN_PAGINA, "id": PAGINA}]})
@@ -153,6 +157,10 @@ class PonteRespostas(BaseHTTPRequestHandler):
         if self.command != "POST":
             return self._erro(100, "Unsupported get request")
         if caminho.endswith("/replies") or caminho.endswith("/comments"):
+            # v0.151.0: em que situação está o registro enquanto a função fala com a Meta (deve ser 'enviando', não 'pendente')
+            with conectar() as c:
+                ESTADO["situacao_durante"].append(c.execute("select situacao from radar_respostas_registro where comentario_id = %s",
+                                                            (caminho.split("/")[0],)).fetchone()[0])
             if ESTADO["erro_publica"]:
                 return self._erro(*ESTADO["erro_publica"])
             return self._responder(200, {"id": "r-" + caminho.split("/")[0]})
@@ -266,7 +274,7 @@ def resp(funcao, limpo):
                              'https://exemplo.test/m', 5),
                             ('facebook', '101_202', 'Post da página', 'quero', 'Olha o privado!', 'Segue o material:', '', 5)""")
     limpo.execute("insert into radar_respostas_contas (rede, conta_id, nome) values ('facebook', %s, 'Artecon Página Teste')", (PAGINA,))
-    ESTADO.update(meta=[], erro_publica=None, erro_privada=None, erro_me=None)
+    ESTADO.update(meta=[], erro_publica=None, erro_privada=None, erro_me=None, falhas_contas=0, situacao_durante=[])
     yield limpo
     limpo.execute("truncate radar_respostas_registro, radar_respostas_gatilhos, radar_respostas_contas restart identity cascade")
     limpo.execute("delete from radar_config where chave = 'respostas'")
@@ -432,6 +440,38 @@ def test_token_do_usuario_de_sistema_troca_sozinho(resp, tmp_path):
     assert [p for p in ESTADO["meta"] if p["caminho"] == "me"][-1]["auth"] == "Bearer " + TOKEN_PAGINA   # o /me já vai trocado
     texto = (tmp_path / "usuario.log").read_text(encoding="utf-8", errors="replace")
     assert TOKEN_USUARIO not in texto and TOKEN_PAGINA not in texto
+
+
+def test_registro_fica_enviando_enquanto_a_funcao_responde(resp, funcao):
+    """v0.151.0: o comentário que o banco manda responder já está 'enviando' quando a função fala com a Meta — a agenda (que só
+    olha 'pendente') não o pega junto, e nada sai em dobro."""
+    assert webhook(aviso_instagram(comentario="120")).status_code == 200
+    assert ESTADO["situacao_durante"] == ["enviando"]
+    assert resp.execute("select situacao from radar_respostas_registro where comentario_id = '120'").fetchone()[0] == "enviado"
+    r = acao({"acao": "pendentes"}, chave=funcao)
+    assert r.json()["pendentes"] == 0 and [p["caminho"] for p in ESTADO["meta"]].count("120/replies") == 1
+
+
+def test_falha_na_troca_do_token_nao_fica_guardada(resp, tmp_path):
+    """v0.151.0: se a Meta falha na troca do token do usuário de sistema (/me/accounts com erro), o token bruto vale só para aquela
+    chamada; a seguinte troca de novo. Antes ficava guardado na instância: o token do usuário seguia no lugar do da página."""
+    resp.execute("truncate radar_respostas_contas restart identity cascade")
+    porta = 3954
+    ESTADO["falhas_contas"] = 1
+    with open(tmp_path / "troca.log", "wb") as registro:
+        proc = _subir(porta, {"META_APP_SECRET": APP_SECRET, "META_VERIFY_TOKEN": VERIFY, "META_PAGE_TOKEN": TOKEN_USUARIO,
+                              "SUPABASE_SERVICE_ROLE_KEY": SECRETA, "SUPABASE_SECRET_KEYS": json.dumps({"default": SECRETA})},
+                      registro)
+        try:
+            r1 = acao({"acao": "diagnostico"}, uid=ADMIN, porta=porta)
+            r2 = acao({"acao": "diagnostico"}, uid=ADMIN, porta=porta)
+        finally:
+            proc.terminate()
+            proc.wait(timeout=10)
+    assert r1.status_code == 503 and "Meta 190" in r1.json()["message"]             # o bruto (do usuário) não serve de página
+    assert r2.status_code == 200 and r2.json()["ok"] is True                        # a segunda troca deu certo
+    assert len([p for p in ESTADO["meta"] if p["caminho"] == "me/accounts"]) == 2
+    assert [p for p in ESTADO["meta"] if p["caminho"] == "me"][-1]["auth"] == "Bearer " + TOKEN_PAGINA
 
 
 def test_pendentes_envia_a_fila_dentro_da_folga(resp, funcao):

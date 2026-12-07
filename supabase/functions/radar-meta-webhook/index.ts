@@ -187,9 +187,16 @@ async function tokenPagina(): Promise<string> {
     const r = await fetch(`${GRAPH}/me/accounts?fields=access_token&limit=25`,
                           { headers: { Authorization: "Bearer " + bruto }, signal: AbortSignal.timeout(PRAZO_META_MS) });
     const d = await r.json().catch(() => null);
-    const primeira = Array.isArray(d?.data) ? d.data.find((p: any) => typeof p?.access_token === "string" && p.access_token) : null;
-    trocaSemPagina = !primeira && Array.isArray(d?.data) && !d?.error;
-    tokenPaginaMemo = primeira ? String(primeira.access_token) : bruto;   // sem lista = já é o token da página (ou o erro sai claro adiante)
+    // v0.151.0: só a resposta certa fica na memória — a lista (sem erro) ou a recusa 100 da Meta, que é como ela responde ao token de
+    // PÁGINA ("Tried accessing nonexisting field (accounts)": a página não tem /accounts; é o token que já serve). Antes, QUALQUER
+    // erro na troca (limite, 5xx com corpo, falha passageira) guardava o token bruto para sempre nesta instância: o token do usuário
+    // de sistema seguia sendo usado como se fosse o da página até a instância reiniciar. Agora o bruto vale só para esta chamada.
+    const lista = r.ok && Array.isArray(d?.data) && !d?.error;
+    const ehPagina = !r.ok && r.status < 500 && d?.error?.code === 100 && d?.error?.is_transient !== true;
+    const primeira = lista ? d.data.find((p: any) => typeof p?.access_token === "string" && p.access_token) : null;
+    trocaSemPagina = lista && !primeira;
+    if (!lista && !ehPagina) return bruto;
+    tokenPaginaMemo = primeira ? String(primeira.access_token) : bruto;   // lista vazia ou 100 = já é o token da página (ou o erro sai claro adiante)
     return tokenPaginaMemo;
   } catch { return bruto; }
 }
@@ -238,6 +245,8 @@ async function tratarComentario(rede: string, midia: string, comentario: string,
   const d = await banco(comoServico(), "POST", "rpc/radar_respostas_receber",
                         { p_rede: rede, p_midia: midia, p_comentario: comentario, p_autor_id: autorId, p_autor_nome: autorNome, p_texto: texto });
   if (d?.acao !== "responder") return String(d?.acao ?? "ignorado");
+  // v0.151.0: o banco já reivindicou o registro ('enviando') ao mandar responder: a agenda não o pega de novo e, se a gravação do
+  // resultado abaixo falhar, ele fica 'enviando' e a fila o recupera para 'erro' em 15 min (nunca volta a 'pendente' e não sai em dobro)
   const r = await enviar(rede, String(d.comentario_id), String(d.resposta_publica), String(d.mensagem_privada), String(d.link ?? ""));
   await banco(comoServico(), "POST", "rpc/radar_respostas_resultado",
               { p_registro: d.registro, p_ok: r.ok, p_resposta_id: r.respostaId, p_privada: r.privadaOk, p_erro: r.erro });

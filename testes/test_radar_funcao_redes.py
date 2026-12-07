@@ -51,7 +51,8 @@ ESTADO = {"chaves": [], "bucket_get_falha": False, "busca_token": [], "meta": []
           "github": [], "github_status": 204, "workflows": {}, "github_wf": [],
           "publicos": set(), "upsert": [], "assinaturas": [], "assinar_falha": False, "apagados": [],   # v0.21.0: buckets públicos, x-upsert, links assinados
           "filhos_ig": [], "carrossel_ig": [], "fotos_fb": [], "feed_fb": [],                           # v0.42.0: o carrossel
-          "rupload": []}                                                                                # v0.46.0: o envio do reel do Facebook
+          "rupload": [],                                                                                # v0.46.0: o envio do reel do Facebook
+          "resposta_publicar": None}                                                                    # v0.151.0: (status, corpo) da publicação
 LOGS: dict = {}                               # v0.21.0: a saída de cada instância da função (o que o Supabase mostra em Logs), por porta
 
 
@@ -161,6 +162,8 @@ class Ponte(BaseHTTPRequestHandler):
                 ESTADO["carrossel_ig"].append(params)
                 return self._responder(200, {"id": "cont-car"})
             return self._responder(200, {"id": "cont-1"})
+        if ESTADO["resposta_publicar"] and (caminho == "ig-1/media_publish" or (caminho == "pagina-1/photos" and params.get("published") != "false")):
+            return self._responder(*ESTADO["resposta_publicar"])            # v0.151.0: a resposta da publicação, à escolha do teste
         if caminho == "ig-1/media_publish":
             if ESTADO["cai_publicar"]:
                 return self._responder(503, {"error": {"code": 2, "message": "Service temporarily unavailable"}})
@@ -324,7 +327,7 @@ def funcao(api_postgrest, tmp_path_factory):
 def redes(funcao, limpo):
     ESTADO.update(chaves=[], bucket_get_falha=False, bucket_preso=0, busca_token=[], meta=[], storage=[], buckets=set(), erro_meta=None, status_ig=["IN_PROGRESS", "FINISHED"], cai_publicar=False,
                   github=[], github_status=204, publicos=set(), upsert=[], assinaturas=[], assinar_falha=False, apagados=[], workflows={}, github_wf=[],
-                  filhos_ig=[], carrossel_ig=[], fotos_fb=[], feed_fb=[], rupload=[])
+                  filhos_ig=[], carrossel_ig=[], fotos_fb=[], feed_fb=[], rupload=[], resposta_publicar=None)
     a, c1 = cenario_publicavel(limpo)
     aprovar(c1)
     registrar_site(c1)
@@ -424,6 +427,42 @@ def test_sem_resposta_clara_da_publicacao_nao_deixa_tentar_de_novo(redes):
     status, r = pedir({"acao": "publicar", "envio": envio})                      # o mesmo botão não publica de novo
     assert status == 400 and "não está aguardando envio" in r["message"]
     assert [p for m, p, _ in ESTADO["meta"]].count("ig-1/media_publish") == 1
+
+
+@pytest.mark.parametrize("canal,resposta", [
+    ("instagram", (400, {"error": {"code": 1, "message": "An unknown error occurred"}})),
+    ("instagram", (400, {"error": {"code": 2, "message": "Service temporarily unavailable"}})),
+    ("facebook", (400, {"error": {"code": 368, "is_transient": True, "message": "Please retry"}})),
+    ("instagram", (400, b"<html>proxy</html>")),
+    ("facebook", (200, b"<html>ok?</html>")),
+    ("instagram", (200, {"success": True})),
+    ("facebook", (200, {})),
+], ids=["codigo-1", "codigo-2", "transitorio", "4xx-sem-json", "200-sem-json", "200-sem-id", "200-vazio"])
+def test_resposta_duvidosa_da_publicacao_fica_enviando_sem_nova_tentativa(redes, canal, resposta):
+    """v0.151.0: na publicação, o erro desconhecido/transitório da Meta (código 1, 2 ou is_transient), a resposta que não é JSON e o
+    200 sem o número do post NÃO são recusa certa (a Meta pode ter publicado): a autorização fica "enviando" (Incerto), sem "erro",
+    sem a nova tentativa automática e sem post_id "undefined". Antes: "erro" + nova tentativa (post em dobro) ou "publicado" com
+    post_id "undefined"."""
+    db, c1 = redes
+    envio = autorizar(db, c1, canal)
+    ESTADO["resposta_publicar"] = resposta
+    status, r = pedir({"acao": "publicar", "envio": envio})
+    assert status == 504 and "Confira na rede" in r["message"], r
+    sit, post, retentar = db.execute("select situacao, post_id, retentar_em from radar_redes_envios where id = %s", (envio,)).fetchone()
+    assert (sit, post, retentar) == ("enviando", None, None)
+    ESTADO["resposta_publicar"] = None
+    status, r = pedir({"acao": "publicar", "envio": envio})                      # o mesmo botão não publica de novo
+    assert status == 400 and "não está aguardando envio" in r["message"]
+
+
+def test_recusa_certa_da_meta_continua_virando_erro(redes):
+    """A recusa clara (código conhecido, sem is_transient) continua "erro" — pode tentar de novo."""
+    db, c1 = redes
+    envio = autorizar(db, c1, "instagram")
+    ESTADO["resposta_publicar"] = (400, {"error": {"code": 100, "message": "Invalid parameter"}})
+    status, r = pedir({"acao": "publicar", "envio": envio})
+    assert status == 502 and "A Meta recusou (100)" in r["message"]
+    assert db.execute("select situacao from radar_redes_envios where id = %s", (envio,)).fetchone()[0] == "erro"
 
 
 # ------------------------------------------------ v0.14.1: o META_PAGE_TOKEN pode ser o token do usuário do sistema

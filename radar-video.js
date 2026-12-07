@@ -643,8 +643,13 @@ async function consertarDuracaoWebm(blob, duracaoMs){
 }
 /* O estado do teleprompter aberto (só um por vez); nada dele fica guardado além da gravação que entra na lista de clipes */
 let TELE = null;
-function fecharTeleprompter(){
-  if(!TELE) return;
+async function fecharTeleprompter(){
+  const t = TELE;
+  if(!t) return;
+  // fechar no meio da gravação (ou com o "Parar e guardar" ainda terminando) GUARDA a tomada antes de desligar a câmera
+  t.fechando = true;
+  try{ await pararGravacaoTele(); }catch(e){ /* segue fechando */ }
+  if(TELE !== t) return;                                             // outro "Fechar" já fechou
   try{ if(TELE.gravador && TELE.gravador.state !== "inactive") TELE.gravador.stop(); }catch(e){ /* já parou */ }
   try{ (TELE.fluxo?.getTracks() || []).forEach(t => t.stop()); }catch(e){ /* sem câmera */ }
   // v0.68.0: desliga o endireitamento (o desenho, o quadro e o vídeo escondido)
@@ -675,7 +680,7 @@ function rolarTeleprompter(agora){
   TELE.relogio = requestAnimationFrame(rolarTeleprompter);
 }
 async function abrirTeleprompter(pid){
-  if(TELE) fecharTeleprompter();
+  if(TELE) await fecharTeleprompter();
   // na peça, o roteiro dela; no avulso (pid 0), a fala para conferência colada no formulário (ela é o "roteiro" do avulso)
   const roteiro = pid ? pecaDoVideo().p?.roteiro : $("#vaba-avulso-fala")?.value;
   const linhas = linhasTeleprompter(roteiro);
@@ -714,8 +719,12 @@ async function abrirTeleprompter(pid){
     try{
       // v0.74.0: a câmera lembrada da última gravação (quando o aparelho tem mais de uma frontal, ex.: a grande-angular)
       const lembrada = (() => { try{ return localStorage.getItem("radar_tele_cam") || ""; }catch(e){ return ""; } })();
-      TELE.fluxo = await navigator.mediaDevices.getUserMedia({audio:true,
+      const t = TELE;
+      const fluxo = await navigator.mediaDevices.getUserMedia({audio:true,
         video:{facingMode:"user", ...(lembrada ? {deviceId:{ideal:lembrada}} : {}), width:{ideal:2160}, height:{ideal:3840}, aspectRatio:{ideal:9 / 16}}});
+      // fechado (ou aberto de novo) enquanto o aparelho pedia a permissão: solta a câmera, senão ela fica ligada
+      if(TELE !== t){ fluxo.getTracks().forEach(x => x.stop()); return; }
+      t.fluxo = fluxo;
       await prepararQuadroTele();
       await popularMicsTele();                                        // v0.51.0: lista os microfones (lapela) e liga a troca
       const selMic = $("#tele-mic"); if(selMic) selMic.addEventListener("change", trocarMicTele);
@@ -858,40 +867,53 @@ function tipoGravacaoTele(){
     if(window.MediaRecorder?.isTypeSupported?.(t)) return t;
   return "";
 }
-async function pararGravacaoTele(){
-  const g = TELE?.gravador;
-  if(!g || g.state === "inactive") return;
-  const cancelado = TELE.cancelando; TELE.cancelando = false;
-  const fim = new Promise(ok => { g.onstop = ok; });
-  g.stop();
-  await fim;
-  TELE.gravador = null;
-  $("#teleprompter")?.classList.remove("tele-gravando");            // v0.51.0: o vídeo volta ao tamanho de enquadrar e o texto ao normal
-  const cancelBtn = $("#tele-cancelar"); if(cancelBtn) cancelBtn.hidden = true;
-  const gBtn = $("#tele-gravar");
-  if(gBtn){ gBtn.textContent = "Começar a gravar"; gBtn.classList.remove("perigo"); gBtn.classList.add("verde"); }
-  if(cancelado){ TELE.pedacos = [];
-    const avC = $("#tele-aviso"); if(avC) avC.textContent = "Gravação cancelada: nada foi guardado. Quando quiser, “Começar a gravar” de novo.";
-    return; }
-  const duracaoMs = Math.max(200, Date.now() - TELE.inicioMs);
-  const tipo = String(g.mimeType || tipoGravacaoTele()).split(";")[0] || "video/webm";
-  let blob = new Blob(TELE.pedacos, {type:tipo});
-  TELE.pedacos = [];
-  if(tipo === "video/webm") blob = await consertarDuracaoWebm(blob, duracaoMs);
-  TELE.tomadas += 1;
-  const nome = `teleprompter-${TELE.tomadas}.${tipo === "video/mp4" ? "mp4" : "webm"}`;
-  const arquivo = new File([blob], nome, {type:tipo});
-  const d = TELE.fluxo?.getVideoTracks?.()[0]?.getSettings?.() || {};
-  clipesDe(TELE.pid).push({arquivo, nome, bytes:arquivo.size, tipo:tipoClipe(arquivo), duracao:duracaoMs / 1000,
-    // v0.68.0: com o endireitamento, a tomada já sai vertical — sem o aviso de deitado
-    aviso:!TELE.recorte && d.width && d.height && d.width > d.height ? "parece deitado (horizontal)" : ""});
-  await guardarTomada(TELE.pid, clipesDe(TELE.pid).at(-1));   // v0.74.0: a tomada fica no aparelho (sair da tela não perde)
-  redesenharClipes(TELE.pid);
-  if(TELE.url) URL.revokeObjectURL(TELE.url);
-  TELE.url = URL.createObjectURL(arquivo);
-  const av = $("#tele-aviso");
-  if(av) av.innerHTML = `Tomada ${TELE.tomadas} (${segVideo(duracaoMs / 1000)} s) entrou na lista de clipes. <button class="btn peq sec" type="button" data-acao="tele-assistir">▶ Assistir</button> <a href="${TELE.url}" download="${h(nome)}">Baixar esta tomada</a>.`;
-  const env = $("#tele-enviar"); if(env) env.hidden = false;        // v0.59.0: dá para mandar ao corretor dali mesmo
+/* Para a gravação e guarda a tomada. Um só fim por gravação: o 2º toque em "Parar e guardar" (ou o "Fechar" no meio)
+   espera o MESMO fim — antes, o stop() deixava o gravador "inactive" na hora e o 2º toque começava outra gravação,
+   perdendo a 1ª. Trabalha sobre o teleprompter de quando foi chamado (o "Fechar" no meio não derruba a tomada). */
+function pararGravacaoTele(){
+  const t = TELE;
+  if(!t) return Promise.resolve();
+  if(t.parando) return t.parando;
+  const g = t.gravador;
+  if(!g || g.state === "inactive") return Promise.resolve();
+  t.parando = (async () => {
+    const cancelado = t.cancelando; t.cancelando = false;
+    const fim = new Promise(ok => { g.onstop = ok; });
+    g.stop();
+    await fim;
+    t.gravador = null;
+    const viva = () => TELE === t;                                    // a tela ainda é a deste teleprompter
+    if(viva()){
+      $("#teleprompter")?.classList.remove("tele-gravando");          // v0.51.0: o vídeo volta ao tamanho de enquadrar e o texto ao normal
+      const cancelBtn = $("#tele-cancelar"); if(cancelBtn) cancelBtn.hidden = true;
+      const gBtn = $("#tele-gravar");
+      if(gBtn){ gBtn.textContent = "Começar a gravar"; gBtn.classList.remove("perigo"); gBtn.classList.add("verde"); }
+    }
+    if(cancelado){ t.pedacos = [];
+      const avC = viva() && $("#tele-aviso"); if(avC) avC.textContent = "Gravação cancelada: nada foi guardado. Quando quiser, “Começar a gravar” de novo.";
+      return; }
+    const duracaoMs = Math.max(200, Date.now() - t.inicioMs);
+    const tipo = String(g.mimeType || tipoGravacaoTele()).split(";")[0] || "video/webm";
+    let blob = new Blob(t.pedacos, {type:tipo});
+    t.pedacos = [];
+    if(tipo === "video/webm") blob = await consertarDuracaoWebm(blob, duracaoMs);
+    t.tomadas += 1;
+    const nome = `teleprompter-${t.tomadas}.${tipo === "video/mp4" ? "mp4" : "webm"}`;
+    const arquivo = new File([blob], nome, {type:tipo});
+    const d = t.fluxo?.getVideoTracks?.()[0]?.getSettings?.() || {};
+    clipesDe(t.pid).push({arquivo, nome, bytes:arquivo.size, tipo:tipoClipe(arquivo), duracao:duracaoMs / 1000,
+      // v0.68.0: com o endireitamento, a tomada já sai vertical — sem o aviso de deitado
+      aviso:!t.recorte && d.width && d.height && d.width > d.height ? "parece deitado (horizontal)" : ""});
+    await guardarTomada(t.pid, clipesDe(t.pid).at(-1));   // v0.74.0: a tomada fica no aparelho (sair da tela não perde)
+    redesenharClipes(t.pid);
+    if(!viva() || t.fechando) return;                                 // fechando: a tomada já está na lista; sem prévia
+    if(t.url) URL.revokeObjectURL(t.url);
+    t.url = URL.createObjectURL(arquivo);
+    const av = $("#tele-aviso");
+    if(av) av.innerHTML = `Tomada ${t.tomadas} (${segVideo(duracaoMs / 1000)} s) entrou na lista de clipes. <button class="btn peq sec" type="button" data-acao="tele-assistir">▶ Assistir</button> <a href="${t.url}" download="${h(nome)}">Baixar esta tomada</a>.`;
+    const env = $("#tele-enviar"); if(env) env.hidden = false;        // v0.59.0: dá para mandar ao corretor dali mesmo
+  })().finally(() => { t.parando = null; });
+  return t.parando;
 }
 /* v0.51.0: a lista de microfones (o nome só aparece depois da permissão da câmera/áudio). Com um só, a linha fica escondida
    (não há o que escolher). Trocar é só fora da gravação: para a faixa de áudio atual e põe a do microfone escolhido (a lapela). */
@@ -1331,7 +1353,8 @@ function ajustesDaTela(v){
     const novo = c.value.replace(/\s+/g, " ").trim(), u = c.dataset.u, n = Number(c.dataset.n);
     if(novo === c.dataset.original) continue;
     const perto = blocos[Number(c.dataset.bloco)]?.perto;
-    const motivo = recusaLegenda(c.dataset.original, novo, n, Array.isArray(perto) ? perto : v.fala_roteiro);
+    // o mesmo critério da aba Vídeo: o administrador pode excluir o bloco ou tirar palavra (sem o admin, a tela recusava)
+    const motivo = recusaLegenda(c.dataset.original, novo, n, Array.isArray(perto) ? perto : v.fala_roteiro, ehAdmin());
     if(motivo) throw new ErroApi(`Legenda (${c.labels?.[0]?.textContent?.split(" · ")[0] || "bloco"}): ${MOTIVOS_LEGENDA[motivo]}.`);
     legenda = legenda.filter(([k]) => k !== u && !k.startsWith(u + ":"));
     legenda.push([`${u}:${n}`, novo]);
@@ -1754,6 +1777,7 @@ async function escolherPolir(campo){
   const pol = estadoPolir();
   for(const arquivo of novos){
     const m = await lerMetadadosVideo(arquivo).catch(() => null);
+    // sem a duração legível, vai 60 s: a radar-polir exige um número (> 0) para conferir a cota e recusa o vazio
     pol.fila.push({id: ++POLIR_SEQ, arquivo, nome: arquivo.name || "vídeo", bytes: arquivo.size || 0, dur: m?.duracao || 60,
       url: URL.createObjectURL(arquivo), previa: false, situacao: "espera", fase: "", erro: "", resultado: null});
   }
@@ -1775,9 +1799,9 @@ function polirRedesenhar(){
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>${h(cortarPauta(it.nome, 48))}</b>
           <span class="sub">${(it.bytes / 1048576).toFixed(1)} MB</span> ${seloPolirItem(it)}
           <span class="acoes" style="margin:0 0 0 auto">
-            <button class="btn peq sec" type="button" data-acao="vpolir-previa" data-id="${it.id}">${it.previa ? "Ocultar" : "👁 Pré-visualizar"}</button>
+            ${it.url ? `<button class="btn peq sec" type="button" data-acao="vpolir-previa" data-id="${it.id}">${it.previa ? "Ocultar" : "👁 Pré-visualizar"}</button>` : ""}
             ${it.situacao === "espera" ? `<button class="btn peq sec" type="button" data-acao="vpolir-tirar" data-id="${it.id}">Tirar</button>` : ""}</span></div>
-        ${it.previa ? `<video controls playsinline preload="metadata" src="${h(it.url)}" style="max-width:100%;max-height:40vh;border-radius:8px;margin-top:8px"></video>` : ""}
+        ${it.previa && it.url ? `<video controls playsinline preload="metadata" src="${h(it.url)}" style="max-width:100%;max-height:40vh;border-radius:8px;margin-top:8px"></video>` : ""}
         ${it.situacao === "fazendo" ? `<div class="aviso info" style="margin-top:8px">${h(it.fase || "Processando…")}</div>` : ""}
         ${it.situacao === "erro" ? `<div class="aviso erro" style="margin-top:8px">${h(it.erro)}</div>` : ""}
         ${it.situacao === "pronto" && r ? `<div class="aviso info" style="margin-top:8px"><b>Vídeo polido!</b> Revise e baixe — nada foi publicado.</div>
@@ -1791,7 +1815,9 @@ function polirRedesenhar(){
     botao.textContent = pol.ocupado ? "Polindo…" : "Polir todos"; }
   const res = $("#vpolir-resultado"); if(res) res.innerHTML = pol.cota ? linhaCotaPolirTexto(pol.cota) : "";
 }
-function previaPolir(id){ const it = estadoPolir().fila.find(x => x.id === id); if(it){ it.previa = !it.previa; polirRedesenhar(); } }
+function previaPolir(id){ const it = estadoPolir().fila.find(x => x.id === id); if(it?.url){ it.previa = !it.previa; polirRedesenhar(); } }
+/* o link local do original só serve à pré-visualização antes de polir: terminado (polido ou com erro), é solto */
+function soltarUrlPolir(it){ if(!it?.url) return; try{ URL.revokeObjectURL(it.url); }catch(e){ /* ignora */ } it.url = ""; it.previa = false; }
 function tirarPolir(id){
   const pol = estadoPolir(), i = pol.fila.findIndex(x => x.id === id);
   if(i < 0 || pol.fila[i].situacao !== "espera") return;
@@ -1818,9 +1844,10 @@ async function polirTodos(){
   pol.ocupado = true; polirRedesenhar();
   try{
     for(const it of pendentes){
-      try{ await polirUm(it); }
+      try{ await polirUm(it); soltarUrlPolir(it); }
       catch(e){
         it.situacao = "erro"; it.fase = ""; it.erro = e?.message || "Não foi possível polir este vídeo.";
+        soltarUrlPolir(it);
         polirRedesenhar();
         if(/cota/i.test(it.erro)) break;        // cota do mês esgotada: para a fila; os demais ficam esperando
       }
@@ -2694,7 +2721,7 @@ const VIDEO = {
     },
     /* v0.44.0: o teleprompter (ler o roteiro em letras grandes e, se o navegador souber, gravar ali mesmo) */
     async "video-teleprompter"(el){ await abrirTeleprompter(Number(el.dataset.id)); },
-    "tele-fechar"(){ fecharTeleprompter(); },
+    async "tele-fechar"(){ await fecharTeleprompter(); },
     "tele-rolar"(){ if(!TELE) return; TELE.rolando = !TELE.rolando; TELE.antes = null;
       // v0.71.0: ligando, o texto espera 2 s parado antes de andar (o botão mostra a contagem)
       TELE.esperaAte = TELE.rolando ? performance.now() + 2000 : 0;
@@ -2705,19 +2732,21 @@ const VIDEO = {
     "tele-veloc"(el){ if(!TELE) return; TELE.veloc = Math.min(160, Math.max(10, TELE.veloc + 10 * Number(el.dataset.passo))); },
     "tele-espelho"(){ $("#tele-rolo")?.classList.toggle("tele-espelhado"); },
     async "tele-gravar"(){
-      if(!TELE) return;
-      if(TELE.gravador && TELE.gravador.state === "recording"){ await pararGravacaoTele(); return; }
-      if(!TELE.fluxo){ recado("A câmera não está aberta: grave pelo celular e use o teleprompter só para ler.", true); return; }
+      const t = TELE;
+      // parando (2º toque no "Parar e guardar") ou fechando: o toque não começa outra gravação
+      if(!t || t.parando || t.fechando) return;
+      if(t.gravador && t.gravador.state === "recording"){ await pararGravacaoTele(); return; }
+      if(!t.fluxo){ recado("A câmera não está aberta: grave pelo celular e use o teleprompter só para ler.", true); return; }
       const tipo = tipoGravacaoTele();
-      TELE.pedacos = [];
+      t.pedacos = [];
       // v0.68.0: com o endireitamento ligado, grava o quadro vertical (o recorte) com o áudio do microfone de agora
-      const origem = TELE.recorte ? new MediaStream([...TELE.recorte.fluxo.getVideoTracks(), ...TELE.fluxo.getAudioTracks()]) : TELE.fluxo;
-      TELE.gravador = new MediaRecorder(origem, tipo ? {mimeType:tipo} : undefined);
-      TELE.gravador.ondataavailable = ev => { if(ev.data?.size) TELE.pedacos.push(ev.data); };
-      TELE.inicioMs = Date.now();
-      TELE.gravador.start(1000);
-      TELE.cancelando = false;
-      TELE.y = 0; TELE.antes = null;                                  // v0.51.0: o texto volta ao início ao começar a gravar
+      const origem = t.recorte ? new MediaStream([...t.recorte.fluxo.getVideoTracks(), ...t.fluxo.getAudioTracks()]) : t.fluxo;
+      t.gravador = new MediaRecorder(origem, tipo ? {mimeType:tipo} : undefined);
+      t.gravador.ondataavailable = ev => { if(ev.data?.size) t.pedacos.push(ev.data); };
+      t.inicioMs = Date.now();
+      t.gravador.start(1000);
+      t.cancelando = false;
+      t.y = 0; t.antes = null;                                  // v0.51.0: o texto volta ao início ao começar a gravar
       const rolo = $("#tele-rolo"); if(rolo) rolo.style.transform = "translateY(0)";
       $("#teleprompter")?.classList.add("tele-gravando");             // v0.51.0: encolhe o vídeo e deixa o texto grande
       $("#tele-previa")?.remove();                                    // v0.52.0: fecha a prévia da tomada anterior ao gravar de novo
@@ -2731,7 +2760,7 @@ const VIDEO = {
       // v0.71.0: com a rolagem ligada, as primeiras palavras também ganham os 2 s paradas
       if(TELE.rolando) TELE.esperaAte = performance.now() + 2000;
       const r = $("#tele-rolo"); if(r) r.style.transform = "translateY(0)"; },
-    async "tele-cancelar"(){ if(!TELE?.gravador || TELE.gravador.state !== "recording") return;   // v0.51.0: descarta a tomada
+    async "tele-cancelar"(){ if(!TELE?.gravador || TELE.gravador.state !== "recording" || TELE.parando) return;   // v0.51.0: descarta a tomada
       TELE.cancelando = true; await pararGravacaoTele(); },
     "tele-assistir"(){ if(!TELE?.url) return;                                   // v0.52.0: rever a tomada no teleprompter (abre/fecha a prévia)
       const aberta = $("#tele-previa"); if(aberta){ aberta.remove(); return; }
@@ -2741,20 +2770,23 @@ const VIDEO = {
        avulso): as conferências de sempre (quem fala, declarações, termos) continuam valendo e, faltando algo, o aviso
        de sempre diz o que falta (a tomada fica guardada na lista de clipes) */
     async "tele-enviar"(){
-      if(!TELE) return;
-      const acao = TELE.pid ? "video-enviar" : "vaba-avulso-enviar";
-      const n = clipesDe(TELE.pid).length;
+      const t = TELE;
+      if(!t || t.fechando) return;
+      await pararGravacaoTele();                                     // gravando: a tomada de agora entra na lista antes de contar
+      if(TELE !== t) return;
+      const acao = t.pid ? "video-enviar" : "vaba-avulso-enviar";
+      const n = clipesDe(t.pid).length;
       if(!n){ recado("Grave uma tomada primeiro: é ela que vai ao corretor.", true); return; }
       // v0.70.0: TODAS as tomadas da lista vão juntas e o corretor as EMENDA em sequência — quem regravou a mesma
       // fala precisa tirar as tomadas ruins antes (aconteceu de verdade: 5 tomadas subiram num envio só)
       if(n > 1 && !confirm(`Há ${n} tomadas na lista, e o corretor vai EMENDAR todas, em sequência, num vídeo só.\n\n` +
           `Se você gravou a MESMA fala mais de uma vez, cancele e tire as tomadas ruins (botão “Tirar” na lista de clipes), deixando só as boas, na ordem do roteiro.\n\nEnviar as ${n} tomadas emendadas?`)){
-        fecharTeleprompter();
+        await fecharTeleprompter();
         $("#video-envio")?.scrollIntoView({block:"start"});
         recado("Nada foi enviado. Na lista de clipes, use “Tirar” nas tomadas que não vão e envie pelo botão “Enviar a gravação”.", "aviso");
         return;
       }
-      fecharTeleprompter();
+      await fecharTeleprompter();
       $("#video-envio")?.scrollIntoView({block:"start"});
       await VIDEO.acoes[acao]();
     },

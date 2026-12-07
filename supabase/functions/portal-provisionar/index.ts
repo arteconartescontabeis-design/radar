@@ -16,7 +16,16 @@ const DP_URL = Deno.env.get("DP_URL") ?? "https://fbxelwhdiisfmnwrerbl.supabase.
 const DP_CHAVE = Deno.env.get("DP_PUBLISHABLE_KEY") ?? "sb_publishable_iRqjOGU1ialauv_wHYarbw_cRzspHH6";
 const ORIGENS = (Deno.env.get("ORIGENS_PERMITIDAS") ?? "https://arteconartescontabeis-design.github.io")
   .split(",").map((s) => s.trim());
-const ORG_PERMITIDA = Deno.env.get("ORG_PERMITIDA") ?? "";   // opcional: id da organização Artecon no núcleo
+// v0.151.0: OBRIGATÓRIO — o id da organização Artecon no núcleo. Sem ele a função recusa tudo (antes, vazio pulava a conferência
+// e o administrador de QUALQUER organização do portal geria as contas do Radar).
+const ORG_PERMITIDA = (Deno.env.get("ORG_PERMITIDA") ?? "").trim();
+// v0.151.0: a marca de "conta criada pelo portal" fica no app_metadata (o usuário não muda o próprio app_metadata; o user_metadata
+// ele muda). Só a conta com a marca tem a senha trocada ou o bloqueio desfeito pelo portal: uma conta criada no próprio Radar
+// (o administrador, por exemplo) nunca é tomada por quem administra o portal. As contas criadas antes desta versão têm só a marca
+// antiga no user_metadata (criado_pelo_portal), que continua valendo.
+const MARCA_PORTAL = "criado_pelo_portal";
+const criadaPeloPortal = (u: any) => u?.app_metadata?.[MARCA_PORTAL] === true ||
+  (typeof u?.user_metadata?.[MARCA_PORTAL] === "string" && u.user_metadata[MARCA_PORTAL] !== "");
 // o portal manda "admin"/"operador"/"leitura"; o Radar tem admin/editor/leitor
 const PERFIS: Record<string, string> = {
   admin: "admin", diretor: "admin", administrador: "admin",
@@ -43,13 +52,17 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return resp({ ok: false, erro: "use POST" }, 405, h);
 
   try {
+    if (!ORG_PERMITIDA) {
+      console.error("[portal-provisionar] sem o segredo ORG_PERMITIDA: nada é feito");
+      return resp({ ok: false, erro: "função sem a organização permitida configurada (segredo ORG_PERMITIDA)" }, 503, h);
+    }
     const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     if (!token) return resp({ ok: false, erro: "sem sessão do portal" }, 401, h);
     const corpo = await req.json().catch(() => ({}));
     const acao = String(corpo.acao ?? "");
     const org = String(corpo.org ?? "");
     if (!org) return resp({ ok: false, erro: "organização não informada" }, 400, h);
-    if (ORG_PERMITIDA && org !== ORG_PERMITIDA) return resp({ ok: false, erro: "organização sem acesso a este aplicativo" }, 403, h);
+    if (org !== ORG_PERMITIDA) return resp({ ok: false, erro: "organização sem acesso a este aplicativo" }, 403, h);
 
     // 1) quem está chamando (sessão do portal, projeto do DP)
     const rU = await fetch(`${DP_URL}/auth/v1/user`, { headers: { apikey: DP_CHAVE, Authorization: `Bearer ${token}` } });
@@ -113,10 +126,16 @@ Deno.serve(async (req) => {
       if (!u) {
         if (!senha) return resp({ ok: false, erro: "informe a senha provisória para criar a conta" }, 400, h);
         const { data, error } = await adm.auth.admin.createUser({ email, password: senha, email_confirm: true,
-          user_metadata: { nome, trocar_senha: true, criado_pelo_portal: executor.email } });
+          user_metadata: { nome, trocar_senha: true, criado_pelo_portal: executor.email },
+          app_metadata: { [MARCA_PORTAL]: true } });
         if (error) throw error;
         u = data.user; criado = true;
       } else {
+        // v0.151.0: conta que já existia sem ter sido criada pelo portal: nem senha nova, nem desbloqueio, nem troca de perfil
+        if (!criadaPeloPortal(u)) {
+          log(`recusou reativar ${email} (conta não criada pelo portal)`);
+          return resp({ ok: false, erro: "esta conta já existe no Radar e não foi criada pelo portal: o administrador do Radar cuida dela" }, 409, h);
+        }
         const upd: Record<string, unknown> = { ban_duration: "none" };
         if (senha) { upd.password = senha; upd.user_metadata = { ...(u.user_metadata ?? {}), nome: nome || u.user_metadata?.nome, trocar_senha: true }; }
         const { error } = await adm.auth.admin.updateUserById(u.id, upd);
@@ -147,7 +166,8 @@ Deno.serve(async (req) => {
 
     return resp({ ok: false, erro: "ação desconhecida" }, 400, h);
   } catch (e) {
-    console.error("[portal-provisionar]", e);
-    return resp({ ok: false, erro: String((e as Error)?.message ?? e) }, 500, h);
+    // v0.151.0: só o nome do erro vai ao registro e a resposta é fixa (a mensagem do Auth/banco pode trazer e-mail ou detalhe interno)
+    console.error("[portal-provisionar] erro inesperado", e instanceof Error ? e.name : typeof e);
+    return resp({ ok: false, erro: "erro inesperado ao gerir a conta no Radar; tente de novo" }, 500, h);
   }
 });

@@ -194,15 +194,28 @@ const comoServico = (): Record<string, string> => {
   return ehJwt(k) ? { apikey: k, Authorization: "Bearer " + k } : { apikey: k };
 };
 
+/** v0.151.0: a chave da agenda (x-radar-agenda) confere com a do Vault? Como na radar-redes, radar-video e radar-concorrentes: só a
+ *  chave de 32 a 200 caracteres chega ao banco (radar_copia_conferir_agenda, só o papel interno executa) e a recusa é sempre a mesma (401
+ *  "Chave da agenda não confere."): não diz se a conferência existe, falhou ou se a chave só está errada. A chave nunca vai para
+ *  mensagem nem registro. */
+async function chaveDaAgendaConfere(servico: Record<string, string>, chave: string): Promise<boolean> {
+  if (chave.length < 32 || chave.length > 200) return false;
+  try { return (await banco(servico, "POST", "rpc/radar_copia_conferir_agenda", { p_chave: chave })) === true; }
+  catch (e) {
+    if (e instanceof Erro && e.status === 503) throw e;                         // função sem a chave interna: configuração
+    console.log(`radar-copia: conferência da chave da agenda falhou (${e instanceof Erro ? e.status : "sem resposta do banco"})`);
+    return false;
+  }
+}
+
 /** Quem chamou: a agenda (chave do Vault, conferida pelo banco) ou o administrador logado. "chave" vai em p_chave nas funções da
  *  cópia; "cab" é com quem a função fala com o banco (a chave interna, para a agenda; o token, para o administrador). */
 type Quem = { quem: "agenda" | "admin"; chave: string; cab: string | Record<string, string> };
 async function autorizar(req: Request): Promise<Quem> {
-  const chave = req.headers.get("x-radar-agenda") ?? "";
+  const chave = (req.headers.get("x-radar-agenda") ?? "").trim();
   if (chave) {
     const servico = comoServico();
-    const ok = await banco(servico, "POST", "rpc/radar_copia_conferir_agenda", { p_chave: chave });
-    if (ok === true) return { quem: "agenda", chave, cab: servico };
+    if (await chaveDaAgendaConfere(servico, chave)) return { quem: "agenda", chave, cab: servico };
     throw new Erro(401, "Chave da agenda não confere.");
   }
   const token = req.headers.get("Authorization") ?? "";
