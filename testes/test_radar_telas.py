@@ -7911,7 +7911,8 @@ def test_pauta_botao_nova_peca_reel_cria_reel_no_dia_escolhido_v140(pagina, limp
                       ("Reel do atalho%",)).fetchone() == \
         (alvo, "reel", "reel", "em_producao", "Reel do atalho: MEI com dois empregados (exemplo)", "MEI pode ter dois empregados?", {})
     assert pagina.input_value("form[data-form=peca] [name=chamada]") == "MEI pode ter dois empregados?"   # o título na peça
-    assert pagina.locator("[data-acao=peca-ia]").count() == 1                                           # o reel tem Gerar com IA
+    assert pagina.locator("#peca-ia [data-acao=peca-ia]").count() == 1                                  # o reel tem Gerar com IA
+    assert pagina.locator("#reel-secao-1 [data-acao=peca-ia]").count() == 1                             # v0.152.0: e na seção Roteiro
 
 
 REEL_SUGESTAO = {
@@ -14197,6 +14198,7 @@ def test_peca_reel_tem_editar_na_aba_video_e_avisa_texto_nao_salvo(pagina, vtela
     pagina.wait_for_selector("text=Painel do dia")
     abrir_video(pagina, db, pid)
     assert pagina.inner_text(".video-ir-aba") == "Editar na aba Vídeo"
+    reel_secao(pagina, 1)                                                     # v0.152.0: o gancho fica na seção Roteiro do reel
     pagina.fill("form[data-form=peca] [name=chamada]", "Chamada mudada e não salva")
     pagina.evaluate("() => { window.__perguntas = []; window.confirm = m => { window.__perguntas.push(m); return false; }; }")
     pagina.click("[data-acao=video-aba]")
