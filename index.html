@@ -565,22 +565,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.150.0"></script>
-<script src="radar-video.js?v=0.150.0"></script>
-<script src="radar-stories.js?v=0.150.0"></script>
-<script src="radar-setor.js?v=0.150.0"></script>
-<script src="radar-respostas.js?v=0.150.0"></script>
+<script src="radar-pauta.js?v=0.150.1"></script>
+<script src="radar-video.js?v=0.150.1"></script>
+<script src="radar-stories.js?v=0.150.1"></script>
+<script src="radar-setor.js?v=0.150.1"></script>
+<script src="radar-respostas.js?v=0.150.1"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.150.0";
+const VERSAO = "0.150.1";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.150.1", "07/12/2026", [
+    "<b>Correção: o “Como fica” da Arte não mudava ao trocar de molde</b>. Nos moldes com lugar para foto, ia de fundo a imagem da publicação, que já tem o título escrito por cima: todo molde mostrava a mesma foto com o título cortado, e o molde quase não aparecia. Agora entra a <b>foto da notícia sem o título</b> (a mesma do “Enquadrar”); a imagem da IA continua indo inteira. Sem foto, o molde fica com a arte dele. Vale para a foto única, o carrossel, o Reel do bloco Arte e o que vai ao ar no Instagram e no Facebook.",
+    "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
   ["0.150.0", "07/12/2026", [
     "<b>A Arte ganhou os textos e o Reel</b>. No bloco 3 (Arte), os <b>Textos da arte</b> — o título, o texto de apoio (no molde) e os cartões (no carrossel) — vêm do texto aprovado e do kit e podem ser ajustados só para a arte, com a prévia mudando enquanto você digita; “Título em letras maiúsculas” vale no molde e “↻ Puxar de novo do texto aprovado” desfaz. No formato <b>Reel</b>, a galeria dos moldes mostra a amostra com o título da notícia, a <b>prévia anima ao vivo</b> e ao lado ficam as cores, a animação do texto, a duração, a música, a narração (lê o título e o apoio), as maiúsculas, o zoom lento e o efeito de fundo, com as conferências do Story; aprovado o texto e tudo verde, <b>“Baixar o vídeo do reel (1080 × 1920)”</b> baixa o vídeo para postar pelo celular. O reel com roteiro de cenas continua na Pauta. As escolhas ficam na tela, como o molde; o site usa sempre o texto aprovado.",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
@@ -2801,11 +2804,14 @@ async function telaAssunto(id){
   const idsImg = [...new Set(cont.map(c => c.imagem_id).filter(Boolean))];
   // v0.25.0: da imagem da IA guardada fora da publicação, só o tamanho (3:2 é a desta versão, já com o aviso; 1200×630, a de antes)
   const idsIlu = [...new Set(cont.map(c => c.ilustracao_id).filter(x => x && !idsImg.includes(x)))];
-  const [listaImg, listaIlu] = await Promise.all([idsImg.length ? ler("radar_imagens", {select:"id,dados,largura,altura", id:"in.(" + idsImg.join(",") + ")"}) : [],
-    idsIlu.length ? ler("radar_imagens", {select:"id,largura,altura", id:"in.(" + idsIlu.join(",") + ")"}) : []]);
+  // v0.150.1: a foto da notícia sem o título (a crua, presa ao assunto): é ela que entra no lugar da foto dos moldes da Arte
+  const [listaImg, listaIlu, fotoCrua] = await Promise.all([idsImg.length ? ler("radar_imagens", {select:"id,dados,largura,altura", id:"in.(" + idsImg.join(",") + ")"}) : [],
+    idsIlu.length ? ler("radar_imagens", {select:"id,largura,altura", id:"in.(" + idsIlu.join(",") + ")"}) : [],
+    cont.length && a.foto_imagem_id ? ler("radar_imagens", {select:"dados", id:"eq." + a.foto_imagem_id}).catch(() => []) : []]);
   const imgs = Object.fromEntries(listaImg.map(i => [i.id, i.dados]));
+  const fotoAssunto = /^data:image\/(jpeg|png|webp);base64,/.test(fotoCrua[0]?.dados || "") ? fotoCrua[0].dados : "";
   // v0.105.0: o conteúdo, a imagem da publicação e a categoria de cada notícia, para a prévia “Ver como fica no Instagram/Facebook”
-  E.conteudoDados = Object.fromEntries(cont.map(c => [c.id, {c, capa:imgs[c.imagem_id] || "", categoria:a.categoria}]));
+  E.conteudoDados = Object.fromEntries(cont.map(c => [c.id, {c, capa:imgs[c.imagem_id] || "", foto:fotoAssunto, categoria:a.categoria}]));
   // o tamanho da imagem da publicação e da imagem da IA guardada (a proporção que o Instagram aceita; a imagem da IA desta versão ou a de antes)
   E.medidasImagem = Object.fromEntries([...listaImg, ...listaIlu].map(i => [i.id, {largura:i.largura, altura:i.altura}]));
   // v0.20.0: a capa desenhada pelo Radar (1200×630, com o logotipo, a categoria e o título). v0.25.0: é a que mostra o título (o aviso
@@ -3335,11 +3341,20 @@ function textosDaArte(c){
   return {titulo:limpo(t.titulo) || base.titulo, apoio:limpo(t.apoio), editado:true,
     cartoes:base.cartoes.map((x, i) => ({titulo:limpo(t.cartoes?.[i]?.titulo ?? x.titulo), texto:limpo(t.cartoes?.[i]?.texto ?? x.texto)}))};
 }
+/* v0.150.1: a foto que entra no lugar da foto do molde — nunca a capa com o título escrito por cima (a foto real com o título e a capa
+   padrão, desenhadas em 1200 × 630): a imagem da IA (inteira, sem título), senão a foto da notícia sem o título (a crua, presa ao assunto),
+   senão a imagem da publicação que não tem título desenhado; sem nenhuma, o molde fica com a arte dele. */
+function fotoDoMolde(c, capa){
+  if(imagemDaIA(c)) return capa || "";
+  const foto = (E.conteudoDados || {})[c.id]?.foto || "";
+  if(foto) return foto;
+  return capa && !(E.capaDesenhada || new Set()).has(c.imagem_id) ? capa : "";
+}
 function laminasDaNoticia(c, capa, est = null){
   const tx = textosDaArte(c), titulo = tx.titulo;
-  // v0.148.0: no molde, a capa e os cartões no mesmo estilo; a imagem da notícia entra como foto de fundo do molde (com o aviso, se é da IA)
+  // v0.148.0: no molde, a capa e os cartões no mesmo estilo; a foto da notícia entra como foto de fundo do molde (com o aviso, se é da IA)
   const estilo = est && typeof estiloDaNoticia === "function" ? estiloDaNoticia(est) : null;
-  const l = estilo ? [{modelo:"molde", estilo, imagem:capa, avisoIA:imagemDaIA(c), titulo, texto:tx.apoio},
+  const l = estilo ? [{modelo:"molde", estilo, imagem:fotoDoMolde(c, capa), avisoIA:imagemDaIA(c), titulo, texto:tx.apoio},
       ...tx.cartoes.map(x => ({modelo:"molde", estilo, cartao:true, titulo:x.titulo, texto:x.texto}))]
     : [{modelo:"foto", imagem:capa, titulo, texto:""}, ...tx.cartoes.map(x => ({modelo:"texto", titulo:x.titulo, texto:x.texto}))];
   return l.map((x, i) => ({...x, selo:"", pessoas:[], pessoasJuntas:[], pagina:`${i + 1}/${l.length}`}));

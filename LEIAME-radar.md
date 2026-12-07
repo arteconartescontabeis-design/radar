@@ -1,4 +1,4 @@
-# Radar Artecon — v0.150.0
+# Radar Artecon — v0.150.1
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,10 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.150.1 corrige a Arte: nos moldes com lugar para foto entra a **foto da notícia sem o título** (a do “Enquadrar”), não a imagem
+da publicação com o título escrito por cima — antes, todo molde mostrava a mesma foto com o título cortado e o “Como fica” parecia não
+mudar. A imagem da IA continua inteira; sem foto, o molde fica com a arte dele.
 
 A v0.150.0 completa o bloco **Arte**: os **Textos da arte** (o título, o apoio e os cartões, puxados do texto aprovado e do kit e
 ajustáveis só para a arte, com “Título em letras maiúsculas” no molde e “↻ Puxar de novo do texto aprovado”) e o formato **Reel** com a
@@ -3348,6 +3352,12 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.150.0 para a v0.150.1** (**só a tela**). Supõe a v0.150.0 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: num assunto com foto real, bloco 3 (Arte), troque entre Data comemorativa, Alerta e Radar Notícias — o “Como fica” muda e
+   a foto aparece sem o título escrito por cima.
 
 **Da v0.149.0 para a v0.150.0** (**só a tela**). Supõe a v0.149.0 instalada:
 

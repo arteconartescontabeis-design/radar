@@ -1,4 +1,10 @@
-# Radar Artecon — Relatório de testes (v0.150.0)
+# Radar Artecon — Relatório de testes (v0.150.1)
+
+**v0.150.1 — Correção: o molde usa a foto da notícia sem o título (só tela)**
+(07/12/2026): `test_radar_telas.py` — `test_arte_molde_usa_a_foto_sem_o_titulo_v1501`: com a capa desenhada (1200 × 630, com o
+título) e a foto crua presa ao assunto, a lâmina do molde leva a foto crua; Data comemorativa, Alerta e Radar Notícias dão três lâminas
+diferentes; sem a foto crua, a capa desenhada não vai ao molde (fica a arte do molde); a imagem da IA vai inteira; o Reel da Arte
+também usa a foto sem o título.
 
 **v0.150.0 — A Arte com os textos ajustáveis e o Reel com os moldes animados (só tela)**
 (07/12/2026): `test_radar_telas.py` — `test_textos_da_arte_editaveis_e_titulo_em_maiusculas_v150`: os Textos da arte vêm do texto

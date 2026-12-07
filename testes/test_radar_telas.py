@@ -403,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.150.0"
+    assert pagina.inner_text(".versao") == "v0.150.1"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.150.0" and data == "07/12/2026" and len(itens) == 2
+    assert topo == pagina.evaluate("VERSAO") == "0.150.1" and data == "07/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2478,7 +2478,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.150.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.150.1"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3407,7 +3407,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.150.0" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.150.1" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -15279,3 +15279,39 @@ def test_reel_no_bloco_arte_moldes_animados_v150(pagina, pauta):
     pagina.wait_for_selector("#recado >> text=Vídeo do reel baixado")
     assert pagina.locator(f"#arte-reel-{c} .arte-reel >> text=Criar peça de reel na Pauta").count() == 1
     assert limpo.execute("select titulo from radar_conteudos where id = %s", (c,)).fetchone()[0] == "Informativo de teste"
+
+
+def test_arte_molde_usa_a_foto_sem_o_titulo_v1501(pagina, limpo):
+    """v0.150.1: no molde, o lugar da foto recebe a foto da notícia SEM o título (a crua, presa ao assunto), não a imagem da publicação
+    com o título escrito por cima (a foto real com o título e a capa padrão, desenhadas em 1200 × 630): antes, todo molde com foto
+    mostrava a mesma capa com o título cortado, e o “Como fica” parecia não mudar. A imagem da IA (sem título) continua indo inteira;
+    sem a foto crua e com a capa desenhada, o molde fica com a arte dele. Trocar de molde muda a lâmina."""
+    a, c = pronto_para_o_site(limpo)
+    com_imagem(limpo, c)                                                                     # a capa desenhada (1200 × 630, com o título)
+    foto = limpo.execute("insert into radar_imagens (dados, largura, altura) values (%s, 900, 600) returning id",
+                         (jpeg_base64((900, 600), (190, 30, 40)),)).fetchone()[0]
+    limpo.execute("update radar_assuntos set foto_imagem_id = %s where id = %s", (foto, a))
+    por_etapas(pagina)
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_assunto(pagina, "Informativo de teste")
+    pagina.click(f"#bloco-arte-{c} > summary")
+    pagina.wait_for_selector(f"#arte-galeria-{c}")
+    assert pagina.evaluate(f"E.conteudoDados[{c}].foto.startsWith('data:image/jpeg')") is True
+    assert pagina.evaluate(f"E.capaDesenhada.has(E.conteudoDados[{c}].c.imagem_id)") is True
+    pronta = f"() => {{ const i = [...document.querySelectorAll('#arte-laminas-{c} img.peca-arte')]; return i.length && i.every(x => !x.dataset.pendente && x.complete && x.naturalWidth); }}"
+    srcs = []
+    for m in ("data", "alerta", "noticias"):
+        pagina.click(f"#arte-galeria-{c} [data-molde={m}]")
+        pagina.wait_for_selector(f"#arte-galeria-{c} [data-molde={m}][aria-pressed=true]")
+        pagina.wait_for_function(pronta)
+        srcs.append(pagina.get_attribute(f"#arte-laminas-{c} img.peca-arte", "src"))
+        assert pagina.evaluate(f"(() => {{ const d = E.conteudoDados[{c}]; return laminasDaNoticia(d.c, d.capa, estiloRedeDe({c}))[0].imagem === d.foto; }})()") is True
+    assert len(set(srcs)) == 3                                                               # cada molde, uma lâmina
+    # sem a foto crua: a capa desenhada não vai para o molde (a arte do molde fica); a imagem da IA vai inteira
+    assert pagina.evaluate(f"(() => {{ const d = E.conteudoDados[{c}]; const f = d.foto; d.foto = ''; const r = fotoDoMolde(d.c, d.capa); d.foto = f; return r; }})()") == ""
+    assert pagina.evaluate(f"(() => {{ const d = E.conteudoDados[{c}]; return fotoDoMolde({{...d.c, ilustracao_id:d.c.imagem_id}}, d.capa) === d.capa; }})()") is True
+    # o Reel da Arte também usa a foto sem o título
+    pagina.check(f"#arte-b-{c} .arte-formato[value=reel]")
+    pagina.wait_for_function("() => !!REEL_ARTE.st && !!REEL_ARTE.img")
+    assert pagina.evaluate(f"REEL_ARTE.img.src === E.conteudoDados[{c}].foto") is True

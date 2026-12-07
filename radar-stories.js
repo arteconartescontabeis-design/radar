@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.150.0";
+const STORY_VERSAO = "0.150.1";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -1307,7 +1307,7 @@ function reelArteConferir(id){
 /* monta o reel aberto: as amostras dos moldes (com o título da notícia), a prévia animada e as conferências */
 async function montarReelArte(box){
   const id = Number(box.dataset.id), d = (E.conteudoDados || {})[id]; if(!d) return;
-  await reelArteImagens(d.capa); await storyLogos();
+  await reelArteImagens(typeof fotoDoMolde === "function" ? fotoDoMolde(d.c, d.capa) : d.capa); await storyLogos();      // v0.150.1: a foto sem o título
   REEL_ARTE.id = id; REEL_ARTE.st = reelArteStory(d.c); REEL_ARTE.t0 = performance.now();
   reelArteFundo();
   for(const cv of box.querySelectorAll("[data-arte-reel-mini]")){
