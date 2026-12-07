@@ -1,4 +1,4 @@
-# Radar Artecon — v0.150.1
+# Radar Artecon — v0.151.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,12 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.151.0 é uma **varredura de erros do sistema inteiro** (telas, robô, funções e banco). Salvar um texto não sobrescreve mais a
+versão que outra pessoa gravou depois; trocar de tela com texto não salvo pergunta antes; “Marcar todos” só leva o que a busca mostra; o
+crescimento de seguidores lê as leituras mais novas; o reel da Arte bloqueia título longo em vez de cortá-lo; o teleprompter não perde o
+take; um toque não vale como assinatura; o robô diz que o site do DOU está fora do ar (erro 502 do in.gov.br desde 25/11) em vez de
+“mudança de layout”; as respostas automáticas da Meta não saem em dobro; e funções do banco deixam de aceitar chamada sem login.
 
 A v0.150.1 corrige a Arte: nos moldes com lugar para foto entra a **foto da notícia sem o título** (a do “Enquadrar”), não a imagem
 da publicação com o título escrito por cima — antes, todo molde mostrava a mesma foto com o título cortado e o “Como fica” parecia não
@@ -3352,6 +3358,18 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.150.1 para a v0.151.0** (**tela, banco e funções**). Supõe a v0.150.1 instalada:
+
+1. Supabase → SQL Editor: rode `sql/radar-varredura-v0.151.0.sql` (pode rodar de novo). No fim, a conferência deve mostrar
+   0 funções `radar_*` executáveis sem login, o gatilho do robô do site e o índice único das divulgações (se houver divulgações
+   repetidas, o índice é pulado com um aviso: o próprio arquivo traz a consulta para listar e a limpeza).
+2. Edge Functions → Secrets: confira que `ORG_PERMITIDA` está preenchido (sem ele, a `portal-provisionar` passa a recusar tudo).
+3. Republique as funções `radar-meta-webhook` (0.35.6), `radar-redes` (0.49.1), `radar-copia` (0.141.1), `radar-itc` (0.39.1),
+   `radar-ia` (0.69.1), `radar-polir` (0.61.1) e `portal-provisionar` (0.1.1).
+4. Publique o `index.html` com os demais `.js` e aperte **Ctrl+F5**. O robô (pasta `robo/`) e o workflow `radar-site-publicar.yml`
+   vão junto com o repositório.
+5. Confira: num texto aberto em duas abas, salve numa e depois na outra — a segunda avisa “foi alterado em outra tela” e não grava.
 
 **Da v0.150.0 para a v0.150.1** (**só a tela**). Supõe a v0.150.0 instalada:
 

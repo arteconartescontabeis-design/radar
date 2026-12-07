@@ -28,7 +28,7 @@
 // SUPABASE_URL e as chaves pública/interna o Supabase já fornece.
 // =====================================================================
 
-const VERSAO = "0.61.0";
+const VERSAO = "0.61.1";
 const env = (nome: string, padrao = "") => Deno.env.get(nome) ?? padrao;
 const SUPABASE_URL = env("SUPABASE_URL").replace(/\/+$/, "");
 const BUCKET = "radar-videos";

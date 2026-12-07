@@ -415,7 +415,7 @@ def test_diagnostico_conta_na_caixa_inteira_menos_lixo_e_excluidos(itc):
     ESTADO["emails"] = ([email(f"d{i}", f"2026-10-0{1 + i % 7}T10:30:00Z", pasta=SUBPASTA if i % 2 else ENTRADA) for i in range(14)]
                         + [email("d-lixo", pasta=LIXO), email("d-exc", pasta=EXCLUIDOS)])
     status, r = pedir({"acao": "diagnostico"})
-    assert status == 200 and r["tudo_certo"] is True and r["versao"] == "0.39.0", r
+    assert status == 200 and r["tudo_certo"] is True and r["versao"] == "0.39.1", r
     assert r["itens"][0] == {"item": "Função radar-itc instalada", "ok": True, "detalhe": "versão 0.39.0"}
     assert r["itens"][-1] == {"item": "Leitura da caixa", "ok": True,
                               "detalhe": "14 boletim(ns) da ITC nos últimos 7 dias na caixa inteira (fora o Lixo Eletrônico e os Itens Excluídos)"}

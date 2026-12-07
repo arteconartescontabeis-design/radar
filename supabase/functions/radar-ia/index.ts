@@ -162,7 +162,7 @@
 // Os modelos precisam estar liberados para o aplicativo "radar" na IA Central (core.ia_apps.modelos).
 // =====================================================================
 
-const VERSAO = "0.69.0";   // v0.69.0: Gerar com IA do reel da Pauta (ação "peca" com formato reel: gancho, cenas e chamada final a partir do título e do assunto); v0.68.0: fonte não oficial não é nomeada no texto (atribui ao órgão oficial ou de forma neutra); v0.67.0: ação "pauta_ideias" (sugere data+assunto de novas pautas); v0.66.0: Análise Artecon seção fixa no final (regra 4)
+const VERSAO = "0.69.1";   // v0.69.0: Gerar com IA do reel da Pauta (ação "peca" com formato reel: gancho, cenas e chamada final a partir do título e do assunto); v0.68.0: fonte não oficial não é nomeada no texto (atribui ao órgão oficial ou de forma neutra); v0.67.0: ação "pauta_ideias" (sugere data+assunto de novas pautas); v0.66.0: Análise Artecon seção fixa no final (regra 4)
 const env = (nome: string, padrao = "") => Deno.env.get(nome) ?? padrao;
 
 const SUPABASE_URL = env("SUPABASE_URL").replace(/\/+$/, "");

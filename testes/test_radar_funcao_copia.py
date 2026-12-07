@@ -311,7 +311,7 @@ def conferir_zip(db, z, arquivo):
     assert z.testzip() is None
     assert z.namelist() == ["LEIA-ME.txt", "manifesto.json"] + [f"tabelas/{t}.json" for t in TABELAS]
     man = json.loads(z.read("manifesto.json"))
-    assert (man["radar"], man["arquivo"], man["versao_funcao"], man["versao_banco"]) == ("Radar Artecon", arquivo, "0.141.0", "v0.50.0")
+    assert (man["radar"], man["arquivo"], man["versao_funcao"], man["versao_banco"]) == ("Radar Artecon", arquivo, "0.141.1", "v0.50.0")
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}-03:00", man["gerado_em"]) and len(man["nao_inclui"]) == 3
     assert [t["tabela"] for t in man["tabelas"]] == TABELAS
     for t in man["tabelas"]:
@@ -331,7 +331,7 @@ def conferir_zip(db, z, arquivo):
 # ------------------------------------------------------------------------------------------------------------- os testes
 def test_sem_segredos_responde_nao_configurada_sem_erro(copia):
     status, r, _ = pedir({"acao": "situacao"}, porta=PORTA_C)
-    assert status == 200 and r == {"versao": "0.141.0", "configurada": False, "invalidos": [],
+    assert status == 200 and r == {"versao": "0.141.1", "configurada": False, "invalidos": [],
                                    "faltam": ["COPIA_CLIENT_ID", "COPIA_CLIENT_SECRET", "COPIA_DRIVE_ID", "COPIA_PASTA_ID"]}
     status, r, _ = pedir({"acao": "copiar"}, porta=PORTA_C)
     assert status == 200 and r["ok"] is False and r["configurada"] is False
@@ -364,11 +364,11 @@ def test_quem_pode_chamar(com_vault):
     for acao in ("testar", "situacao"):
         assert pedir({"acao": acao}, cab=agenda)[0] == 403
     assert pedir({"acao": "agenda_teste"})[0] == 403                                             # o teste da agenda é só da agenda
-    assert pedir({"acao": "agenda_teste"}, cab=agenda)[1] == {"ok": True, "versao": "0.141.0"}
+    assert pedir({"acao": "agenda_teste"}, cab=agenda)[1] == {"ok": True, "versao": "0.141.1"}
     assert pedir({"acao": "outra"})[0:2] == (400, {"message": "Ação desconhecida."})
     ESTADO["arquivos"].clear()
     status, r, bruto = pedir({"acao": "copiar"}, cab=agenda)
-    assert status == 200 and r == {"ok": True, "versao": "0.141.0"} and len(bruto) < 100            # à agenda, só isto
+    assert status == 200 and r == {"ok": True, "versao": "0.141.1"} and len(bruto) < 100            # à agenda, só isto
     [(ok, arquivo, *_resto, origem)] = registro(db)
     assert ok is True and origem == "agenda" and arquivo in ESTADO["arquivos"]
     # a agenda fala com o banco pela chave interna (no apikey) e a chave da agenda (p_chave); nunca com o token de alguém

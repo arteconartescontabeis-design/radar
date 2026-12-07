@@ -1208,7 +1208,7 @@ def test_agenda_teste_responde_sem_publicar(peca):
     db, c1 = peca
     ig = agendada(db)["instagram"]                                                  # há peça vencida: o teste não a toca
     for porta in (PORTA_FUNCAO, PORTA_SEM_META):                                    # nem precisa da Meta configurada
-        assert pedir({"acao": "agenda_teste"}, cab=AGENDA, porta=porta) == (200, {"ok": True, "versao": "0.49.0"})
+        assert pedir({"acao": "agenda_teste"}, cab=AGENDA, porta=porta) == (200, {"ok": True, "versao": "0.49.1"})
     assert pedir({"acao": "agenda_teste"}) == (403, {"message": "Só a agenda do banco usa o teste da agenda."})
     assert pedir({"acao": "agenda_teste"}, uid=EDITOR)[0] == 403
     assert pedir({"acao": "agenda_teste"}, cab=ROBO)[0] == 403
@@ -1267,7 +1267,7 @@ def test_metricas_grava_seguidores_e_engajamento_por_publicacao(peca):
     assert pedir({"acao": "metricas"}, uid=EDITOR)[0] == 403
     assert pedir({"acao": "metricas"}, cab=ROBO)[0] == 403
     status, r = pedir({"acao": "metricas"}, cab=AGENDA)
-    assert (status, r) == (200, {"seguidores": 2, "publicacoes": 2, "falhas": 0, "versao": "0.49.0"}), r
+    assert (status, r) == (200, {"seguidores": 2, "publicacoes": 2, "falhas": 0, "versao": "0.49.1"}), r
     # crescimento de seguidores: um registro por canal, no dia de hoje
     hoje = "(now() at time zone 'America/Sao_Paulo')::date"
     seg = dict(db.execute(f"select canal, seguidores from radar_redes_seguidores where dia = {hoje}").fetchall())

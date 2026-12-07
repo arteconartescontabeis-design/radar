@@ -1,4 +1,16 @@
-# Radar Artecon — Relatório de testes (v0.150.1)
+# Radar Artecon — Relatório de testes (v0.151.0)
+
+**v0.151.0 — Varredura de erros do sistema inteiro (tela, banco, funções e robô)**
+(07/12/2026): novos `test_varredura_telas.py` (seguidores pelas leituras mais novas e sem sinal duplo, Versões com o negrito, Sair
+limpa o estado, o dia de Brasília, salvar não sobrescreve o texto alterado em outra tela, trocar de tela com texto não salvo pergunta,
+“Marcar todos” só o que a busca mostra), `test_varredura_stories.py` (título/apoio longos bloqueiam o reel, o fundo do reel em todos os
+quadros, som sem vazamento nem clique duplo, laço parado com o bloco fechado, corridas de imagem, cartões novos, Esc),
+`test_varredura_pauta_video.py` (situação “atrasada”, prévia do CSV, peça com alterações não salvas, assinatura, teleprompter: toque
+duplo, fechar gravando, câmera presa; ajustes do administrador; Polir), `test_varredura_robo.py` (DOU sem edição e fora do ar, datas
+RFC-822 em Brasília, login só no próprio site, workflow com a chave nova, lista de coletores do SQL, diagnóstico, resumo escapado) e
+`test_varredura_funcoes.py` (nenhuma função `radar_*` sem login, o robô do site só nas colunas e passagens dele, divulgação única,
+migração aplicada duas vezes, portal-provisionar fechado sem a organização, resposta da Meta reservada antes do envio, token da página,
+publicação duvidosa sem repetição, chave da agenda). Os testes das funções e do banco foram ajustados às novas versões.
 
 **v0.150.1 — Correção: o molde usa a foto da notícia sem o título (só tela)**
 (07/12/2026): `test_radar_telas.py` — `test_arte_molde_usa_a_foto_sem_o_titulo_v1501`: com a capa desenhada (1200 × 630, com o
