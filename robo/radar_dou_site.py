@@ -18,7 +18,8 @@ config da fonte (os mesmos nomes do coletor do INLABS):
     excluir_orgao    expressão que DERRUBA pelo órgão (ex.: unidades regionais)
     tipos            expressão casada com o tipo do ato (artType; reserva: o começo do título)
     janela_dias      dias para trás, contando HOJE (padrão 3: a edição sai de manhã; fim de semana
-                     e feriado não têm edição e são pulados sem falha)
+                     e feriado não têm edição e são pulados sem falha — a janela toda sem edição é "ok, sem edição",
+                     não "nenhum item reconhecido"; já a janela sem nada porque o site falhou é falha, com o motivo do site)
     max_itens        teto por rodada (o padrão do _finalizar: 40)
     palavras / excluir_palavras   o filtro de tema de sempre (radar_coletores.filtro_de_tema)
 """
@@ -114,12 +115,27 @@ def _dias(config: dict, hoje: date) -> list[date]:
     return [hoje - timedelta(days=n) for n in range(0, janela)]
 
 
+def _site_fora(url: str, status: int | None = None, erro: Exception | None = None) -> str:
+    """O motivo de uma página que o site oficial não entregou. Erro do servidor (5xx, como o 502 da CDN do in.gov.br) e queda de
+    conexão são indisponibilidade do site — dizer isso (e não "mudança de layout") é o que separa o caso que não é nosso
+    (radar_alertas._indisponivel espera mais antes de abrir aviso) do caso em que a fonte precisa de conserto."""
+    if erro is not None:
+        return (f"o site oficial (in.gov.br) está indisponível: a Leitura do Jornal não respondeu ({url}): "
+                f"{type(erro).__name__}: {erro}")
+    if status is not None and status >= 500:
+        return (f"o site oficial (in.gov.br) está indisponível: a Leitura do Jornal respondeu HTTP {status} em {url} "
+                "(erro do servidor do site, não mudança de layout)")
+    return f"Leitura do Jornal respondeu HTTP {status} em {url}"
+
+
 def listar_paginas(sessao: requests.Session, fonte: dict, hoje: date | None = None) -> tuple[Listagem, int | None]:
     config = fonte.get("config") or {}
     hoje = hoje or hoje_brasilia()
     secoes = [str(s).strip().lower() for s in (config.get("secoes") or SECOES_PADRAO) if str(s).strip()]
     materias: list[dict] = []
     incompleta: str | None = None
+    falhas: list[str] = []                 # dias antigos que o site não entregou (ex.: "05/12/2026 do1: HTTP 502")
+    status_da_falha: int | None = None
     paginas_lidas = 0
     for dia in _dias(config, hoje):
         for secao in secoes:
@@ -129,20 +145,34 @@ def listar_paginas(sessao: requests.Session, fonte: dict, hoje: date | None = No
             try:
                 r = sessao.get(url, timeout=60, headers={"User-Agent": AGENTE, "Accept": "text/html"})
             except requests.RequestException as e:
-                raise ErroDownload(f"Leitura do Jornal ({url}): {type(e).__name__}: {e}") from e
+                raise ErroDownload(_site_fora(url, erro=e)) from e
             paginas_lidas += 1
             if r.status_code == 404:
                 continue                   # dia sem edição (fim de semana, feriado)
             if r.status_code != 200:
                 # um dia antigo que falhou não derruba a rodada; o DIA MAIS NOVO derruba (é o que importa)
                 if dia == hoje:
-                    raise ErroDownload(f"Leitura do Jornal respondeu HTTP {r.status_code} em {url}", r.status_code)
+                    raise ErroDownload(_site_fora(url, r.status_code), r.status_code)
                 incompleta = incompleta or f"a Leitura do Jornal de {dia.strftime('%d/%m/%Y')} respondeu HTTP {r.status_code}"
+                falhas.append(f"{dia.strftime('%d/%m/%Y')} {secao}: HTTP {r.status_code}")
+                status_da_falha = r.status_code
                 continue
             materias += materias_da_pagina(r.text)
+    if not materias and falhas:
+        # nenhuma página trouxe matéria e as que falharam podem ser justamente as do dia que teve edição: é falha, com o motivo
+        # real (o site), nunca "nenhum item reconhecido — possível mudança de layout"
+        fora = status_da_falha is not None and status_da_falha >= 500
+        raise ErroDownload(("o site oficial (in.gov.br) está indisponível" if fora else "a Leitura do Jornal não pôde ser lida") +
+                           f": nenhuma edição da janela pôde ser lida ({'; '.join(falhas)}); os outros dias não tiveram edição"
+                           + (" — erro do servidor do site, não mudança de layout" if fora else ""), status_da_falha)
     escolhidas = filtrar(materias, config)
     resultado = _finalizar([para_item(m) for m in escolhidas],
                            dict(config, janela_dias=int(config.get("janela_dias", 3)) + 1), hoje)
     resultado.brutos = len(materias)       # matérias lidas do dia, mesmo fora dos órgãos/tipos: dia vazio ≠ layout mudado
     resultado.incompleta = resultado.incompleta or incompleta
+    if not materias:
+        # nenhum dia da janela teve edição (fim de semana, feriado, a de hoje ainda não saiu) e nenhuma página falhou: não é defeito
+        primeiro = min(_dias(config, hoje))
+        resultado.vazio_esperado = (f"sem edição do DOU de {primeiro.strftime('%d/%m')} a {hoje.strftime('%d/%m/%Y')} "
+                                    "(fim de semana, feriado ou a edição de hoje ainda não saiu)")
     return resultado, 200

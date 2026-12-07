@@ -57,6 +57,8 @@ class Listagem:
     itens: list[Item]                      # itens dentro da janela, já sem repetição
     incompleta: str | None = None          # motivo, se alguma página além da primeira não pôde ser lida
     fora_do_tema: int = 0                  # v0.31.0: itens da janela que o filtro de tema deixou de fora (não viram captura)
+    vazio_esperado: str | None = None      # motivo de a leitura vir sem item nenhum SEM ser defeito (ex.: janela sem edição do DOU):
+                                           # com ele, brutos == 0 é "ok", não "vazio_suspeito" (possível mudança de layout)
 
 
 def _local(tag: str) -> str:

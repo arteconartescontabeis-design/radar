@@ -52,10 +52,12 @@ begin
   end if;
 end $$;
 
--- o tipo novo entra na restrição dos coletores (bancos instalados antes da v0.65.0)
+-- o tipo novo entra na restrição dos coletores (bancos instalados antes da v0.65.0). A lista é a COMPLETA de hoje (a mesma do
+-- radar-setup-v0.50.0.sql): rodar este arquivo de novo num banco mais novo não pode tirar um tipo que já está em uso
+-- (ex.: 'api_legislativo', da v0.108.0)
 alter table public.radar_fontes drop constraint if exists radar_fontes_tipo_coletor_check;
 alter table public.radar_fontes add constraint radar_fontes_tipo_coletor_check
-  check (tipo_coletor in ('rss','html_links','normas_rfb','inlabs','ciga_dados','dou_site'));
+  check (tipo_coletor in ('rss','html_links','normas_rfb','inlabs','ciga_dados','dou_site','api_legislativo'));
 
 insert into public.radar_fontes (slug, nome, orgao, abrangencia, oficial, ativo, tipo_coletor, url, config, categoria_padrao, frequencia_horas)
 select f.slug || '-site',

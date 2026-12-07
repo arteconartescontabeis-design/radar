@@ -13,12 +13,13 @@ Variáveis: SUPABASE_URL, SUPABASE_SERVICE_KEY, GITHUB_TOKEN e GITHUB_REPOSITORY
 from __future__ import annotations
 
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 
 import requests
 
-from radar_alertas import GitHub
+from radar_alertas import GitHub, _texto_publico
 from radar_banco import Banco, ErroBanco
 from radar_util import BRASILIA
 
@@ -26,6 +27,7 @@ PREFIXO_RESUMO = "Radar: resumo da semana — "
 MAX_ITENS = 25
 NOTA_MINIMA = 7          # nota da IA que basta para entrar, mesmo sem relevância "alta" pelas palavras
 DIAS_SEM_NOVIDADE = 5    # fonte ativa sem nada novo há mais que isso aparece no resumo (site mudou? boletim parou?)
+RE_LINK_PUBLICO = re.compile(r"https?://[^\s<>()\[\]\"'`]+", re.I)     # o mesmo do aviso de prorrogação (radar_alertas)
 
 
 def periodo(agora: datetime) -> tuple[datetime, datetime]:
@@ -65,11 +67,15 @@ def corpo_resumo(itens: list[dict], do_email: int, numeros: dict, inicio: dateti
     for c in itens:
         grupos.setdefault((c.get("ia_tema") or "").strip() or "Outros", []).append(c)
     for tema in sorted(grupos, key=lambda t: (t == "Outros", -len(grupos[t]), t)):
-        linhas += [f"### {tema}", ""]
+        linhas += [f"### {_texto_publico(tema) or 'Outros'}", ""]
         for c in grupos[tema]:
             fonte = (c.get("radar_fontes") or {})
             nota = f" · nota {c['ia_nota']}" if c.get("ia_nota") is not None else ""
-            linhas.append(f"- [{c['titulo']}]({c['url']}) — {fonte.get('nome') or 'fonte'}"
+            # o repositório é público e o título vem do site capturado: sai sem Markdown/HTML nem "@", e o link só se for http(s)
+            titulo = _texto_publico(c.get("titulo"), 300) or "notícia"
+            url = str(c.get("url") or "")
+            link = f"[{titulo}]({url})" if RE_LINK_PUBLICO.fullmatch(url) else titulo
+            linhas.append(f"- {link} — {_texto_publico(fonte.get('nome')) or 'fonte'}"
                           f"{'' if fonte.get('oficial', True) else ' (não oficial)'}{nota}")
         linhas.append("")
     if do_email:

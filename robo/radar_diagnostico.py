@@ -21,13 +21,22 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
+import radar_ciga
+import radar_dou_site
 import radar_inlabs
+import radar_legislativo
 import radar_normas
 from radar_banco import Banco, ErroBanco
 from radar_coletores import enderecos_da_listagem as listar_enderecos, listar_paginas, texto_do_ato_normas
 from radar_util import VERSAO, ErroDownload, baixar, extrair_texto
 
 AQUI = Path(__file__).resolve().parent
+# os coletores que leem com a sessão (API ou página própria), como em radar_coletar.coletar_fonte (o módulo de cada tipo)
+COLETORES_PROPRIOS = {
+    "dou_site": radar_dou_site,          # v0.65.0: o DOU pela Leitura do Jornal do site oficial
+    "ciga_dados": radar_ciga,            # v0.45.0: DOM/SC pelos dados abertos da CIGA
+    "api_legislativo": radar_legislativo,  # APIs da Câmara e do Senado
+}
 
 
 def estrutura_da_pagina(html: str) -> dict:
@@ -108,10 +117,14 @@ def diagnosticar(fonte: dict, pasta: Path, sessao: requests.Session) -> dict:
             paginas.append(texto)
             (pasta / f"{slug}-lista{'' if n == 1 else f'-p{n}'}.txt").write_text(texto, encoding="utf-8")
 
-        if fonte.get("tipo_coletor") == "inlabs":
+        tipo = fonte.get("tipo_coletor")
+        if tipo == "inlabs":
             listagem, r["http"] = radar_inlabs.listar_paginas(sessao, fonte)
-        elif fonte.get("tipo_coletor") == "normas_rfb":
+        elif tipo == "normas_rfb":
             listagem, r["http"] = radar_normas.listar_paginas(sessao, fonte, guardar=guardar_pesquisa)
+        elif tipo in COLETORES_PROPRIOS:
+            # os mesmos coletores da coleta (radar_coletar.coletar_fonte): o listar_paginas geral só conhece rss e html_links
+            listagem, r["http"] = COLETORES_PROPRIOS[tipo].listar_paginas(sessao, fonte)
         else:
             listagem, r["http"] = listar_paginas(baixar_e_guardar, fonte)
         r["fora_do_tema"] = listagem.fora_do_tema
@@ -150,7 +163,9 @@ def diagnosticar(fonte: dict, pasta: Path, sessao: requests.Session) -> dict:
                 r["inicio_texto"] = texto[:300]
         if fonte.get("avulsa"):                     # teste de site novo: sempre mostra como a página está montada
             r["estrutura"] = estrutura_da_pagina(paginas[0] if paginas else "")
-        if r["brutos"] == 0:
+        if r["brutos"] == 0 and listagem.vazio_esperado:
+            r["veredito"] = f"OK ({listagem.vazio_esperado})"           # ex.: nenhum dia da janela teve edição do DOU
+        elif r["brutos"] == 0:
             r["veredito"] = "REVISAR — nenhum item reconhecido"
             r["estrutura"] = r.get("estrutura") or estrutura_da_pagina(paginas[0] if paginas else "")
             if r["estrutura"]["scripts_src"] and not r["estrutura"]["links"]:

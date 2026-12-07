@@ -195,7 +195,10 @@ def coletar_fonte(banco: Banco, fonte: dict, sessao: requests.Session,
             resultado["encontrados"] = len(listagem.itens)
             resultado["fora_do_tema"] = listagem.fora_do_tema      # v0.31.0: não viram captura; só contam no resumo da rodada
 
-            if listagem.brutos == 0:
+            if listagem.brutos == 0 and listagem.vazio_esperado:
+                resultado["status"] = "ok"                         # ex.: nenhum dia da janela teve edição do DOU: não é falha
+                resultado["observacao"] = listagem.vazio_esperado
+            elif listagem.brutos == 0:
                 resultado["status"] = "vazio_suspeito"
                 resultado["erro"] = ("a página respondeu, mas nenhum item foi reconhecido — "
                                      "possível mudança de layout; revisar a configuração da fonte")
@@ -299,7 +302,7 @@ def resumo_markdown(resultados: list[dict], pulados: list[str]) -> str:
               "|---|---|---:|---:|---:|---:|---:|---:|---|"]
     for r in resultados:
         linhas.append(f"| {r['fonte']} | {r['status']} | {r['encontrados']} | {r.get('fora_do_tema', 0)} | {r['novos']} | "
-                      f"{r['atualizados']} | {r['sem_texto']} | {r['com_erro']} | {(r['erro'] or '')[:160]} |")
+                      f"{r['atualizados']} | {r['sem_texto']} | {r['com_erro']} | {(r['erro'] or r.get('observacao') or '')[:160]} |")
     fora = sum(r.get("fora_do_tema", 0) for r in resultados)
     if fora:
         # v0.31.0: o filtro de tema ("palavras" / "excluir_palavras" da fonte) deixou de fora; nada disso vira captura

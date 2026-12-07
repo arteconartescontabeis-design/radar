@@ -1523,7 +1523,7 @@ function calcularAgenda(ano, mes, obrigacoes, extras){
 }
 const dataAgenda = iso => { const d = new Date(iso + "T12:00:00Z"); return isNaN(d) ? iso : `${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)} (${DIAS_SEMANA[d.getUTCDay()]})`; };
 const mesExtenso = iso => `${MESES[Number(String(iso).slice(5,7)) - 1]} de ${String(iso).slice(0,4)}`;
-const hojeLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const hojeLocal = () => new Date().toLocaleDateString("en-CA", {timeZone:"America/Sao_Paulo"});   // v0.151.0: o dia em Brasília, qualquer que seja o fuso do computador
 const numInformativo = i => `${String(i.numero).padStart(4, "0")}/${i.ano}`;
 
 /* ------------------------------------------------------------------ API */
@@ -1672,7 +1672,10 @@ const alterar = (tabela, params, corpo) => gravar("PATCH", tabela, params, corpo
 const apagar = (tabela, params) => gravar("DELETE", tabela, params);
 
 /* ---------------------------------------------------------------- sessão */
-function limparEstado(){ E.etapa = null; E.perfil = null; E.assunto = null; E.informativo = null; E.aba = "painel"; E.capaAntiga = null; E.mais = {}; E.contagem = {}; E.categorias = []; E.filtros = {assuntos:"abertos"}; E.legendas = {}; E.ilustracaoPendente = null; E.capaFoco = null; E.identificacao = null; E.abrangencia = null; E.fontesAssunto = []; E.pagoBanco = {}; E.kitAberto = {}; E.capaDesenhada = null; E.conteudosIA = null; E.pauta = {semana:null, peca:null, vista:"semana", previa:null, nova:null}; E.verArquivados = {}; clearTimeout(E.video?.relogio); E.video = {arquivos:{}}; }
+function limparEstado(){ E.etapa = null; E.perfil = null; E.assunto = null; E.informativo = null; E.aba = "painel"; E.capaAntiga = null; E.mais = {}; E.contagem = {}; E.categorias = []; E.filtros = {assuntos:"abertos"}; E.legendas = {}; E.ilustracaoPendente = null; E.capaFoco = null; E.identificacao = null; E.abrangencia = null; E.fontesAssunto = []; E.pagoBanco = {}; E.kitAberto = {}; E.capaDesenhada = null; E.conteudosIA = null; E.pauta = {semana:null, peca:null, vista:"semana", previa:null, nova:null}; E.verArquivados = {}; clearTimeout(E.video?.relogio); E.video = {arquivos:{}};
+  // v0.151.0: o que era só da tela do usuário que saiu não passa para o próximo (textos da arte, formato, estilo, vencimentos…)
+  clearTimeout(E.releituraRobo); E.releituraRobo = null; E.arteTextos = {}; E.arteTextosAberto = {}; E.formatoRede = {}; E.estiloRede = {}; E.reelArte = {}; E.contVez = null;
+  E.venc = {editar:null, renovar:null}; E.segGran = undefined; E.painelPeriodo = undefined; E.prepImagem = undefined; E.prepRedes = undefined; E.conteudoDados = null; }
 function sessaoValida(s){ return !!(s && typeof s === "object" && typeof s.access_token === "string" && s.user && s.user.id); }
 /* v0.22.0 (rodada 2 da varredura geral): a sessão (access_token e refresh_token) fica na sessionStorage desta aba, não mais no
    localStorage. O Radar é servido em arteconartescontabeis-design.github.io, a MESMA origem dos outros aplicativos da conta no GitHub
@@ -2019,7 +2022,7 @@ function blocoSeguidores(seg){
     const pts = vals.map((v, i) => `${px(i)},${py(v)}`).join(" "), desde = segPeriodoRotulo(l[0].dia, gran);
     return `<div class="seg-cartao"><h3>${rotulo}</h3>
       <div class="seg-num">${mi(atual)} <span class="sub">seguidores</span></div>
-      ${n > 1 ? `<div class="seg-delta ${delta >= 0 ? "sobe" : "cai"}">${delta >= 0 ? "▲ +" : "▼ "}${mi(delta)} desde ${desde}</div>
+      ${n > 1 ? `<div class="seg-delta ${delta >= 0 ? "sobe" : "cai"}">${delta >= 0 ? "▲ +" : "▼ −"}${mi(Math.abs(delta))} desde ${desde}</div>
         <svg class="seg-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"></polyline></svg>`
       : `<div class="sub">Primeira leitura em ${desde}. A variação aparece na próxima.</div>`}</div>`;
   };
@@ -2044,7 +2047,7 @@ const TELAS = {
     let graf = null, cota = null, polim = null, horarios = null, seg = null;
     try{ graf = await rpc("radar_painel_graficos", {p_hoje: hoje || null}); }catch(e){ graf = null; }
     try{ horarios = await rpc("radar_horarios_artecon", {p_dias: 180}); }catch(e){ horarios = null; }   // v0.127.0: melhores horários da Artecon
-    try{ seg = await ler("radar_redes_seguidores", {select:"canal,dia,seguidores,publicacoes", order:"dia", limit:"400"}); }catch(e){ seg = null; }   // v0.141.0: crescimento de seguidores
+    try{ seg = (await ler("radar_redes_seguidores", {select:"canal,dia,seguidores,publicacoes", order:"dia.desc", limit:"400"})).reverse(); }catch(e){ seg = null; }   // v0.151.0: as 400 leituras MAIS NOVAS (antes, as mais antigas)   // v0.141.0: crescimento de seguidores
     E.segDados = Array.isArray(seg) ? seg : null;                         // v0.144.0: guardado para o seletor Dia/Mês/Ano trocar sem recarregar
     if(podeEditar()){ try{ cota = await rpc("radar_video_cota"); }catch(e){ cota = null; }
                       try{ polim = await rpc("radar_polimento_cota"); }catch(e){ polim = null; } }
@@ -2144,7 +2147,7 @@ const TELAS = {
       <div class="linha-filtros"><div class="chips" id="filtro-fila">${chip("emalta", "Em alta")}${chip("relevantes", "Relevantes")}${chip("baixa", "Baixa relevância")}${chip("todas", "Todas")}</div>${toggleArquivados("fila")}</div>
       <div class="linha-filtros"><input type="text" id="busca-fila" placeholder="Buscar no título ou fonte…" data-filtro="fila" aria-label="Buscar no título ou fonte">
         <select id="fonte-fila" data-filtro="fila" aria-label="Fonte"><option value="">Todas as fontes</option>${fontes.map(x => `<option>${h(x)}</option>`).join("")}</select>
-        ${(f === "baixa" || f === "relevantes") && itens.length && podeEditar() ? `<button class="btn sec" data-acao="ignorar-lista" id="ignorar-lista">Ignorar as ${itens.length} desta lista</button>` : ""}</div>
+        ${(f === "baixa" || f === "relevantes") && !arqF && itens.length && podeEditar() ? `<button class="btn sec" data-acao="ignorar-lista" id="ignorar-lista">Ignorar as ${itens.length} desta lista</button>` : ""}</div>
       ${f === "emalta" && n.sem_avaliacao_ia ? `<div class="aviso info" id="sem-nota">${n.sem_avaliacao_ia} captura(s) ainda sem a nota da IA: o robô avalia na próxima coleta. Enquanto isso, valem as palavras do título.</div>` : ""}
       ${itens.length ? `<div id="tab-fila">${itens.map(i => `
         <article class="cap rel-${h(i.relevancia)}" data-fonte="${h(i.fonte_nome)}" data-texto="${h(((i.titulo || "") + " " + (i.fonte_nome || "")).toLowerCase())}" data-id="${i.id}">
@@ -2166,7 +2169,7 @@ const TELAS = {
             ${arqF ? "" : (i.duplicata_de ? separar(i.id) : "")}
             ${linkFonte(i.url, "abrir na fonte ↗")} ${botaoArquivar("radar_capturas", i.id, arqF)}</div></article>`).join("")}</div>`
         : `<div class="painel"><p class="sub">${arqF ? "Nenhuma captura arquivada." : vazio[f]}</p></div>`}
-      ${f !== "emalta" ? botaoMais("fila:" + f, itens.length, lim, "capturas", total[f]) : ""}
+      ${f !== "emalta" || arqF ? botaoMais("fila:" + f, itens.length, lim, "capturas", arqF ? 0 : total[f]) : ""}
       <p class="sub">As mais recentes aparecem primeiro. A nota da IA vem do robô, depois de cada coleta; antes dela, um filtro por palavras separa o que é de baixa relevância. ${ehAdmin() ? "As regras, a nota de corte e a quantidade ficam em Configurações → Relevância das capturas." : "O administrador ajusta as regras em Configurações."}</p>`;
   },
 
@@ -2603,7 +2606,7 @@ const TELAS = {
 
   async versoes(){
     return `<h1>Versões</h1><p class="sub">Versão em uso: <b>v${VERSAO}</b></p>${VERSOES.map(([v, d, itens]) =>
-      `<div class="painel"><h2>v${h(v)} <span class="sub">— ${h(d)}</span></h2><ul>${itens.map(i => `<li>${h(i)}</li>`).join("")}</ul></div>`).join("")}`;
+      `<div class="painel"><h2>v${h(v)} <span class="sub">— ${h(d)}</span></h2><ul>${itens.map(i => `<li>${i}</li>`).join("")}</ul></div>`).join("")}`;   // v0.151.0: VERSOES é texto fixo do código, com <b>/<i>/<code> de propósito
   }
 };
 function seloSituacao(s){ return selo(ROTULOS.situacao[s], s==="confirmado_oficialmente" ? "ok" : s==="divergencia_identificada" || s==="nao_confirmado" ? "erro" : "alerta"); }
@@ -4425,8 +4428,10 @@ function blocoConteudo(c, pubs, ed, imagem, pronto, fontes, categoria, urlFonte 
 }
 
 /* ------------------------------------------------------------------ ações */
+// v0.151.0: trocar de tela com texto digitado e não salvo pergunta antes (como o Sair)
+const SAIR_SUJO = "Há texto digitado e não salvo nesta tela. Sair dela agora descarta esse texto. Continuar mesmo assim?";
 const ACOES = {
-  aba(el){ E.etapa = null; E.aba = el.dataset.aba; E.assunto = null; E.informativo = null; E.pauta.peca = null; E.pauta.vista = "semana"; E.pauta.nova = null; return desenhar(); },
+  aba(el){ if(telaSuja() && !confirm(SAIR_SUJO)) return;   E.etapa = null; E.aba = el.dataset.aba; E.assunto = null; E.informativo = null; E.pauta.peca = null; E.pauta.vista = "semana"; E.pauta.nova = null; return desenhar(); },
   recarregar(){ return desenhar(); },
   /* v0.47.0: o seletor Dia/Semana/Mês do Painel — só troca o que está à vista (não busca de novo): guarda a escolha e mostra a seção do período */
   "painel-periodo"(el){ const p = el.dataset.p; E.painelPeriodo = p;
@@ -4454,8 +4459,8 @@ const ACOES = {
     if(telaSuja() && !confirm("Há texto digitado e não salvo nesta tela. Sair agora descarta esse texto. Sair mesmo assim?")) return;
     return sair();
   },
-  voltar(){ E.etapa = null; E.blocoB = null; if(E.assunto) E.assunto = null; else E.informativo = null; E.pauta.peca = null; E.pauta.vista = "semana"; return desenhar(); },
-  "abrir-assunto"(el){ if(!el.dataset.id || el.dataset.id === "undefined") return; E.etapa = null; E.assunto = Number(el.dataset.id); window.scrollTo(0,0); return desenhar(); },
+  voltar(){ if(telaSuja() && !confirm(SAIR_SUJO)) return;   E.etapa = null; E.blocoB = null; if(E.assunto) E.assunto = null; else E.informativo = null; E.pauta.peca = null; E.pauta.vista = "semana"; return desenhar(); },
+  "abrir-assunto"(el){ if(!el.dataset.id || el.dataset.id === "undefined") return; if(telaSuja() && !confirm(SAIR_SUJO)) return;   E.etapa = null; E.assunto = Number(el.dataset.id); window.scrollTo(0,0); return desenhar(); },
   /* v0.19.0: da aba Publicações direto ao “Publicar em todos” (ou aos canais que faltam) do conteúdo, no passo Publicar */
   async "publicar-todos-de"(el){ await abrirParaPublicar(el, "todos"); },
   async "publicar-faltam-de"(el){ await abrirParaPublicar(el, "faltam"); },
@@ -4687,7 +4692,7 @@ const ACOES = {
     try{ const linhas = await rest("PATCH", "radar_conteudos", {params:{id:"eq." + id, status:"eq.rascunho", select:"id"}, corpo:{status:"em_revisao"}, prefer:"return=representation"});
       paraRevisao = Array.isArray(linhas) && linhas.length > 0; }catch(e){}
     if(!telaDoAssunto(assunto)) return;
-    E.etapa = "conteudo"; E.capaFoco = id;
+    E.etapa = "conteudo"; E.capaFoco = id; if(!dado) E.contVez = id;   // v0.151.0: o texto novo é o da vez (como no Criar com IA)
     if(kit || kitFalhou) (E.kitAberto ||= {})[id] = true;           // o recado aponta o botão do kit: o quadro fica aberto
     await desenhar(); $("#proximo-passo")?.scrollIntoView({behavior:"smooth", block:"start"});
     const juntar = l => l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l.join("");
@@ -4700,7 +4705,7 @@ const ACOES = {
     const rotuloCapa = fotoArtecon ? "a capa com a foto da Artecon (acervo, sem rosto) e o título"
       : fotoUsada ? "a capa com a foto real e o título" : imagemIa ? "a imagem da IA (com o aviso no canto)" : "a capa padrão";
     // v0.107.0: escolheu “Reel” no passo 1 — o roteiro do reel já sai no kit; depois de aprovar, a peça de reel vai à Pauta (passo 3)
-    const reelNota = redes === "reel" ? " Você escolheu <b>Reel</b>: o roteiro do reel já está no kit das redes (escrito a partir da notícia). Depois de aprovar o texto (passo 2), crie a peça de reel em “Levar a notícia adiante” → “Criar peça de reel na Pauta” (passo 3)." : "";
+    const reelNota = redes === "reel" ? " Você escolheu Reel: o roteiro do reel já está no kit das redes (escrito a partir da notícia). Depois de aprovar o texto (passo 2), crie a peça de reel em “Levar a notícia adiante” → “Criar peça de reel na Pauta” (passo 3)." : "";
     const falhas = recadoEditorial(g?.editorial) + avisoCapa(capa) +
       (imagemFalhou ? ` A imagem combinada (${imagem === "ia" ? "imagem com IA" : "foto real"}) não saiu agora (${String(imagemFalhou).replace(/[.\s]+$/, "")}): ficou a capa padrão — para trocar, use os botões da imagem no conteúdo (passo 2).` : "") +
       (trechoFalhou ? ` A busca do trecho que comprova não deu certo (${trechoFalhou.replace(/[.\s]+$/, "")}): tente de novo em “Buscar trecho que comprova com IA”, no passo 1.` : "") +
@@ -4909,7 +4914,8 @@ const ACOES = {
      é o carrossel) — uma a uma, com o andamento na tela. Nada é publicado: cada texto vai para “Conferir e aprovar”.
      A senha é pedida uma vez só, e apenas se alguma das marcadas já teve consulta neste navegador. */
   async "ia-lote"(){
-    const marcados = [...document.querySelectorAll(".sel-assunto:checked")].map(x => ({id:Number(x.value), titulo:x.dataset.titulo || ""}));
+    const marcados = [...document.querySelectorAll("tr:not([hidden]) .sel-assunto:checked")]   // v0.151.0: o que a busca escondeu não entra
+      .map(x => ({id:Number(x.value), titulo:x.dataset.titulo || ""}));
     if(!marcados.length){ recado("Marque ao menos uma notícia na lista (caixas da primeira coluna).", "aviso"); return; }
     const formato = $("#lote-tamanho")?.value || E.formato || "informativo";
     const imagem = $("#lote-imagem")?.value || E.loteImagem || "foto", redes = $("#lote-redes")?.value || E.loteRedes || "foto";
@@ -4923,7 +4929,7 @@ const ACOES = {
           passo => { IA_PASSO = `${rotulo} · ${passo}`; avisoIA("preparando as notícias marcadas"); }))});
       }
     }finally{ IA_PASSO = ""; avisoIA(null); }
-    if(E.aba === "assuntos") await desenhar();
+    if(E.aba === "assuntos" && !E.assunto && !telaSuja()) await desenhar();   // v0.151.0: não redesenha a tela que o usuário abriu no meio do lote
     const ok = resultados.filter(r => r.ok), pulados = resultados.filter(r => r.pulado), falhas = resultados.filter(r => !r.ok && !r.pulado);
     const avisos = ok.reduce((n, r) => n + (r.avisos || 0), 0), curto = t => `“${String(t).slice(0, 40)}”`;
     recado(`Preparo em lote: ${ok.length} de ${marcados.length} preparada(s)${avisos ? ` (${avisos} ponto(s) a conferir)` : ""}` +
@@ -5226,16 +5232,19 @@ const ACOES = {
   },
   /* v0.19.0: aciona o robô do site na hora (publicação ou exclusão esperando) */
   async "acionar-robo"(){
+    if(telaSuja()){ recado(avisoSujo(), true); return; }   // v0.151.0: não redesenha por cima do que foi digitado
     recado("Acionando o robô do site…", "aviso");
     const robo = await acionarRoboSite();
     await desenhar(); recado(robo.trim() || "Não há publicação nem exclusão no site esperando o robô.", /não deu|instale|falta|recusou|não tem acesso|não respondeu/i.test(robo) ? true : undefined);
   },
   async "dispensar-rede"(el){
+    if(telaSuja()){ recado(avisoSujo(), true); return; }   // v0.151.0: não redesenha por cima do que foi digitado
     if(!confirm(`Não publicar este conteúdo no ${NOME_REDE[el.dataset.canal]}? Dá para desfazer depois.`)) return;
     await rpc("radar_dispensar_rede", {p_conteudo:Number(el.dataset.id), p_canal:el.dataset.canal});
     await desenhar(); recado(`Combinado: não vai ao ${NOME_REDE[el.dataset.canal]}.`);
   },
   async "cancelar-rede"(el){
+    if(telaSuja()){ recado(avisoSujo(), true); return; }   // v0.151.0: não redesenha por cima do que foi digitado
     if(el.dataset.pergunta && !confirm(el.dataset.pergunta)) return;          // v0.26.0: “Cancelar só o Instagram/Facebook”, na linha do canal
     await rpc("radar_cancelar_rede", {p_envio:Number(el.dataset.envio)});
     await desenhar(); recado("Feito.");
@@ -5274,6 +5283,7 @@ const ACOES = {
     (f || $("#sec-conteudos"))?.scrollIntoView({behavior:"smooth", block:"start"});
   },
   async "desfazer-liberacao"(){
+    if(telaSuja()){ recado(avisoSujo(), true); return; }   // v0.151.0: não redesenha por cima do que foi digitado
     if(!confirm("Desfazer a liberação? O assunto volta a exigir a fundamentação oficial para ir ao site, e o texto Informativo aprovado volta para a revisão (precisa ser autorizado de novo).")) return;
     await rpc("radar_liberar_sem_fundamentacao", {p_assunto:E.assunto, p_motivo:null});
     await desenhar(); recado("Liberação desfeita. Se havia texto Informativo aprovado, ele voltou para a revisão.");
@@ -5310,6 +5320,7 @@ const ACOES = {
     recado("Sugestão da IA preenchida no formulário. Confira e clique em “Salvar dados do assunto”." + (s.motivo_da_relevancia ? " Motivo da relevância: " + s.motivo_da_relevancia : ""));
   },
   async "ia-verificar"(){
+    if(telaSuja()){ recado(avisoSujo(), true); return; }   // v0.151.0: não redesenha por cima do que foi digitado
     if(!(await liberarIA())) return;
     const assunto = E.assunto, r = await ia("verificar", {assunto_id:assunto});
     if(!telaDoAssunto(assunto)) return;
@@ -5345,6 +5356,7 @@ const ACOES = {
     }catch(e){ recado((e.message || "Não foi possível trazer a página.") + " Copie o texto da página oficial e cole no formulário.", true); }
   },
   async "ia-fundamentar"(){
+    if(telaSuja()){ recado(avisoSujo(), true); return; }   // v0.151.0: não redesenha por cima do que foi digitado
     if(!(await liberarIA())) return;
     const assunto = E.assunto, r = await ia("fundamentar", {assunto_id:assunto});
     if(!telaDoAssunto(assunto)) return;
@@ -5366,6 +5378,7 @@ const ACOES = {
     recado("Texto para análise gerado a partir de fonte não oficial. Ele não vai ao site: para publicar, inclua o texto oficial no passo 1." + busca + avisoCapa(capa), "aviso");
   },
   async "ia-gerar"(el){
+    if(telaSuja()){ recado(avisoSujo(), true); return; }   // v0.151.0: não redesenha por cima do que foi digitado
     if(!(await liberarIA())) return;
     const assunto = E.assunto, r = await ia("gerar", {formato:formatoEscolhido(el), assunto_id:assunto});
     const capa = await capaAutomatica(r.conteudo_id);               // v0.20.0: a capa padrão (v0.19.0: com a ilustração da IA)
@@ -5446,6 +5459,7 @@ const ACOES = {
     await desenhar(); recado("Publicação autorizada." + (robo || " O robô publica e registra o link aqui."));
   },
   async "cancelar-site"(el){
+    if(telaSuja()){ recado(avisoSujo(), true); return; }   // v0.151.0: não redesenha por cima do que foi digitado
     if(!confirm("Cancelar a autorização? A notícia não será publicada.")) return;
     await rpc("radar_cancelar_site", {p_envio:Number(el.dataset.envio)});
     await desenhar(); recado("Autorização cancelada. Nada foi enviado ao site.");
@@ -5544,9 +5558,10 @@ const ACOES = {
     $("#form-evidencia").scrollIntoView({behavior:"smooth", block:"center"}); $("#ev-trecho").focus({preventScroll:true});
   },
   "cancelar-evidencia"(){ $("#form-evidencia").innerHTML = ""; },
-  async "apagar-evidencia"(el){ if(!confirm("Remover esta evidência?")) return; await apagar("radar_evidencias", {id:"eq." + el.dataset.id}); await desenhar(); recado("Evidência removida."); },
+  async "apagar-evidencia"(el){ if(telaSuja()){ recado(avisoSujo(), true); return; } if(!confirm("Remover esta evidência?")) return; await apagar("radar_evidencias", {id:"eq." + el.dataset.id}); await desenhar(); recado("Evidência removida."); },
 
   async "novo-conteudo"(el){
+    if(telaSuja()){ recado(avisoSujo(), true); return; }   // v0.151.0: não redesenha por cima do que foi digitado
     const [a] = await ler("radar_assuntos", {select:"titulo", id:"eq." + el.dataset.id});
     const [novo] = await rest("POST", "radar_conteudos", {corpo:{assunto_id:Number(el.dataset.id), formato:formatoEscolhido(el), titulo:a.titulo,
       corpo:ESTRUTURA_PADRAO, gerado_por:"humano", status:"rascunho"}, params:{select:"id"}, prefer:"return=representation"});
@@ -5772,7 +5787,12 @@ const ACOES = {
 async function salvarConteudo(f, extra = {}){
   const corpo = {titulo:f.titulo.value.trim(), corpo:f.corpo.value, autor:f.autor.value.trim() || null, fonte_credito:f.fonte_credito.value.trim() || null, ...extra};
   if(!corpo.titulo){ throw new ErroApi("O título não pode ficar vazio."); }
-  await alterar("radar_conteudos", {id:"eq." + f.dataset.id}, corpo);
+  // v0.151.0: só grava se o texto ainda for o que foi aberto nesta tela (outra pessoa, ou a revisão da IA, pode ter mudado antes)
+  const r = f.dataset.lido ? await rest("PATCH", "radar_conteudos", {params:{id:"eq." + f.dataset.id, atualizado_em:"eq." + f.dataset.lido}, corpo, prefer:"return=representation"})
+    : (await alterar("radar_conteudos", {id:"eq." + f.dataset.id}, corpo), [{}]);
+  if(!Array.isArray(r) || !r.length)
+    throw new ErroApi("Este texto foi alterado em outra tela depois que você o abriu (ou o seu perfil não permite salvar). Nada foi gravado: o que você digitou fica guardado em “Texto não salvo”; recarregue a página e confira antes de salvar de novo.");
+  if(r[0].atualizado_em) f.dataset.lido = r[0].atualizado_em;
   apagarRascunho(f.dataset.id);
 }
 /* formulário com algo digitado e ainda não salvo */
@@ -6217,7 +6237,8 @@ async function abrirEscolhaFoto(busca, aoEscolher, aoEscolherDados){
       <p class="sub" style="margin:6px 0 8px">Fotos de verdade, grátis e com licença para uso comercial (Pixabay e, desde a v0.45.0, também o Pexels — sem IA e sem custo). Clique na foto: o Radar a baixa e desenha a capa com o título por cima.</p>
       <div id="foto-lista" class="foto-grade"><p class="sub">Buscando…</p></div></div></div></div>`);
   $("#foto-busca")?.focus();
-  await Promise.all([montarAcervoModal(), buscarFotosModal()]);
+  buscarFotosModal().catch(() => {});   // v0.151.0: a busca nos bancos corre por fora; o acervo já pode ser escolhido sem esperar por ela
+  await montarAcervoModal();
 }
 /* v0.63.0: as fotos da Artecon na janela da foto real — “ambiente” (sem rosto, as publicações normais) e “sócios”
    (com rosto, as publicações sobre a equipe). Clicou numa delas: a capa sai com o título por cima, sem ir ao banco de imagens. */
@@ -7023,7 +7044,7 @@ document.addEventListener("toggle", ev => { if(ev.target.id === "mais-detalhes")
 document.addEventListener("change", ev => {
   if(ev.target.id === "marcar-todas") document.querySelectorAll("#tab-canais .sel-pub").forEach(x => { x.checked = ev.target.checked; });
   // v0.39.0: marcar todos os assuntos da lista e lembrar a escolha de imagem do preparo em lote
-  if(ev.target.id === "marcar-assuntos") document.querySelectorAll(".sel-assunto").forEach(x => { x.checked = ev.target.checked; });
+  if(ev.target.id === "marcar-assuntos") document.querySelectorAll("tr:not([hidden]) .sel-assunto").forEach(x => { x.checked = ev.target.checked; });   // v0.151.0: só as linhas à vista (a busca esconde as outras)
   if(ev.target.id === "lote-imagem") E.loteImagem = ev.target.value;
   if(ev.target.id === "lote-redes") E.loteRedes = ev.target.value;        // v0.62.0: foto única ou carrossel no lote
   // v0.26.0: o tamanho do texto (ao lado do Preparar, na barra do passo 1 e na do passo 2) é um só, e fica escolhido depois de redesenhar
@@ -7047,7 +7068,7 @@ document.addEventListener("keydown", ev => {
   if((ev.key === "Enter" || ev.key === " ") && ev.target.matches?.(".trilha li[data-acao]")){ ev.preventDefault(); ev.target.click(); return; }
   if(ev.key !== "Enter" || !ev.target.dataset?.enter) return;
   ev.preventDefault();                                   // Enter nos campos do registro não é "Salvar conteúdo"
-  (ev.target.closest("form") || ev.target.closest(".motivo-liberar"))?.querySelector(`[data-acao="${ev.target.dataset.enter}"]`)?.click();
+  (ev.target.closest("form") || ev.target.closest(".motivo-liberar") || ev.target.closest(".acoes"))?.querySelector(`[data-acao="${ev.target.dataset.enter}"]`)?.click();   // v0.151.0: + o campo e o botão lado a lado (a busca de fotos)
 });
 document.addEventListener("submit", ev => {
   const f = ev.target.closest("[data-form]"); if(!f) return; ev.preventDefault();

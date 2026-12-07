@@ -25,6 +25,7 @@ MESES.update({"jan": 1, "fev": 2, "mar": 3, "abr": 4, "mai": 5, "jun": 6,
 RE_DATA_BR = re.compile(r"\b(\d{1,2})º?[/.](\d{1,2})[/.](\d{4})\b")
 RE_DATA_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?)?")
 RE_DATA_EXTENSO = re.compile(r"\b(\d{1,2})º?\s+(?:de\s+)?([a-zç]{3,9})\.?\s+(?:de\s+)?(\d{4})\b", re.I)
+RE_DATA_RFC822 = re.compile(r"^\w{3},\s*\d")     # "Fri, 06 Nov 2026 02:00:00 +0000" (pubDate de RSS)
 BRASILIA = timezone(timedelta(hours=-3))
 
 
@@ -72,6 +73,16 @@ def interpretar_data(texto: str | None) -> date | None:
     if not texto:
         return None
     texto = texto.strip()
+    if RE_DATA_RFC822.match(texto):
+        # "Fri, 06 Nov 2026 02:00:00 +0000" (RSS): lida primeiro, com o fuso. Senão a data por extenso casaria "06 Nov 2026"
+        # (Jan, Mar, Jun, Jul e Nov também são meses em português) e ficaria o dia de Greenwich, não o de Brasília (05/11)
+        try:
+            instante = parsedate_to_datetime(texto)
+            d = (instante.astimezone(BRASILIA) if instante.tzinfo else instante).date()
+            if _data_valida(d.year, d.month, d.day):
+                return d
+        except (TypeError, ValueError, IndexError, OverflowError):
+            pass
     m = RE_DATA_ISO.search(texto)
     if m:
         d = _data_valida(int(m.group(1)), int(m.group(2)), int(m.group(3)))

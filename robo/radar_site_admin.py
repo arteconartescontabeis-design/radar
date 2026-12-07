@@ -85,6 +85,10 @@ def entrar(sessao: requests.Session, usuario: str, senha: str) -> str:
     if not (texto and oculto):
         raise Parada("o formulário de login não tem os campos esperados (usuário e senha)")
     dados[texto], dados[oculto] = usuario, senha
+    # usuário e senha só vão para o próprio site e pelo mesmo protocolo dele (https): um formulário que aponte para fora, ou que
+    # desça para http, não recebe nada (como o formulário de cadastro em radar_site_publicar)
+    if not (mesmo_site(form["acao"]) and urlsplit(form["acao"]).scheme == urlsplit(BASE).scheme):
+        raise Parada("o formulário de login aponta para fora do site ou não usa https; o robô não envia usuário e senha")
     r = sessao.post(form["acao"], data=dados, timeout=40, allow_redirects=True)
     if r.status_code >= 400 or any(c["tipo"] == "password" for f in formularios(r.text, r.url) for c in f["campos"]):
         if com_captcha:

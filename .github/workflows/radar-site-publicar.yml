@@ -31,13 +31,15 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.RADAR_SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.RADAR_SUPABASE_SERVICE_KEY }}
+        # a chave nova (sb_secret_…) vai só no apikey (com ela no Authorization o Supabase responde 401); a antiga (JWT), nos dois
         run: |
           pendente=nao
+          cab=(-H "apikey: $SUPABASE_SERVICE_KEY")
+          case "$SUPABASE_SERVICE_KEY" in sb_secret_*) ;; *) cab+=(-H "Authorization: Bearer $SUPABASE_SERVICE_KEY") ;; esac
           for consulta in "radar_site_envios?select=id&situacao=in.(autorizado,enviando)&limit=1" \
                           "radar_redes_envios?select=id&situacao=eq.autorizado&junto_com_site=eq.true&limit=1" \
                           "radar_site_exclusoes?select=id&situacao=in.(pedido,excluindo)&limit=1"; do
-            resposta=$(curl -sS --fail --max-time 30 \
-              -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
+            resposta=$(curl -sS --fail --max-time 30 "${cab[@]}" \
               "${SUPABASE_URL%/}/rest/v1/$consulta") || resposta="erro"
             if [ "$resposta" != "[]" ]; then pendente=sim; fi
           done
