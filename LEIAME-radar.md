@@ -1,4 +1,4 @@
-# Radar Artecon — v0.151.0
+# Radar Artecon — v0.152.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,11 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.152.0 leva o **Reel da Pauta ao novo modelo** (o da demonstração aprovada): quatro seções (Roteiro, Visual, Som, Foto e
+conferências), uma aberta de cada vez, com a prévia fixa ao lado; no Visual, a galeria de estilos com miniatura (o Reel animado ou um dos
+18 moldes da notícia), a animação do texto, as cores, o fundo e o escurecer ou o zoom, a duração e as maiúsculas; no Som, a música e a
+narração com a amostra. Só a tela muda.
 
 A v0.151.0 é uma **varredura de erros do sistema inteiro** (telas, robô, funções e banco). Salvar um texto não sobrescreve mais a
 versão que outra pessoa gravou depois; trocar de tela com texto não salvo pergunta antes; “Marcar todos” só leva o que a busca mostra; o
@@ -3358,6 +3363,13 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.151.0 para a v0.152.0** (**só a tela**). Supõe a v0.151.0 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js` e o `radar-pauta.js`) e aperte **Ctrl+F5**. Não muda o
+   banco nem as funções.
+2. Confira: abra uma peça de reel na Pauta — o Reel animado aparece em quatro seções, com a prévia ao lado; escolha um molde em
+   “2. Visual” e veja a prévia mudar.
 
 **Da v0.150.1 para a v0.151.0** (**tela, banco e funções**). Supõe a v0.150.1 instalada:
 

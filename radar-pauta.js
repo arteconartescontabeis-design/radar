@@ -39,7 +39,7 @@
    v0.44.0: só a versão e o recado do banco. O teleprompter com gravação pelo navegador fica em radar-video.js (o quadro do reel
    desta peça); as letras grandes, no index.html.
    ==================================================================== */
-const PAUTA_VERSAO = "0.151.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const PAUTA_VERSAO = "0.152.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 
 const TIPOS_PAUTA = {noticia:"Notícia do Radar", reel:"Reel da semana", quem_cuida:"Série Quem cuida", agenda:"Agenda da semana",
   bastidor:"Bastidor", educativo:"Educativo", captacao:"Captação", comercial:"Comercial (venda de serviços)", data_equipe:"Data com a equipe", sem_post:"Sem post no feed"};
@@ -638,6 +638,11 @@ async function telaPeca(id){
   const comRoteiro = p.formato === "reel" || !!p.roteiro;
   const erros = (p.radar_redes_envios || []).filter(e => e.situacao === "erro");
   const ativas = pessoas.filter(x => x.ativo || p.pessoas.includes(x.id)), termoDe = pid => termos.find(t => t.pessoa_id === pid);
+  // v0.152.0 (Modelo B): no reel de quem edita, o gancho e o roteiro ficam na seção 1 (Roteiro) do Reel animado (os mesmos campos do formulário)
+  const reelB = p.formato === "reel" && ed && typeof blocoReelAnimado === "function";
+  const campoGancho = `<label for="peca-chamada">Texto do gancho do reel (aparece de 0 a 3 s, se escolhido no envio; opcional)</label><input id="peca-chamada" type="text" name="chamada" maxlength="120" value="${h(p.chamada)}"${desAr}>`;
+  const campoRoteiro = `<label for="peca-roteiro">Roteiro do reel (colado do plano ou trazido do Gerar com IA: a “Fala” é o que o corretor de vídeo compara com a gravação; a cartela final com a identificação legal o corretor grava)</label>
+          <textarea id="peca-roteiro" name="roteiro" maxlength="6000" rows="8"${desAr}>${h(p.roteiro)}</textarea>`;
   const legenda = k => { const v = p["legenda_" + k] || ""; return `<div class="peca-legenda"><label for="peca-legenda-${k}">Legenda do ${NOME_REDE[k]}</label>
       <textarea id="peca-legenda-${k}" name="legenda_${k}" maxlength="2200" rows="7" data-conta="conta-${k}"${desAr}>${h(v)}</textarea>
       <div class="acoes"><span class="sub" id="conta-${k}">${v.length.toLocaleString("pt-BR")}/2.200</span>
@@ -690,7 +695,7 @@ async function telaPeca(id){
           <div><label for="peca-chamada">Chamada da arte</label><input id="peca-chamada" type="text" name="chamada" maxlength="120" value="${h(p.chamada)}" class="peca-arte-campo"${desAr}></div>
           <div><label for="peca-apoio">Linha de apoio</label><input id="peca-apoio" type="text" name="apoio" maxlength="200" value="${h(p.apoio)}" class="peca-arte-campo"${desAr}></div></div>`
           // v0.22.0: no reel, a chamada é o texto do gancho que o corretor escreve de 0 a 3 s (opcional, escolhido no envio)
-          : `<label for="peca-chamada">Texto do gancho do reel (aparece de 0 a 3 s, se escolhido no envio; opcional)</label><input id="peca-chamada" type="text" name="chamada" maxlength="120" value="${h(p.chamada)}"${desAr}>`}
+          : reelB ? "" : campoGancho}
         ${comCartoes ? `<label>Cartões ${p.formato === "carrossel_fotos" ? "(um por foto, na mesma ordem)" : "(de 2 a 9, depois da capa)"}</label>
           <div class="cartao-linhas" id="peca-cartoes"${desAr ? ` data-travado="1"` : ""}>${cartoesDe(p).map(c => linhaCartao(c, desAr)).join("")}</div>
           ${desAr ? "" : `<div class="acoes"><button class="btn peq sec" type="button" data-acao="peca-cartao-linha">Acrescentar cartão</button></div>`}` : ""}
@@ -703,9 +708,8 @@ async function telaPeca(id){
           <label for="peca-venda-destaque">O que destacar (opcional: o problema do cliente, o diferencial, o público)</label>
           <textarea id="peca-venda-destaque" rows="2" maxlength="300"></textarea>
           <div class="acoes"><button class="btn verde" type="button" data-acao="peca-venda-gerar" data-id="${p.id}">Escrever o roteiro de venda com a IA</button></div></div>` : ""}
-        ${comRoteiro ? `<label for="peca-roteiro">Roteiro do reel (colado do plano ou trazido do Gerar com IA: a “Fala” é o que o corretor de vídeo compara com a gravação; a cartela final com a identificação legal o corretor grava)</label>
-          <textarea id="peca-roteiro" name="roteiro" maxlength="6000" rows="8"${desAr}>${h(p.roteiro)}</textarea>` : ""}
-        ${p.formato === "reel" && ed && typeof blocoReelAnimado === "function" ? blocoReelAnimado(p, travada) : ""}
+        ${comRoteiro && !reelB ? campoRoteiro : ""}
+        ${reelB ? blocoReelAnimado(p, travada, {gancho:campoGancho, roteiro:campoRoteiro}) : ""}
         <p class="sub">Legenda vazia: o canal não entra. Cada legenda leva no fim a identificação legal: ${faltaIdentificacao().length
           ? `<b>falta ${faltaIdentificacao().join(" e ")} em Configurações → Assinatura</b> (o administrador preenche; sem isso a peça não fica pronta).` : h(linhaIdentificacao()) + "."}</p>
         <div class="peca-legendas">${legenda("instagram")}${legenda("facebook")}</div>
@@ -1963,7 +1967,8 @@ const PAUTA = {
       const r = await ia("roteiro_venda", {servico, destaque:($("#peca-venda-destaque")?.value || "").trim()});
       if(!naTela()){ recado("A tela mudou enquanto a IA trabalhava: gere de novo na peça.", "aviso"); return; }
       const ta = $("#peca-roteiro");
-      if(ta){ ta.value = String(r?.roteiro || ""); ta.dispatchEvent(new Event("input", {bubbles:true})); ta.scrollIntoView({block:"center"}); }
+      if(ta){ ta.value = String(r?.roteiro || ""); ta.dispatchEvent(new Event("input", {bubbles:true}));
+        const sec = ta.closest("details.reel-secao"); if(sec) sec.open = true; ta.scrollIntoView({block:"center"}); }
       // v0.112.0: a IA também escreve a LEGENDA resumida do post (Instagram e Facebook) a partir do roteiro — para quem lê, não a fala
       let legendas = 0;
       for(const k of ["instagram", "facebook"]){
@@ -1997,7 +2002,8 @@ const PAUTA = {
       if(cheio && !confirm(reel ? "Trocar o roteiro e as legendas desta tela pelos da sugestão da IA? Nada é salvo até você clicar em Salvar."
         : "Trocar a chamada, o apoio, os cartões e as legendas desta tela pelos da sugestão da IA? Nada é salvo até você clicar em Salvar.")) return;
       for(const [n, v, max] of campos) f.elements[n].value = nome(textoDe(v)).slice(0, max);
-      if(comRoteiro){ campoRoteiro.value = roteiroDaSugestao(reel, nome).slice(0, 6000); campoRoteiro.dispatchEvent(new Event("input", {bubbles:true})); }
+      if(comRoteiro){ campoRoteiro.value = roteiroDaSugestao(reel, nome).slice(0, 6000); campoRoteiro.dispatchEvent(new Event("input", {bubbles:true}));
+        const sec = campoRoteiro.closest("details.reel-secao"); if(sec) sec.open = true; }       // v0.152.0: abre a seção Roteiro do reel
       if(comCartoes) box.innerHTML = cartoes.slice(0, 9).map(c => linhaCartao({titulo:nome(textoDe(c.titulo)), texto:nome(textoDe(c.texto))}, "")).join("");
       const fontes = [...new Set([...f.querySelectorAll("#peca-conferidas [name=conf-fonte]")].map(c => c.value.trim()).filter(Boolean))], avisos = [];
       for(const k of legendas){

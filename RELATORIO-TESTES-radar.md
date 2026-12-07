@@ -1,4 +1,12 @@
-# Radar Artecon — Relatório de testes (v0.151.0)
+# Radar Artecon — Relatório de testes (v0.152.0)
+
+**v0.152.0 — O Reel da Pauta no Modelo B (a demonstração aprovada)**
+(07/12/2026): novo `test_reel_pauta_b.py` (as 4 seções, uma aberta de cada vez, com o gancho e o roteiro na seção 1, os resumos, as
+bolinhas e o “x de 4 prontos”; as miniaturas de cada galeria; a animação e as maiúsculas no desenho; a duração presa ao roteiro no Reel
+animado e livre no molde; o fundo e o escurecer só no Reel animado e o zoom só no molde com foto; as escolhas salvas e reabertas; a peça
+sem cenas abrindo no Roteiro; o molde baixando o vídeo com a narração do título e do apoio e travando número sem fonte e gancho longo;
+as amostras de música e de voz; a peça cancelada travada e quem só lê sem o estúdio). Os testes do reel animado da v0.147 passam pelas
+seções novas (`reel_secao`, `reel_escolher`, `preencher_roteiro`).
 
 **v0.151.0 — Varredura de erros do sistema inteiro (tela, banco, funções e robô)**
 (07/12/2026): novos `test_varredura_telas.py` (seguidores pelas leituras mais novas e sem sinal duplo, Versões com o negrito, Sair

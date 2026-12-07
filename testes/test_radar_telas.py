@@ -403,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.151.0"
+    assert pagina.inner_text(".versao") == "v0.152.0"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.151.0" and data == "07/12/2026" and len(itens) == 2
+    assert topo == pagina.evaluate("VERSAO") == "0.152.0" and data == "07/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2478,7 +2478,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.151.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.152.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3407,7 +3407,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.151.0" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.152.0" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -7243,6 +7243,24 @@ def abrir_peca(pg, pid, data):
     pg.wait_for_selector(f"form[data-form=peca][data-id='{pid}']")
 
 
+def reel_secao(pg, n):
+    """v0.152.0 (Modelo B): abre a seção n do reel da peça (1. Roteiro, 2. Visual, 3. Som, 4. Foto e conferências; uma aberta de cada vez)."""
+    pg.evaluate("n => { const d = document.querySelector('#reel-secao-' + n); if(d && !d.open) d.open = true; }", n)
+
+
+def preencher_roteiro(pg, texto):
+    """O roteiro do reel fica na seção 1 do Reel animado (v0.152.0): abre a seção antes de escrever."""
+    reel_secao(pg, 1)
+    pg.fill("#peca-roteiro", texto)
+
+
+def reel_escolher(pg, campo, valor):
+    """Uma escolha do reel (as galerias e os cartões de som), com a seção dela aberta."""
+    reel_secao(pg, 3 if campo in ("musica", "voz") else 2)
+    pg.click(f"#reel-animado [data-acao=reel-escolher][data-campo={campo}][data-valor='{valor}']")
+    pg.wait_for_function("([c, v]) => String(c === 'zoom' ? (REEL_ATIVO.cfg.zoom ? '1' : '0') : REEL_ATIVO.cfg[c]) === v", arg=[campo, str(valor)])
+
+
 def limpar_recados(pg):
     """Tira os recados da tela antes de uma ação cujo recado se repete (o anterior ainda estaria à vista)."""
     pg.evaluate("() => document.querySelector('#recado').replaceChildren()")
@@ -10801,10 +10819,10 @@ def test_video_envio_recusado_antes_de_qualquer_arquivo_sair(pagina, vtela, mp4_
     recusa("Há pendências, e só o administrador envia mesmo assim")   # v0.74.0: a editora não marca as 4 declarações e não assume
     for c in pagina.locator("#video-envio .video-declaracao").all():
         c.check()
-    pagina.fill("#peca-roteiro", vb.ROTEIRO + "\n")
+    preencher_roteiro(pagina, vb.ROTEIRO + "\n")
     recusa("Há alterações não salvas na peça")
     # o termo que a publicidade da profissão não usa, na fala do roteiro salvo
-    pagina.fill("#peca-roteiro", vb.ROTEIRO.replace("Confira com a gente", "Consulta grátis: confira com a gente"))
+    preencher_roteiro(pagina, vb.ROTEIRO.replace("Confira com a gente", "Consulta grátis: confira com a gente"))
     salvar_peca(pagina)
     pagina.set_input_files("#video-arquivos", [clipe("c.mp4", 10)])
     pagina.wait_for_selector("#video-clipes li[data-i='0']")
@@ -10815,7 +10833,7 @@ def test_video_envio_recusado_antes_de_qualquer_arquivo_sair(pagina, vtela, mp4_
     assert fv.ARM["envios"] == [] and fv.ARM["tus_pedidos"] == [] and fv.ARM["github"] == []
     # sem o termo de publicidade: o banco recusa a pessoa sem o termo do corretor, e nenhum token sai (os clipes escolhidos continuam
     # na tela depois de salvar a peça)
-    pagina.fill("#peca-roteiro", vb.ROTEIRO)
+    preencher_roteiro(pagina, vb.ROTEIRO)
     salvar_peca(pagina)
     assert pagina.locator("#video-clipes li").count() == 12
     pagina.select_option("#video-quem", str(ana))
@@ -10831,7 +10849,7 @@ def test_video_envio_recusado_antes_de_qualquer_arquivo_sair(pagina, vtela, mp4_
     recusa("A função radar-video ainda não foi instalada no Supabase")
     pagina.unroute("**/functions/v1/radar-video")
     # o roteiro em texto livre: a tela avisa o formato
-    pagina.fill("#peca-roteiro", "Uma fala corrida sem tabela nem marcador, com mais de dez palavras para conferir o formato.")
+    preencher_roteiro(pagina, "Uma fala corrida sem tabela nem marcador, com mais de dez palavras para conferir o formato.")
     salvar_peca(pagina)
     assert "Formato não reconhecido" in pagina.inner_text("#video-formato-fala")
 
@@ -12065,7 +12083,7 @@ def test_video_socio_peca_nova_linha_em_branco_de_acrescentar_informacao_nao_tra
     pagina.wait_for_selector("form[data-form=peca]")
     pagina.wait_for_selector("#recado >> text=nada é publicado sem a aprovação do administrador")
     pid = db.execute("select id from radar_pauta_pecas where data = %s", (dia,)).fetchone()[0]
-    pagina.fill("#peca-roteiro", ROTEIRO_SOCIO)
+    preencher_roteiro(pagina, ROTEIRO_SOCIO)
     salvar_peca(pagina)
     assert pagina.locator("#video-quem option").count() == 0                         # ninguém em Quem aparece: “Quem fala” vazio
     pagina.check(f"form[data-form=peca] input[name=pessoa][value='{bruno}']")
@@ -14630,15 +14648,15 @@ def test_reel_animado_do_roteiro_com_musica_e_narracao_v147(pagina, pauta):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
     abrir_peca(pagina, reel, data_peca(db, reel))
-    pagina.wait_for_selector("#reel-animado #reel-confs li")
+    pagina.wait_for_selector("#reel-animado #reel-confs li", state="attached")
     cenas = pagina.evaluate("() => REEL_ATIVO.x.cenas")
     assert [(c["tipo"], c["tela"], c["fala"], c["fonte"]) for c in cenas] == [
         ("gancho", "Simples Nacional: prazo até 15/10", "O prazo do Simples Nacional mudou.", "Resolução CGSN nº 999/2026"),
         ("cena", "Ingresso até 15/10/2026", "Até 15 de outubro dá para pedir o ingresso.", "Resolução CGSN nº 999/2026"),
         ("cta", "Fale com a Artecon", "Fale com a Artecon", "")]
     assert [c["seg"] for c in cenas] == [3, 5, 3.5]
-    assert pagina.locator("#reel-confs li.err").count() == 0, pagina.inner_text("#reel-confs")
-    assert "Voz feminina" in pagina.inner_text("#reel-confs") and pagina.input_value("#reel-musica") == "corporativa"
+    assert pagina.locator("#reel-confs li.err").count() == 0, pagina.text_content("#reel-confs")
+    assert "Voz feminina" in pagina.text_content("#reel-confs") and pagina.evaluate("() => REEL_ATIVO.cfg.musica") == "corporativa"
     assert pedidos == []                                                               # a narração só é pedida para tocar ou baixar
     # o vídeo: a narração das 3 falas (uma vez), a música e a faixa de áudio na gravação
     with pagina.expect_download(timeout=60000) as d:
@@ -14658,19 +14676,21 @@ def test_reel_animado_do_roteiro_com_musica_e_narracao_v147(pagina, pauta):
     assert len(pedidos) == 1
     pagina.evaluate("() => storyPararSom()")
     # as escolhas vão na peça pelo Salvar
-    pagina.select_option("#reel-paleta", "premium")
-    pagina.select_option("#reel-musica", "calma")
-    pagina.select_option("#reel-voz", "masculina")
+    reel_escolher(pagina, "paleta", "premium")
+    reel_escolher(pagina, "musica", "calma")
+    reel_escolher(pagina, "voz", "masculina")
     salvar_peca(pagina)
-    assert db.execute("select story from radar_pauta_pecas where id = %s", (reel,)).fetchone()[0] == {"reel": {"paleta": "premium", "musica": "calma", "voz": "masculina", "fundo": "cor", "escurecer": "forte"}}
-    pagina.wait_for_selector("#reel-animado #reel-confs li")
-    assert pagina.input_value("#reel-voz") == "masculina" and pagina.evaluate("() => REEL_ATIVO.cfg.paleta") == "premium"
+    assert db.execute("select story from radar_pauta_pecas where id = %s", (reel,)).fetchone()[0] == {"reel": {
+        "paleta": "premium", "musica": "calma", "voz": "masculina", "fundo": "cor", "escurecer": "forte", "estilo": "reelanim", "anim": "palavra", "caps": False, "dur": "auto",
+        "zoom": True}}
+    pagina.wait_for_selector("#reel-animado #reel-confs li", state="attached")
+    assert pagina.evaluate("() => REEL_ATIVO.cfg.voz") == "masculina" and pagina.evaluate("() => REEL_ATIVO.cfg.paleta") == "premium"
     # número sem fonte e roteiro sem cenas: vermelho, e o download recusa
-    pagina.fill("#peca-roteiro", ROTEIRO_ANIMADO.replace("Ingresso até 15/10/2026", "Multa de R$ 500"))
-    pagina.wait_for_selector("#reel-confs li.err >> text=Números conferidos")
-    assert "500" in pagina.inner_text("#reel-confs li.err")
-    pagina.fill("#peca-roteiro", "Gravar falando do prazo.")
-    pagina.wait_for_selector("#reel-confs li.err >> text=O roteiro não tem cenas")
+    preencher_roteiro(pagina, ROTEIRO_ANIMADO.replace("Ingresso até 15/10/2026", "Multa de R$ 500"))
+    pagina.wait_for_selector("#reel-confs li.err >> text=Números conferidos", state="attached")
+    assert "500" in pagina.text_content("#reel-confs li.err")
+    preencher_roteiro(pagina, "Gravar falando do prazo.")
+    pagina.wait_for_selector("#reel-confs li.err >> text=O roteiro não tem cenas", state="attached")
     pagina.click("[data-acao=reel-video]")
     pagina.wait_for_selector("#recado >> text=Corrija o que está em vermelho nas Conferências do reel animado antes de baixar.")
     assert len(pedidos) == 1 and not erros, erros
@@ -14698,7 +14718,7 @@ def test_reel_animado_le_o_roteiro_em_tabela_v1471(pagina, pauta):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
     abrir_peca(pagina, reel, data_peca(db, reel))
-    pagina.wait_for_selector("#reel-animado #reel-confs li")
+    pagina.wait_for_selector("#reel-animado #reel-confs li", state="attached")
     cenas = pagina.evaluate("() => REEL_ATIVO.x.cenas")
     assert [(c["tipo"], c["tela"], c["fala"]) for c in cenas] == [
         ("gancho", "POR QUE A 2ª PARCELA É MENOR?", "A segunda parcela do 13º é menor que a primeira. E está certo."),
@@ -14709,9 +14729,9 @@ def test_reel_animado_le_o_roteiro_em_tabela_v1471(pagina, pauta):
         ("cta", "Fale com a gente.", "Fale com a gente.")]
     assert [c["seg"] for c in cenas] == [3, 9, 11.5, 11.5, 6.5, 3.5]
     # sem as Informações conferidas, só as datas ficam em vermelho (nem o 13º, nem a 1ª/2ª, nem o CRC)
-    numeros = pagina.inner_text("#reel-confs li.err")
+    numeros = pagina.text_content("#reel-confs li.err")
     assert "Números conferidos" in numeros and "30, 18/12, 20, 18" in numeros and "13" not in numeros and "123" not in numeros, numeros
-    assert pagina.locator("#reel-confs li.err").count() == 1, pagina.inner_text("#reel-confs")
+    assert pagina.locator("#reel-confs li.err").count() == 1, pagina.text_content("#reel-confs")
     pagina.click("[data-acao=reel-video]")
     pagina.wait_for_selector("#recado >> text=Corrija o que está em vermelho nas Conferências do reel animado antes de baixar.")
     # com a fonte das datas, tudo verde e o vídeo baixa
@@ -14720,8 +14740,8 @@ def test_reel_animado_le_o_roteiro_em_tabela_v1471(pagina, pauta):
     pagina.reload()
     pagina.wait_for_selector("text=Painel do dia")
     abrir_peca(pagina, reel, data_peca(db, reel))
-    pagina.wait_for_selector("#reel-animado #reel-confs li")
-    assert pagina.locator("#reel-confs li.err").count() == 0, pagina.inner_text("#reel-confs")
+    pagina.wait_for_selector("#reel-animado #reel-confs li", state="attached")
+    assert pagina.locator("#reel-confs li.err").count() == 0, pagina.text_content("#reel-confs")
     with pagina.expect_download(timeout=60000) as d:
         pagina.click("[data-acao=reel-video]")
     assert Path(d.value.path()).stat().st_size > 10000
@@ -14751,12 +14771,13 @@ def test_reel_animado_com_a_foto_tirada_do_video_v1473(pagina, pauta, tmp_path):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
     abrir_peca(pagina, reel, data_peca(db, reel))
-    pagina.wait_for_selector("#reel-animado #reel-confs li")
+    pagina.wait_for_selector("#reel-animado #reel-confs li", state="attached")
     # sem acervo no reel; sem a foto, o aviso; o fundo começa só na cor e o escurecer, forte
     assert pagina.locator("#reel-animado [data-reel-foto]").count() == 0
-    assert pagina.input_value("#reel-fundo") == "cor" and pagina.input_value("#reel-escurecer") == "forte"
-    pagina.wait_for_selector("#reel-confs li.warn >> text=Foto da pessoa")
+    assert pagina.evaluate("() => [REEL_ATIVO.cfg.fundo, REEL_ATIVO.cfg.escurecer]") == ["cor", "forte"]
+    pagina.wait_for_selector("#reel-confs li.warn >> text=Foto da pessoa", state="attached")
     # o vídeo: pausa no segundo 1 e usa o quadro como a foto da pessoa
+    reel_secao(pagina, 4)
     pagina.set_input_files("#reel-video-arquivo", str(video))
     pagina.wait_for_function("() => document.querySelector('#reel-video-ver').readyState >= 1")
     pagina.evaluate("() => new Promise(ok => { const v = document.querySelector('#reel-video-ver'); v.onseeked = () => ok(); v.currentTime = 1; })")
@@ -14767,35 +14788,36 @@ def test_reel_animado_com_a_foto_tirada_do_video_v1473(pagina, pauta, tmp_path):
     fotos = pagina.evaluate("() => REEL_ATIVO.cfg.fotos")
     img = db.execute("select largura, altura, left(dados, 23) from radar_imagens where id = %s", (fotos["pessoa"],)).fetchone()
     assert img == (360, 640, "data:image/jpeg;base64,")
-    assert pagina.input_value("#reel-fundo") == "pessoa"                       # a 1ª foto já vira o fundo (dá para trocar)
+    assert pagina.evaluate("() => REEL_ATIVO.cfg.fundo") == "pessoa"                       # a 1ª foto já vira o fundo (dá para trocar)
     assert pagina.evaluate("() => !!(REEL_ATIVO.img.pessoa && REEL_ATIVO.img.fundo)")
-    assert "Foto da pessoa: escolhida ✓" in pagina.inner_text("#reel-quadro-info")
-    assert pagina.locator("#reel-confs li.err").count() == 0, pagina.inner_text("#reel-confs")
-    assert "Termo de imagem" in pagina.inner_text("#reel-confs")
+    assert "Foto da pessoa: escolhida ✓" in pagina.text_content("#reel-quadro-info")
+    assert pagina.locator("#reel-confs li.err").count() == 0, pagina.text_content("#reel-confs")
+    assert "Termo de imagem" in pagina.text_content("#reel-confs")
     # o desenho muda com o escurecer e com o fundo só na cor
     desenho = """() => { const c = document.createElement('canvas'); c.width = 270; c.height = 480; desenharReel(c, REEL_ATIVO.plano, 14);
                          return c.toDataURL(); }"""
     forte = pagina.evaluate(desenho)
-    pagina.select_option("#reel-escurecer", "nao")
+    reel_escolher(pagina, "escurecer", "nao")
     assert pagina.evaluate("() => REEL_ATIVO.cfg.escurecer") == "nao" and pagina.evaluate(desenho) != forte
-    pagina.select_option("#reel-fundo", "cor")
+    reel_escolher(pagina, "fundo", "cor")
     pagina.wait_for_function("() => REEL_ATIVO.cfg.fundo === 'cor' && !REEL_ATIVO.img.fundo")
     # outro quadro para o fundo
+    reel_secao(pagina, 4)
     pagina.evaluate("() => new Promise(ok => { const v = document.querySelector('#reel-video-ver'); v.onseeked = () => ok(); v.currentTime = 2; })")
     pagina.click("[data-acao=reel-quadro-fundo]")
     pagina.wait_for_selector("#recado >> text=Quadro guardado como o fundo")
-    assert pagina.input_value("#reel-fundo") == "quadro" and pagina.evaluate("() => REEL_ATIVO.cfg.fotos.fundo") not in (None, fotos["pessoa"])
+    assert pagina.evaluate("() => REEL_ATIVO.cfg.fundo") == "quadro" and pagina.evaluate("() => REEL_ATIVO.cfg.fotos.fundo") not in (None, fotos["pessoa"])
     # sem ninguém em Quem aparece, o termo de imagem trava
     assert ["err", "Termo de imagem"] in [c[:2] for c in pagina.evaluate("() => conferirReel({...reelDaTela(), ctx:{pessoas:[]}})")]
     # Com som toca a prévia mesmo com vermelho (o número sem fonte); o download recusa
-    pagina.fill("#peca-roteiro", ROTEIRO_TABELA.replace("PAGUE ATÉ 18/12", "MULTA DE R$ 500"))
-    pagina.wait_for_selector("#reel-confs li.err >> text=Números conferidos")
+    preencher_roteiro(pagina, ROTEIRO_TABELA.replace("PAGUE ATÉ 18/12", "MULTA DE R$ 500"))
+    pagina.wait_for_selector("#reel-confs li.err >> text=Números conferidos", state="attached")
     pagina.click("[data-acao=reel-tocar]")
     pagina.wait_for_function("() => STORY_SOM.tocando !== null")
     pagina.evaluate("() => storyPararSom()")
     pagina.click("[data-acao=reel-video]")
     pagina.wait_for_selector("#recado >> text=Corrija o que está em vermelho nas Conferências do reel animado antes de baixar.")
-    pagina.fill("#peca-roteiro", ROTEIRO_TABELA)
+    preencher_roteiro(pagina, ROTEIRO_TABELA)
     pagina.wait_for_function("() => !document.querySelector('#reel-confs li.err')")
     salvar_peca(pagina)
     salvo = db.execute("select story from radar_pauta_pecas where id = %s", (reel,)).fetchone()[0]["reel"]
@@ -14805,9 +14827,9 @@ def test_reel_animado_com_a_foto_tirada_do_video_v1473(pagina, pauta, tmp_path):
     pagina.reload()
     pagina.wait_for_selector("text=Painel do dia")
     abrir_peca(pagina, outra, data_peca(db, outra))
-    pagina.wait_for_selector("#reel-animado #reel-confs li")
+    pagina.wait_for_selector("#reel-animado #reel-confs li", state="attached")
     pagina.wait_for_function(f"() => REEL_ATIVO?.cfg?.fotos?.pessoa === {fotos['pessoa']}")
-    assert pagina.input_value("#reel-fundo") == "pessoa"
+    assert pagina.evaluate("() => REEL_ATIVO.cfg.fundo") == "pessoa"
     assert not erros, erros
 
 
