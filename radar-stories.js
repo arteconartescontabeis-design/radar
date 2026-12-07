@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.149.0";
+const STORY_VERSAO = "0.150.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -1202,13 +1202,10 @@ function blocoArteB(c, imagem, ed){
   const temImg = /^data:image\/(jpeg|png|webp);base64,/.test(imagem || "");
   const radio = (v, rotulo, desligado = false) => `<label><input type="radio" name="arte-formato-${id}" class="arte-formato" data-id="${id}" value="${v}"${formato === v ? " checked" : ""}${desligado ? " disabled" : ""}> ${rotulo}</label>`;
   const moldes = STORY_GRUPOS.flatMap(([, ids]) => ids.filter(storyMoldeNaNoticia));
-  const reel = `<div class="aviso info arte-reel">O Reel desta notícia é montado na Pauta, a partir do roteiro do kit das redes (bloco 4): lá ficam a animação do texto, a duração, a música, a narração, o zoom lento na foto e o efeito de fundo.
-      ${c.status !== "aprovado" ? "Depois de aprovar o texto, o botão “Criar peça de reel na Pauta” fica em “Levar adiante” (bloco 2)."
-        : ed && ehAdmin() ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="ir" data-alvo="#levar-${id}">Criar peça de reel na Pauta</button></div>` : "Só o administrador cria a peça de reel na Pauta."}</div>`;
   return `<div class="arte-b" id="arte-b-${id}" data-id="${id}">
     <fieldset class="checks arte-formato-b"><legend>Formato</legend>${radio("foto", "Foto única")}${radio("carrossel", podeCarrossel ? `Carrossel (a capa + ${cartoes.length} cartões)` : "Carrossel", !podeCarrossel)}${radio("reel", "Reel")}
       ${podeCarrossel ? "" : `<span class="sub arte-sem-cartoes">Para o carrossel, gere o kit das redes (bloco 4): os cartões saem dele.</span>`}</fieldset>
-    ${formato === "reel" ? reel : `
+    ${formato === "reel" ? blocoReelArte(c, imagem, ed) : `
     <div class="rotulo-arte">Molde <span class="sub">(o Padrão do Radar e ${moldes.length} moldes; vale para o Instagram e o Facebook — o site usa a imagem da publicação)</span></div>
     <div class="story-galeria arte-galeria" id="arte-galeria-${id}">
       <button type="button" data-acao="arte-molde" data-id="${id}" data-molde="" aria-pressed="${!est}">${temImg ? `<img class="arte-mini-padrao" src="${h(imagem)}" alt="">` : `<span class="arte-mini-padrao"></span>`}Padrão do Radar</button>
@@ -1224,21 +1221,154 @@ function blocoArteB(c, imagem, ed){
 }
 /* v0.150.0: os Textos da arte — o título, o apoio (no molde) e os cartões (no carrossel), puxados do texto aprovado e do kit, e ajustáveis
    aqui para a arte (E.arteTextos: fica na tela, como o molde; o site usa sempre o texto aprovado). "Título em letras maiúsculas", no molde. */
-function blocoTextosArte(c, est, carrossel, ed){
+function blocoTextosArte(c, est, carrossel, ed, reel = false){
   const id = c.id, tx = textosDaArte(c), des = ed ? "" : " disabled";
   const campo = (rot, idc, campo, valor, linhas, i = "") => `<label for="${idc}">${rot}</label><textarea id="${idc}" class="arte-texto" data-id="${id}" data-campo="${campo}"${i !== "" ? ` data-i="${i}"` : ""} rows="${linhas}" maxlength="${campo === "titulo" ? 200 : 400}"${des}>${h(valor)}</textarea>`;
   return `<details class="arte-textos-b" id="arte-textos-${id}"${(E.arteTextosAberto || {})[id] ? " open" : ""}><summary><b>Textos da arte</b> <span class="sub">(${tx.editado ? "ajustados aqui para a arte" : `puxados do texto${c.status === "aprovado" ? " aprovado" : ""}${carrossel ? " e do kit" : ""}`})</span></summary>
     ${campo("Título na arte", `arte-titulo-${id}`, "titulo", tx.titulo, 2)}
-    ${est ? campo("Texto de apoio (opcional; aparece abaixo do título)", `arte-apoio-${id}`, "apoio", tx.apoio, 2) : ""}
+    ${est || reel ? campo(`Texto de apoio (opcional; aparece abaixo do título${reel ? " e a narração lê" : ""})`, `arte-apoio-${id}`, "apoio", tx.apoio, 2) : ""}
     ${carrossel ? tx.cartoes.map((x, i) => `<fieldset class="arte-cartao"><legend>Lâmina ${i + 2}</legend>${campo("Título", `arte-ct-${id}-${i}`, "ctitulo", x.titulo, 1, i)}${campo("Texto", `arte-cx-${id}-${i}`, "ctexto", x.texto, 2, i)}</fieldset>`).join("") : ""}
-    ${est ? `<label class="check arte-caps-b"><input type="checkbox" class="arte-caps" data-id="${id}"${est.caps ? " checked" : ""}${des}> Título em letras maiúsculas</label>` : ""}
+    ${est && !reel ? `<label class="check arte-caps-b"><input type="checkbox" class="arte-caps" data-id="${id}"${est.caps ? " checked" : ""}${des}> Título em letras maiúsculas</label>` : ""}
     ${ed ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="arte-puxar" data-id="${id}"${tx.editado ? "" : " disabled"}>↻ Puxar de novo do texto aprovado</button></div>` : ""}
-    <p class="sub" style="margin:4px 0 0">Vale só na arte do Instagram e do Facebook, e fica na tela (como o molde). O site usa sempre o texto aprovado; mudou o texto? Salve: a arte acompanha, se você não a ajustou aqui.</p></details>`;
+    <p class="sub" style="margin:4px 0 0">Vale só na arte${reel ? " e no reel" : ""} do Instagram e do Facebook, e fica na tela (como o molde). O site usa sempre o texto aprovado; mudou o texto? Salve: a arte acompanha, se você não a ajustou aqui.</p></details>`;
 }
+/* v0.150.0: o Reel no bloco Arte — um dos moldes da notícia, animado, com os textos da arte (o título e o apoio), a imagem da notícia de
+   fundo (nos moldes com esse lugar), as cores, a animação do texto, a duração, a música, a narração (lê o título e o apoio), o zoom lento e o
+   efeito de fundo. A escolha fica na tela (E.reelArte, como o molde); a prévia anima ao vivo e o vídeo (1080 × 1920) baixa com som, depois
+   de aprovar o texto e sem nada em vermelho nas conferências. O reel com o roteiro de cenas continua na Pauta ("Criar peça de reel na Pauta"). */
+const REEL_ARTE = {raf:0, id:0, t0:0, st:null};
+function reelArteCfg(c){
+  const x = (E.reelArte || {})[c.id] || {}, base = estiloRedeDe(c.id);
+  const m = SM.M[storyMoldeNaNoticia(x.molde) ? x.molde : base?.molde || ESTILO_REDE_INICIAL(c)];
+  const dur = Math.min(15, Math.max(4, Math.round(Number(x.dur) || m.padrao.dur)));
+  return {molde:m.id, paleta:SM.PAL[x.paleta] ? x.paleta : base?.paleta || m.padrao.paleta, anim:SM.ANIM[x.anim] ? x.anim : m.padrao.anim, dur,
+    musica:STORY_MUSICAS[x.musica] ? x.musica : "calma", voz:STORY_VOZES[x.voz] ? x.voz : "nenhuma",
+    zoom:m.campos.includes("zoom") ? (x.zoom ?? !!m.padrao.zoom) : false, efeito:m.campos.includes("efeito") ? (x.efeito ?? !!m.padrao.efeito) : false,
+    caps:x.caps ?? !!base?.caps};
+}
+/* O Story do reel: o rótulo, a nota (a fonte) e o botão do "Criar Story desta notícia", no molde escolhido, com os textos da arte */
+function reelArteStory(c){
+  const cfg = reelArteCfg(c), m = SM.M[cfg.molde], tx = textosDaArte(c), base = storyDaNoticiaDados(c).story;
+  const st = storyTrocarMolde(base, m.id);
+  const d = storyDados(m, {...st.d, titulo:tx.titulo, apoio:tx.apoio, paleta:cfg.paleta, anim:cfg.anim, dur:cfg.dur, caps:cfg.caps, musica:cfg.musica, voz:cfg.voz,
+    ...(m.campos.includes("zoom") ? {zoom:cfg.zoom} : {}), ...(m.campos.includes("efeito") ? {efeito:cfg.efeito} : {}), ...(storyUsaPessoa(m) ? {pessoa:"nenhuma"} : {})}, false);
+  return {molde:m.id, d, fotos:{pessoa:null, fundo:null}};
+}
+/* a imagem da notícia de fundo (nos moldes com esse lugar); nunca no lugar da pessoa */
+async function reelArteImagens(capa){
+  await storyMontarImagens({fotos:{pessoa:null, fundo:null}});
+  const img = /^data:image\/(jpeg|png|webp);base64,/.test(capa || "") ? await storyCarregar(capa) : null;
+  REEL_ARTE.img = img && img.naturalWidth ? img : null;
+}
+const reelArteFundo = () => { for(const k of ["escritorio", "natal", "fotoDupla", "fotoGrupo"]) SM.IMG[k] = REEL_ARTE.img || undefined; };
+function blocoReelArte(c, imagem, ed){
+  const id = c.id, cfg = reelArteCfg(c), m = SM.M[cfg.molde], moldes = STORY_GRUPOS.flatMap(([, ids]) => ids.filter(storyMoldeNaNoticia));
+  const aprovado = c.status === "aprovado";
+  const sel = (campo, rot, ops, v) => `<div><label for="arte-reel-${campo}-${id}">${rot}</label><select id="arte-reel-${campo}-${id}" class="arte-reel-campo" data-id="${id}" data-campo="${campo}">${ops.map(([k, n]) =>
+    `<option value="${k}"${String(k) === String(v) ? " selected" : ""}>${h(n)}</option>`).join("")}</select></div>`;
+  const chk = (campo, rot, v) => `<label class="check"><input type="checkbox" class="arte-reel-campo" id="arte-reel-${campo}-${id}" data-id="${id}" data-campo="${campo}"${v ? " checked" : ""}> ${rot}</label>`;
+  const durs = Array.from({length:12}, (_, k) => [k + 4, `${k + 4} segundos`]);
+  return `<div class="arte-reel-b" id="arte-reel-${id}" data-id="${id}">
+    <div class="rotulo-arte">Molde do reel <span class="sub">(${moldes.length} moldes, cada um com a amostra desta notícia; a imagem da publicação entra de fundo nos moldes que têm esse lugar)</span></div>
+    <div class="story-galeria arte-galeria" id="arte-reel-galeria-${id}">${moldes.map(k => `<button type="button" data-acao="arte-reel-molde" data-id="${id}" data-molde="${k}" aria-pressed="${k === cfg.molde}">
+      <canvas width="180" height="320" data-arte-reel-mini="${k}" aria-hidden="true"></canvas>${h(SM.M[k].nome)}</button>`).join("")}</div>
+    <div class="story-grade arte-reel-grade">
+      <div><div class="story-tela"><canvas width="540" height="960" id="arte-reel-canvas-${id}" class="arte-reel-canvas" data-id="${id}" role="img" aria-label="Prévia do reel no molde ${h(m.nome)}"></canvas></div>
+        <div class="acoes"><button class="btn peq sec" type="button" data-acao="arte-reel-repetir" data-id="${id}">↻ Repetir</button>
+          <button class="btn peq sec" type="button" data-acao="arte-reel-tocar" data-id="${id}">▶ Com som</button></div></div>
+      <div>
+        <div class="grade">${sel("paleta", "Cores", Object.entries(SM.PAL).map(([k, p]) => [k, p.nome]), cfg.paleta)}
+          ${sel("anim", "Animação do texto", Object.entries(SM.ANIM), cfg.anim)}
+          ${sel("dur", "Duração", durs, cfg.dur)}</div>
+        <div class="grade">${sel("musica", "Música", Object.entries(STORY_MUSICAS), cfg.musica)}
+          ${sel("voz", "Narração (lê o título e o apoio)", Object.entries(STORY_VOZES), cfg.voz)}</div>
+        <div class="checks arte-reel-checks">${chk("caps", "Título em letras maiúsculas", cfg.caps)}
+          ${m.campos.includes("zoom") ? chk("zoom", "Zoom lento na foto", cfg.zoom) : ""}
+          ${m.campos.includes("efeito") ? chk("efeito", "Efeito de fundo (neve ou brilhos)", cfg.efeito) : ""}</div>
+        ${blocoTextosArte(c, null, false, ed, true)}
+        <h4 style="margin:12px 0 2px">Conferências</h4><ul class="story-confs" id="arte-reel-confs-${id}" aria-live="polite"></ul>
+        <div class="acoes">${aprovado && ed ? `<button class="btn verde" type="button" data-acao="arte-reel-video" data-id="${id}">Baixar o vídeo do reel (1080 × 1920)</button>` : ""}
+          <span class="sub" id="arte-reel-andamento-${id}" role="status" aria-live="polite"></span></div>
+        ${!aprovado ? `<p class="sub arte-reel-aprovar">O vídeo baixa depois de aprovar o texto (bloco 2).</p>` : ed ? "" : `<p class="sub">Só quem edita baixa o vídeo do reel.</p>`}
+        <p class="sub">Poste pelo celular, como Reel do Instagram e do Facebook. A narração usa a voz do Azure (Microsoft): só o título e o apoio saem do Radar para virar áudio; a música é feita no próprio navegador.</p>
+        <div class="aviso info arte-reel">Reel com roteiro de cenas (a fala de cada cena, a foto da pessoa tirada do vídeo dela): monte na Pauta, a partir do roteiro do kit das redes (bloco 4).
+          ${!aprovado ? "Depois de aprovar o texto, o botão “Criar peça de reel na Pauta” fica em “Levar adiante” (bloco 2)."
+            : ed && ehAdmin() ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="ir" data-alvo="#levar-${id}">Criar peça de reel na Pauta</button></div>` : "Só o administrador cria a peça de reel na Pauta."}</div>
+      </div></div></div>`;
+}
+/* as conferências do reel (as mesmas do Story: o texto que coube, a zona segura, a identificação legal, os números da notícia, o som) */
+function reelArteConferir(id){
+  const d = (E.conteudoDados || {})[id], ul = $(`#arte-reel-confs-${id}`); if(!d || !REEL_ARTE.st) return [];
+  reelArteFundo();
+  const confs = conferirStory(REEL_ARTE.st, {conferidas:storyDaNoticiaDados(d.c).conferidas}), ic = {ok:"✓", warn:"!", err:"×"};
+  if(ul) ul.innerHTML = confs.map(([s, t, x]) => `<li class="${s}"><i aria-hidden="true">${ic[s]}</i><div><b>${h(t)}</b> <span>${h(x)}</span></div></li>`).join("");
+  return confs;
+}
+/* monta o reel aberto: as amostras dos moldes (com o título da notícia), a prévia animada e as conferências */
+async function montarReelArte(box){
+  const id = Number(box.dataset.id), d = (E.conteudoDados || {})[id]; if(!d) return;
+  await reelArteImagens(d.capa); await storyLogos();
+  REEL_ARTE.id = id; REEL_ARTE.st = reelArteStory(d.c); REEL_ARTE.t0 = performance.now();
+  reelArteFundo();
+  for(const cv of box.querySelectorAll("[data-arte-reel-mini]")){
+    const st = {...REEL_ARTE.st, molde:cv.dataset.arteReelMini}, m = SM.M[st.molde];
+    desenharStory(cv, {...st, d:storyDados(m, {...REEL_ARTE.st.d, ...(storyUsaPessoa(m) ? {pessoa:"nenhuma"} : {})}, false)}, +REEL_ARTE.st.d.dur + 2);
+  }
+  reelArteConferir(id);
+  cancelAnimationFrame(REEL_ARTE.raf);
+  const quadro = () => {
+    const cv = $(`#arte-reel-canvas-${REEL_ARTE.id}`); if(!cv || !REEL_ARTE.st){ REEL_ARTE.raf = 0; return; }
+    const dur = +REEL_ARTE.st.d.dur + 1.5, t = ((performance.now() - REEL_ARTE.t0) / 1000);
+    reelArteFundo(); desenharStory(cv, REEL_ARTE.st, t < 0 ? 0 : t % dur);
+    REEL_ARTE.raf = requestAnimationFrame(quadro);
+  };
+  REEL_ARTE.raf = requestAnimationFrame(quadro);
+}
+/* uma escolha do reel: refaz o Story, a amostra do molde e as conferências (sem redesenhar o bloco, menos ao trocar o molde) */
+function reelArteMudou(id, recomecar = true){
+  const d = (E.conteudoDados || {})[id]; if(!d || REEL_ARTE.id !== id) return;
+  REEL_ARTE.st = reelArteStory(d.c); if(recomecar) REEL_ARTE.t0 = performance.now();
+  const mini = $(`#arte-reel-${id} [data-arte-reel-mini="${REEL_ARTE.st.molde}"]`);
+  if(mini){ reelArteFundo(); desenharStory(mini, REEL_ARTE.st, +REEL_ARTE.st.d.dur + 2); }
+  reelArteConferir(id);
+}
+Object.assign(STORY.acoes, {
+  "arte-reel-molde": el => { const id = Number(el.dataset.id); if(!storyMoldeNaNoticia(el.dataset.molde)) return;
+    const x = (E.reelArte ||= {})[id] ||= {}; x.molde = el.dataset.molde; delete x.anim; delete x.zoom; delete x.efeito; redesenharArteB(id); },
+  "arte-reel-repetir": () => { REEL_ARTE.t0 = performance.now(); },
+  "arte-reel-tocar": async el => { const id = Number(el.dataset.id), st = REEL_ARTE.id === id && REEL_ARTE.st; if(!st) return; storyPararSom();
+    const ac = storyNovoAudio(st.d);
+    if(!ac) return recado("Escolha a música ou a narração para ouvir o reel com som.", "aviso");
+    const som = await storySomDoStory(st, t => recado(t));
+    if(!(await storyAudioPronto(ac))) throw new ErroApi("O navegador não liberou o som: clique de novo em “Com som”.");
+    const t0 = storyAgendarSom(ac, ac.destination, som);
+    STORY_SOM.tocando = ac; REEL_ARTE.t0 = performance.now() + (t0 - ac.currentTime) * 1000;
+    setTimeout(() => { if(STORY_SOM.tocando === ac) storyPararSom(); }, (som.dur + 1) * 1000); },
+  "arte-reel-video": async el => { const id = Number(el.dataset.id), d = (E.conteudoDados || {})[id], and = $(`#arte-reel-andamento-${id}`);
+    if(!d || REEL_ARTE.id !== id || !REEL_ARTE.st) throw new ErroApi("Abra o bloco Arte de novo.");
+    if(d.c.status !== "aprovado") throw new ErroApi("Aprove o texto antes de baixar o vídeo do reel.");
+    const st = REEL_ARTE.st, erros = reelArteConferir(id).filter(x => x[0] === "err");
+    if(erros.length) throw new ErroApi("Corrija o que está em vermelho nas Conferências do reel antes de baixar.");
+    const ac = storyNovoAudio(st.d);
+    if(and) and.textContent = `Gravando o vídeo (${st.d.dur} s)…`;
+    try{ reelArteFundo();
+      const b = await gravarVideoStory(st, undefined, t => { if(and) and.textContent = t; }, ac);
+      storyBaixar(b, `reel-noticia-${id}-${SM.M[st.molde].id}.${b.type === "video/mp4" ? "mp4" : "webm"}`);
+      recado(`Vídeo do reel baixado (${b.type === "video/mp4" ? "MP4" : "WebM"}, 1080 × 1920${b.comSom ? ", com som" : ""}). Poste pelo celular, como Reel do Instagram e do Facebook.`); }
+    finally{ if(and) and.textContent = ""; } }});
+STORY.navegacao.push("arte-reel-molde", "arte-reel-repetir", "arte-reel-tocar");
+document.addEventListener("change", ev => {
+  const t = ev.target; if(!t?.matches?.(".arte-reel-campo")) return;
+  const id = Number(t.dataset.id), x = (E.reelArte ||= {})[id] ||= {}, k = t.dataset.campo;
+  x[k] = t.type === "checkbox" ? t.checked : k === "dur" ? Number(t.value) : t.value;
+  if(!x.molde) x.molde = reelArteCfg((E.conteudoDados || {})[id]?.c || {id}).molde;
+  reelArteMudou(id, ["anim", "dur", "zoom", "efeito"].includes(k));
+});
 /* desenha as amostras dos moldes e as lâminas do bloco Arte aberto (ou de todos, sem raiz) */
 function montarArteB(raiz = document){
   for(const box of raiz.querySelectorAll(".arte-b")){
     const id = Number(box.dataset.id), d = (E.conteudoDados || {})[id]; if(!d) continue;
+    const reel = box.querySelector(".arte-reel-b"); if(reel){ montarReelArte(reel).catch(() => {}); continue; }      // v0.150.0
     const est = estiloRedeDe(id);
     storyLogos().then(() => { for(const cv of box.querySelectorAll("[data-arte-mini]")){ const m = SM.M[cv.dataset.arteMini];
       desenharStory(cv, {molde:m.id, d:{...m.padrao, paleta:est?.paleta || m.padrao.paleta, tel:STORY_FONE.tel, end1:STORY_FONE.end1, end2:STORY_FONE.end2, legal:true}, fotos:{}}, +m.padrao.dur + 2); } }).catch(() => {});
@@ -1275,7 +1405,8 @@ function redesenharArteB(id){
   const box = $(`#arte-b-${id}`), d = (E.conteudoDados || {})[id]; if(!box || !d) return;
   box.outerHTML = blocoArteB(d.c, d.capa, podeEditar());
   const est = estiloRedeDe(id), fmt = (E.formatoRede || {})[id], resumo = $(`#bloco-arte-${id} .resumo-b`);     // o resumo do bloco acompanha
-  if(resumo && /^data:image\//.test(d.capa || "")) resumo.textContent = (est ? "Molde " + SM.M[est.molde].nome : "Padrão do Radar") + (fmt === "carrossel" ? " · carrossel" : fmt === "reel" ? " · reel" : " · foto única");
+  if(resumo && /^data:image\//.test(d.capa || "")) resumo.textContent = fmt === "reel" ? "Reel no molde " + SM.M[reelArteCfg(d.c).molde].nome
+    : (est ? "Molde " + SM.M[est.molde].nome : "Padrão do Radar") + (fmt === "carrossel" ? " · carrossel" : " · foto única");
   montarArteB($(`#arte-b-${id}`).parentElement);
 }
 STORY.acoes["arte-molde"] = el => {
@@ -1294,7 +1425,8 @@ document.addEventListener("input", ev => {
   if(t.dataset.campo === "titulo" || t.dataset.campo === "apoio") x[t.dataset.campo] = t.value;
   else { const k = x.cartoes[Number(t.dataset.i)]; if(k) k[t.dataset.campo === "ctitulo" ? "titulo" : "texto"] = t.value; }
   const puxar = $(`#arte-textos-${id} [data-acao=arte-puxar]`); if(puxar) puxar.disabled = false;
-  clearTimeout(ARTE_DIGITA[id]); ARTE_DIGITA[id] = setTimeout(() => desenharLaminasArteB(id, d.c, d.capa).catch(() => {}), 450);
+  clearTimeout(ARTE_DIGITA[id]); ARTE_DIGITA[id] = setTimeout(() => { if($(`#arte-reel-${id}`)) return reelArteMudou(id, false);
+    desenharLaminasArteB(id, d.c, d.capa).catch(() => {}); }, 450);
 });
 document.addEventListener("toggle", ev => { if(ev.target?.matches?.("details.arte-textos-b")) (E.arteTextosAberto ||= {})[ev.target.id.replace("arte-textos-", "")] = ev.target.open; }, true);
 document.addEventListener("change", ev => {

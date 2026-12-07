@@ -1,4 +1,14 @@
-# Radar Artecon — Relatório de testes (v0.149.0)
+# Radar Artecon — Relatório de testes (v0.150.0)
+
+**v0.150.0 — A Arte com os textos ajustáveis e o Reel com os moldes animados (só tela)**
+(07/12/2026): `test_radar_telas.py` — `test_textos_da_arte_editaveis_e_titulo_em_maiusculas_v150`: os Textos da arte vêm do texto
+aprovado (o título; o apoio vazio), digitar redesenha as lâminas sem recarregar (o cursor fica no campo), o que vai ao ar é o mesmo da
+prévia (laminasDaNoticia), “Título em letras maiúsculas” no molde, os 3 cartões do carrossel ajustáveis um a um e “Puxar de novo”
+desfaz; o texto do site não muda nem fica “alterado”. `test_reel_no_bloco_arte_moldes_animados_v150`: no formato Reel, a galeria com
+os 18 moldes da notícia, a prévia animada (dois quadros diferentes), as conferências, a troca do molde (o resumo do bloco vira “Reel no
+molde Alerta”), as cores, a duração, a animação, a música e as maiúsculas mudando o Story na hora, o apoio digitado indo ao reel, sem
+rolagem lateral no celular; sem aprovar, sem o botão do vídeo; aprovado e tudo verde, o vídeo baixa (MP4 ou WebM, 1080 × 1920) e
+“Criar peça de reel na Pauta” continua. Nada vai ao banco.
 
 **v0.149.0 — A tela do assunto no Modelo B: quatro blocos, prévia e Publicar ao lado (só tela)**
 (06/12/2026): `test_radar_telas.py` — `test_assunto_no_modelo_b_blocos_previa_e_arte_v149`: os quatro blocos na ordem, um aberto de

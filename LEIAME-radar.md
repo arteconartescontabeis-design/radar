@@ -1,4 +1,4 @@
-# Radar Artecon — v0.149.0
+# Radar Artecon — v0.150.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,12 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.150.0 completa o bloco **Arte**: os **Textos da arte** (o título, o apoio e os cartões, puxados do texto aprovado e do kit e
+ajustáveis só para a arte, com “Título em letras maiúsculas” no molde e “↻ Puxar de novo do texto aprovado”) e o formato **Reel** com a
+galeria dos moldes (a amostra com o título da notícia), a prévia animada ao vivo, as cores, a animação, a duração, a música, a narração,
+o zoom lento, o efeito de fundo, as conferências e “Baixar o vídeo do reel (1080 × 1920)” depois de aprovar. Tudo fica na tela (como o
+molde); o site usa sempre o texto aprovado; o reel com roteiro de cenas continua na Pauta.
 
 A v0.149.0 remodela a **tela do assunto** (Modelo B, aprovado na demonstração): quatro blocos que abrem um de cada vez — **1. Fonte
 e preparo**, **2. Texto**, **3. Arte** e **4. Legendas** —, cada um fechado com o resumo do que foi feito e “Ajustar”, o contador “x de 4
@@ -3342,6 +3348,12 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.149.0 para a v0.150.0** (**só a tela**). Supõe a v0.149.0 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: abra um assunto com imagem, bloco 3 (Arte) — ajuste o título em “Textos da arte” e veja a prévia mudar; marque **Reel**,
+   troque o molde e as cores e veja a prévia animada; com o texto aprovado, baixe o vídeo do reel.
 
 **Da v0.148.2 para a v0.149.0** (**só a tela**). Supõe a v0.148.2 instalada:
 

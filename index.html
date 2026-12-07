@@ -270,6 +270,7 @@ details.mais-fonte .painel{margin:10px 0 0}
 .lateral-b .rede-montagem{grid-template-columns:minmax(0,1fr)}
 .assunto-b:has(details.bloco-b[data-bloco=arte][open]) #previa-b{display:none}
 .arte-textos-b{margin:10px 0 0;border:1px solid var(--linha);border-radius:8px;padding:8px 12px;background:#fff} .arte-textos-b summary{cursor:pointer}
+.arte-reel-checks label{display:inline-flex;gap:4px;align-items:center;margin:6px 14px 0 0} .arte-reel-grade{margin-top:10px}
 .arte-textos-b textarea{width:100%;box-sizing:border-box} .arte-cartao{border:1px solid var(--linha);border-radius:8px;margin:8px 0 0;padding:4px 10px 8px}
 .arte-galeria{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));max-height:340px;overflow:auto;padding:2px}
 .arte-mini-padrao{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;margin-bottom:3px;background:var(--azul-claro)}
@@ -564,22 +565,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.149.0"></script>
-<script src="radar-video.js?v=0.149.0"></script>
-<script src="radar-stories.js?v=0.149.0"></script>
-<script src="radar-setor.js?v=0.149.0"></script>
-<script src="radar-respostas.js?v=0.149.0"></script>
+<script src="radar-pauta.js?v=0.150.0"></script>
+<script src="radar-video.js?v=0.150.0"></script>
+<script src="radar-stories.js?v=0.150.0"></script>
+<script src="radar-setor.js?v=0.150.0"></script>
+<script src="radar-respostas.js?v=0.150.0"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.149.0";
+const VERSAO = "0.150.0";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.150.0", "07/12/2026", [
+    "<b>A Arte ganhou os textos e o Reel</b>. No bloco 3 (Arte), os <b>Textos da arte</b> — o título, o texto de apoio (no molde) e os cartões (no carrossel) — vêm do texto aprovado e do kit e podem ser ajustados só para a arte, com a prévia mudando enquanto você digita; “Título em letras maiúsculas” vale no molde e “↻ Puxar de novo do texto aprovado” desfaz. No formato <b>Reel</b>, a galeria dos moldes mostra a amostra com o título da notícia, a <b>prévia anima ao vivo</b> e ao lado ficam as cores, a animação do texto, a duração, a música, a narração (lê o título e o apoio), as maiúsculas, o zoom lento e o efeito de fundo, com as conferências do Story; aprovado o texto e tudo verde, <b>“Baixar o vídeo do reel (1080 × 1920)”</b> baixa o vídeo para postar pelo celular. O reel com roteiro de cenas continua na Pauta. As escolhas ficam na tela, como o molde; o site usa sempre o texto aprovado.",
+    "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
   ["0.149.0", "06/12/2026", [
     "<b>A tela do assunto, mais simples: quatro blocos, um de cada vez</b>. O assunto agora segue em <b>1. Fonte e preparo</b>, <b>2. Texto</b>, <b>3. Arte</b> e <b>4. Legendas</b>: abre um bloco de cada vez, o que já está pronto fecha com o resumo e o botão “Ajustar”, e no alto aparece “x de 4 prontos” e o <b>Próximo passo</b>. Ao lado ficam a <b>prévia</b> (site, Instagram e Facebook) e o quadro <b>Publicar</b>. Na Fonte, “Mais opções da fonte” guarda a Conferência das Diretrizes; no Texto, os botões ficam juntos (com “Criar assunto com IA”) e as análises ficam em “Ver as análises do texto”; na <b>Arte</b>, escolha o formato (foto única, carrossel ou reel), o molde na galeria (cada um com a amostra) e as cores, e a prévia das lâminas muda na hora; nas Legendas, “↻ Regerar com IA”. Copiar para o site, Story, Reel e registrar o link ficam em “Levar adiante”. “Mostrar tudo numa página” continua.",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
@@ -4290,7 +4294,8 @@ function blocoConteudo(c, pubs, ed, imagem, pronto, fontes, categoria, urlFonte 
   const abrirAnalises = (E.analisesAbertas || {})[c.id] ?? (!!cvx && cvx.itens.some(i => i.situacao === "nao_atende"));
   const resumoTexto = `${h(ROTULOS.conteudo[c.status] || c.status)}${analise ? " (texto para análise)" : ""}${c.aprovado_em && c.status === "aprovado" ? " em " + dataHora(c.aprovado_em) : ""} · “${h(String(c.titulo || "").slice(0, 60))}${String(c.titulo || "").length > 60 ? "…" : ""}”`;
   const estB = typeof estiloRedeDe === "function" ? estiloRedeDe(c.id) : null;
-  const resumoArte = ok.arte ? (estB ? "Molde " + h(SM.M[estB.molde].nome) : "Padrão do Radar") + ((E.formatoRede || {})[c.id] === "carrossel" ? " · carrossel" : (E.formatoRede || {})[c.id] === "reel" ? " · reel" : " · foto única") : "Sem imagem ainda";
+  const resumoArte = !ok.arte ? "Sem imagem ainda" : (E.formatoRede || {})[c.id] === "reel" && typeof reelArteCfg === "function" ? "Reel no molde " + h(SM.M[reelArteCfg(c).molde].nome)
+    : (estB ? "Molde " + h(SM.M[estB.molde].nome) : "Padrão do Radar") + ((E.formatoRede || {})[c.id] === "carrossel" ? " · carrossel" : " · foto única");
   const resumoLeg = analise ? "" : kitDe(c) ? "Instagram e Facebook prontas (kit da IA)" : "Montadas pelo Radar a partir do texto (sem kit da IA)";
   return `<form class="conteudo-b${opc.vez ? "" : " grupo-b painel"}" data-form="conteudo" data-id="${c.id}" data-lido="${h(c.atualizado_em)}"${imagem ? ` data-tem-imagem="1"` : ""}${c.ilustracao_id ? ` data-ilustracao="1"` : ""}${c.ilustracao_id && !iaGuardadaComAviso(c) ? ` data-ia-antiga="1"` : ""}${imagemDaIA(c) ? ` data-imagem-ia="1"` : ""}${E.capaDesenhada?.has(c.imagem_id) ? ` data-capa-titulo="1"` : ""}${c.status === "aprovado" ? ` data-aprovado="1"` : ""} data-copiados="${autorizada ? 0 : vermelho.length}"${semCredito && daTela.length ? ` data-falta-fonte="1"` : ""}${pagas.length ? ` data-pagas="1"` : ""}${autorizada ? ` data-copia-autorizada="1"` : ""} data-categoria-site="${h(CATEGORIA_SITE[categoria] || "")}" data-fonte-url="${h(urlFonte)}"${informativo ? ` data-informativo="${liberado ? "autorizado" : "aguardando"}"` : ""}${analise || c.status === "aprovado" ? "" : ` data-conferencia="${travaConferencia ? "falta" : "ok"}"`}>
     ${blocoB("texto", "texto-" + c.id, 2, "Texto", ok.texto, resumoTexto, tudo || aberto === "texto", `

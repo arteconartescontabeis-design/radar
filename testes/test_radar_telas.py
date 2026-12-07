@@ -403,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.149.0"
+    assert pagina.inner_text(".versao") == "v0.150.0"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.149.0" and data == "06/12/2026" and len(itens) == 2
+    assert topo == pagina.evaluate("VERSAO") == "0.150.0" and data == "07/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2478,7 +2478,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.149.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.150.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3407,7 +3407,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.149.0" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.150.0" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -15208,4 +15208,74 @@ def test_textos_da_arte_editaveis_e_titulo_em_maiusculas_v150(pagina, limpo):
     assert pagina.evaluate(f"!!(E.arteTextos || {{}})[{c}]") is False
     assert pagina.locator(f"form[data-form=conteudo][data-id='{c}'] [data-acao=salvar-conteudo]").count() == 1
     assert pagina.evaluate(f"sujo(document.querySelector(\"form[data-form=conteudo][data-id='{c}']\"))") is False   # não é alteração do texto
+    assert limpo.execute("select titulo from radar_conteudos where id = %s", (c,)).fetchone()[0] == "Informativo de teste"
+
+
+def test_reel_no_bloco_arte_moldes_animados_v150(pagina, pauta):
+    """v0.150.0: no bloco Arte, o formato Reel traz a galeria dos moldes da notícia (cada um com a amostra do título), a prévia animada
+    ao vivo (muda na hora ao trocar o molde, as cores, a animação, a duração), a música, a narração, as maiúsculas, os textos da arte
+    (o título e o apoio) e as conferências do Story. O vídeo (1080 × 1920) baixa depois de aprovar; nada vai ao banco. O reel com o
+    roteiro de cenas continua na Pauta."""
+    limpo = pauta                                                                                   # com o CNPJ e o CRC (a identificação legal)
+    a, c = pronto_para_o_site(limpo)
+    com_imagem(limpo, c)
+    com_kit_v42(limpo, c)
+    por_etapas(pagina)
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_assunto(pagina, "Informativo de teste")
+    pagina.click(f"#bloco-arte-{c} > summary")
+    pagina.wait_for_selector(f"#arte-galeria-{c}")
+    pagina.check(f"#arte-b-{c} .arte-formato[value=reel]")
+    pagina.wait_for_selector(f"#arte-reel-{c}")
+    n = pagina.evaluate("Object.keys(SM.M).filter(storyMoldeNaNoticia).length")
+    assert pagina.locator(f"#arte-reel-galeria-{c} [data-acao=arte-reel-molde]").count() == n
+    assert pagina.locator(f"#arte-reel-galeria-{c} [aria-pressed=true]").count() == 1
+    assert pagina.locator(f"#arte-reel-{c} .arte-reel-aprovar").count() == 1                  # ainda não aprovado: sem o botão do vídeo
+    assert pagina.locator(f"#arte-reel-{c} [data-acao=arte-reel-video]").count() == 0
+    # a prévia anima: dois quadros diferentes
+    pagina.wait_for_function("() => !!REEL_ARTE.st && REEL_ARTE.raf > 0")
+    pagina.evaluate("() => { REEL_ARTE.t0 = performance.now(); }")
+    pagina.wait_for_timeout(300); q1 = pagina.evaluate(f"document.querySelector('#arte-reel-canvas-{c}').toDataURL()")
+    pagina.wait_for_timeout(900); q2 = pagina.evaluate(f"document.querySelector('#arte-reel-canvas-{c}').toDataURL()")
+    assert q1 != q2
+    assert pagina.locator(f"#arte-reel-confs-{c} li").count() >= 5
+    # trocar o molde: a prévia segue o molde escolhido e o resumo do bloco acompanha
+    pagina.click(f"#arte-reel-galeria-{c} [data-molde=alerta]")
+    pagina.wait_for_selector(f"#arte-reel-galeria-{c} [data-molde=alerta][aria-pressed=true]")
+    pagina.wait_for_function("() => REEL_ARTE.st?.molde === 'alerta'")
+    assert "Reel no molde Alerta" in pagina.inner_text(f"#bloco-arte-{c} .resumo-b")
+    # as opções mudam o Story do reel na hora
+    pagina.select_option(f"#arte-reel-paleta-{c}", "festivo")
+    pagina.select_option(f"#arte-reel-dur-{c}", "6")
+    pagina.select_option(f"#arte-reel-anim-{c}", "maquina")
+    pagina.select_option(f"#arte-reel-musica-{c}", "nenhuma")
+    pagina.check(f"#arte-reel-caps-{c}")
+    d = pagina.evaluate("REEL_ARTE.st.d")
+    assert (d["paleta"], d["dur"], d["anim"], d["musica"], d["caps"]) == ("festivo", 6, "maquina", "nenhuma", True)
+    assert d["titulo"] == "Informativo de teste"
+    # os textos da arte: o título e o apoio vão para o reel (e para a narração)
+    pagina.click(f"#arte-textos-{c} > summary")
+    pagina.fill(f"#arte-apoio-{c}", "Veja o que muda")
+    pagina.wait_for_function("() => REEL_ARTE.st.d.apoio === 'Veja o que muda'")
+    assert pagina.evaluate("document.activeElement.id") == f"arte-apoio-{c}"
+    assert pagina.locator(f"#arte-textos-{c} .arte-caps").count() == 0                       # as maiúsculas ficam nas opções do reel
+    pagina.set_viewport_size({"width": 375, "height": 740})
+    assert sem_rolagem_lateral(pagina)
+    pagina.set_viewport_size({"width": 1280, "height": 900})
+    # aprovado: o vídeo baixa (MP4 ou WebM)
+    with como("authenticated", EDITOR) as x:
+        x.execute("update radar_conteudos set status = 'aprovado' where id = %s", (c,))
+    pagina.evaluate(f"() => {{ E.conteudoDados[{c}].c.status = 'aprovado'; redesenharArteB({c}); }}")
+    pagina.wait_for_selector(f"#arte-reel-{c} [data-acao=arte-reel-video]")
+    pagina.wait_for_function("() => REEL_ARTE.st?.d?.paleta === 'festivo'")                     # a escolha ficou na tela
+    pagina.screenshot(path=str(FOTOS / "150-reel-no-bloco-arte.png"), full_page=True)
+    assert pagina.locator(f"#arte-reel-confs-{c} li.err").count() == 0
+    with pagina.expect_download(timeout=60000) as dl:
+        pagina.click(f"#arte-reel-{c} [data-acao=arte-reel-video]")
+    nome = dl.value.suggested_filename
+    assert nome.startswith(f"reel-noticia-{c}-alerta.") and nome.rsplit(".", 1)[1] in ("mp4", "webm")
+    assert Path(dl.value.path()).stat().st_size > 10000
+    pagina.wait_for_selector("#recado >> text=Vídeo do reel baixado")
+    assert pagina.locator(f"#arte-reel-{c} .arte-reel >> text=Criar peça de reel na Pauta").count() == 1
     assert limpo.execute("select titulo from radar_conteudos where id = %s", (c,)).fetchone()[0] == "Informativo de teste"
