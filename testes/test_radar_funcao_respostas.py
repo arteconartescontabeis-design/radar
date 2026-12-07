@@ -453,8 +453,9 @@ def test_registro_fica_enviando_enquanto_a_funcao_responde(resp, funcao):
 
 
 def test_falha_na_troca_do_token_nao_fica_guardada(resp, tmp_path):
-    """v0.151.0: se a Meta falha na troca do token do usuário de sistema (/me/accounts com erro), o token bruto vale só para aquela
-    chamada; a seguinte troca de novo. Antes ficava guardado na instância: o token do usuário seguia no lugar do da página."""
+    """v0.151.0: se a Meta falha na troca do token do usuário de sistema (/me/accounts com erro — aqui, a do aquecimento, no arranque
+    da instância), o token bruto vale só para aquela chamada; a seguinte troca de novo. Antes ficava guardado na instância: o token
+    do usuário seguia no lugar do da página e o Testar conexão (e toda resposta) falhava até a instância reiniciar."""
     resp.execute("truncate radar_respostas_contas restart identity cascade")
     porta = 3954
     ESTADO["falhas_contas"] = 1
@@ -463,13 +464,12 @@ def test_falha_na_troca_do_token_nao_fica_guardada(resp, tmp_path):
                               "SUPABASE_SERVICE_ROLE_KEY": SECRETA, "SUPABASE_SECRET_KEYS": json.dumps({"default": SECRETA})},
                       registro)
         try:
-            r1 = acao({"acao": "diagnostico"}, uid=ADMIN, porta=porta)
-            r2 = acao({"acao": "diagnostico"}, uid=ADMIN, porta=porta)
+            r = acao({"acao": "diagnostico"}, uid=ADMIN, porta=porta)
         finally:
             proc.terminate()
             proc.wait(timeout=10)
-    assert r1.status_code == 503 and "Meta 190" in r1.json()["message"]             # o bruto (do usuário) não serve de página
-    assert r2.status_code == 200 and r2.json()["ok"] is True                        # a segunda troca deu certo
+    assert ESTADO["falhas_contas"] == 0                                             # a troca falhou uma vez
+    assert r.status_code == 200 and r.json()["ok"] is True, r.text                  # e a seguinte trocou de novo
     assert len([p for p in ESTADO["meta"] if p["caminho"] == "me/accounts"]) == 2
     assert [p for p in ESTADO["meta"] if p["caminho"] == "me"][-1]["auth"] == "Bearer " + TOKEN_PAGINA
 

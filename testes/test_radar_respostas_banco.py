@@ -133,7 +133,7 @@ def test_configuracao_sempre_completa_e_o_interruptor(resp):
 
 # ------------------------------------------------------------------------------------- a decisão do comentário
 def test_receber_responde_descarta_e_nunca_em_dobro(resp):
-    novo_gatilho()
+    novo_gatilho(limite_hora=10)            # v0.151.0: o 'enviando' (os "responder" daqui, sem resultado) conta no limite por hora
     resp.execute("insert into radar_respostas_contas (rede, conta_id, nome) values ('instagram', '777', 'artecon.teste')")
     r = receber()
     assert r["acao"] == "responder" and r["resposta_publica"] == "Mandamos no privado!" and r["link"] == "https://exemplo.test/material"

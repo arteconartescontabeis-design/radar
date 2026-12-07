@@ -63,7 +63,7 @@ def test_robo_do_site_so_grava_o_andamento_e_so_nas_transicoes_dele(limpo):
     c1, envio = _envio_autorizado(limpo)
     with como("service_role") as c:
         # colunas fora do andamento: sem permissão (a chave vazada não reescreve a autorização)
-        for coluna, valor in (("categoria", "Outra"), ("conteudo_lido_em", "now()"), ("autorizado_por", "null"), ("agendado_para", "now()")):
+        for coluna, valor in (("categoria", "'Outra'"), ("conteudo_lido_em", "now()"), ("autorizado_por", "null"), ("agendado_para", "now()")):
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 c.execute(f"update radar_site_envios set {coluna} = {valor} where id = %s", (envio,))
         # autorizado → publicado direto: recusado (o robô passa por "enviando"); o link só ao concluir
