@@ -4,7 +4,6 @@ portal-provisionar, com a função rodando de verdade no Deno contra um Supabase
   * nenhuma função radar_* é executável pelo visitante (anon) — nem por PUBLIC, que ele herda — e o helper
     radar_pauta_pessoas_conferir não é executável por papel nenhuma da API;
   * o robô do site (service_role) só grava as colunas do andamento de radar_site_envios e só nas transições dele;
-  * radar_divulgacoes não aceita o mesmo link duas vezes para o mesmo conteúdo;
   * a migração sql/radar-varredura-v0.151.0.sql roda (duas vezes) sobre o banco instalado e a evidência sai como esperado;
   * a portal-provisionar recusa tudo sem ORG_PERMITIDA, não toma conta que não foi criada por ela e não devolve mensagem crua.
 
@@ -100,18 +99,6 @@ def test_robo_do_site_cancela_ou_recusa_a_autorizada_e_nao_mexe_na_cancelada(lim
         c.execute("update radar_site_envios set situacao = 'enviando' where id = %s", (envio,))
 
 
-# ------------------------------------------------------------------ radar_divulgacoes: o mesmo link uma vez só por conteúdo
-def test_o_mesmo_link_nao_e_registrado_duas_vezes_para_o_mesmo_conteudo(limpo):
-    a, c1 = cenario_publicavel(limpo)
-    aprovar(c1)
-    url = "https://artecon.cnt.br/news/view/mesma"
-    with como("service_role") as c:
-        c.execute("insert into radar_divulgacoes (conteudo_id, url, publicado_em) values (%s, %s, current_date)", (c1, url))
-        with pytest.raises(psycopg.errors.UniqueViolation):
-            c.execute("insert into radar_divulgacoes (conteudo_id, url, publicado_em) values (%s, %s, current_date)", (c1, url))
-    assert limpo.execute("select count(*) from radar_divulgacoes where conteudo_id = %s", (c1,)).fetchone()[0] == 1
-
-
 # ------------------------------------------------------------------ a migração
 def test_migracao_roda_duas_vezes_sobre_o_banco_instalado(limpo):
     migracao = RAIZ / "sql" / "radar-varredura-v0.151.0.sql"
@@ -119,7 +106,7 @@ def test_migracao_roda_duas_vezes_sobre_o_banco_instalado(limpo):
         r = psql(migracao)
         assert r.returncode == 0, r.stderr
         assert [linha for linha in r.stdout.splitlines() if "|" in linha] == [
-            "funcoes radar_* executaveis pelo anon|0", "gatilho do robô do site|true", "indice unico das publicacoes no site|true"]
+            "funcoes radar_* executaveis pelo anon|0", "gatilho do robô do site|true"]
 
 
 # ------------------------------------------------------------------ portal-provisionar (Deno, com um Supabase de mentira)

@@ -3362,8 +3362,7 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
 **Da v0.150.1 para a v0.151.0** (**tela, banco e funções**). Supõe a v0.150.1 instalada:
 
 1. Supabase → SQL Editor: rode `sql/radar-varredura-v0.151.0.sql` (pode rodar de novo). No fim, a conferência deve mostrar
-   0 funções `radar_*` executáveis sem login, o gatilho do robô do site e o índice único das divulgações (se houver divulgações
-   repetidas, o índice é pulado com um aviso: o próprio arquivo traz a consulta para listar e a limpeza).
+   0 funções `radar_*` executáveis sem login e o gatilho do robô do site (`true`).
 2. Edge Functions → Secrets: confira que `ORG_PERMITIDA` está preenchido (sem ele, a `portal-provisionar` passa a recusar tudo).
 3. Republique as funções `radar-meta-webhook` (0.35.6), `radar-redes` (0.49.1), `radar-copia` (0.141.1), `radar-itc` (0.39.1),
    `radar-ia` (0.69.1), `radar-polir` (0.61.1) e `portal-provisionar` (0.1.1).

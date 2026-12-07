@@ -480,20 +480,6 @@ create table if not exists public.radar_divulgacoes (
   registrado_em   timestamptz not null default now()
 );
 create index if not exists radar_divulgacoes_conteudo_idx on public.radar_divulgacoes (conteudo_id);
--- v0.151.0: o mesmo link não é registrado duas vezes para o mesmo conteúdo (a coleta, robo/radar_site.py, e o robô que publica,
--- robo/radar_site_publicar.py, podem achar a mesma notícia na mesma hora). Com repetidos já gravados, o índice não é criado e
--- o aviso diz o que conferir (sql/radar-varredura-v0.151.0.sql traz a consulta)
-do $$
-begin
-  if not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-                 where n.nspname = 'public' and c.relname = 'radar_divulgacoes_conteudo_url_uk') then
-    if exists (select 1 from public.radar_divulgacoes group by conteudo_id, url having count(*) > 1) then
-      raise warning 'radar_divulgacoes tem o mesmo link registrado mais de uma vez para um conteúdo: o índice único (conteudo_id, url) NÃO foi criado. Veja sql/radar-varredura-v0.151.0.sql.';
-    else
-      create unique index radar_divulgacoes_conteudo_url_uk on public.radar_divulgacoes (conteudo_id, url);
-    end if;
-  end if;
-end $$;
 -- fotografia das evidências conferidas em fonte oficial no momento do registro
 alter table public.radar_divulgacoes add column if not exists fundamentacao jsonb not null default '[]'::jsonb;
 alter table public.radar_divulgacoes add column if not exists conteudo_lido_em timestamptz;

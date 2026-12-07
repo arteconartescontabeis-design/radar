@@ -11318,7 +11318,7 @@ def test_video_relatorio_parcial_e_final_escapados_e_ajustes_do_administrador(pa
             pagina.wait_for_selector(f"#recado .erro >> text={erro}")
             pagina.fill(f"#video-leg-{i}", BLOCOS_FALA[i]["texto"])
     legenda(1, "no dia 26.", "número, data, mês ou termo do glossário não muda pela legenda")
-    legenda(1, "no dia", "o bloco fica com o mesmo número de palavras")
+    legenda(1, "no dia 20 mesmo.", "o bloco fica com o mesmo número de palavras")   # v0.151.0: tirar palavra o administrador pode (v0.139.0); pôr palavra, não
     legenda(2, "Confira com a gente antes do almoço", "cada palavra nova é a do roteiro ou parecida com a que estava")
     legenda(3, "para não pagar {\\b1}multa nem juros.", "texto vazio, com mais de 120 caracteres ou com { } \\ < >")
     # "multa" está na fala, mas não perto deste bloco: o robô recusaria (as palavras do roteiro perto do bloco, e não a fala inteira)

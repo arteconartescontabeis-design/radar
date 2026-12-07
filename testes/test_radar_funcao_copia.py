@@ -710,7 +710,7 @@ def test_nada_vai_para_log_nem_storage(funcao):
 
 def test_tabelas_da_funcao_tem_versao_e_sem_import():
     codigo = FUNCAO.read_text(encoding="utf-8")
-    assert re.search(r'(?m)^const VERSAO = "0\.141\.0";', codigo)
+    assert re.search(r'(?m)^const VERSAO = "0\.141\.1";', codigo)
     assert not re.search(r"(?m)^\s*import\b", codigo) and not re.search(r"\b(npm|jsr):|esm\.sh|deno\.land", codigo)
     codigo_sem_comentario = [l for l in codigo.splitlines() if not l.lstrip().startswith(("//", "/*", "*"))]
     usos = [l.strip() for l in codigo_sem_comentario if "RADAR_PORTA_LOCAL" in l]

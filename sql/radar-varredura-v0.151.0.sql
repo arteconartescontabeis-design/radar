@@ -11,7 +11,8 @@
 -- (2) Nenhuma função radar_* executável por anon ou PUBLIC (radar_pauta_aprovar e radar_pauta_marcar_pronta, recriadas pela v0.120.0,
 --     e radar_pauta_pessoas_conferir, da v0.102.0, ficaram com a concessão padrão do Supabase).
 -- (3) O robô do site (service_role) só grava as colunas do andamento em radar_site_envios e só nas transições dele (gatilho).
--- (4) radar_divulgacoes: o mesmo link não entra duas vezes para o mesmo conteúdo (índice único, com guarda).
+-- (O índice único em radar_divulgacoes foi considerado e descartado: registrar de novo o MESMO link depois de atualizar o texto
+--  é o caminho certo da tela — “Atualizar o site e registrar de novo”.)
 
 begin;
 
@@ -115,34 +116,13 @@ create trigger radar_tg_site_envio_robo before update on public.radar_site_envio
   for each row execute function public.radar_fn_site_envio_robo();
 revoke all on function public.radar_fn_site_envio_robo() from public, anon, authenticated, service_role;
 
--- (4) o mesmo link uma vez só por conteúdo. Se já houver repetidos, o índice NÃO é criado (aviso no resultado) e o resto desta
--- migração vale. Para conferir os repetidos (apagar um registro dispara os efeitos do registro — confira antes, à mão):
---   select conteudo_id, url, array_agg(id order by id) as ids from public.radar_divulgacoes
---    group by conteudo_id, url having count(*) > 1;
--- Para manter só o mais antigo de cada par (depois de conferir):
---   delete from public.radar_divulgacoes d using public.radar_divulgacoes o
---    where d.conteudo_id = o.conteudo_id and d.url = o.url and d.id > o.id;
--- e rode esta migração de novo.
-do $$
-begin
-  if not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-                 where n.nspname = 'public' and c.relname = 'radar_divulgacoes_conteudo_url_uk') then
-    if exists (select 1 from public.radar_divulgacoes group by conteudo_id, url having count(*) > 1) then
-      raise warning 'radar_divulgacoes tem o mesmo link registrado mais de uma vez para um conteúdo: o índice único (conteudo_id, url) NÃO foi criado. Veja o comentário (4) desta migração.';
-    else
-      create unique index radar_divulgacoes_conteudo_url_uk on public.radar_divulgacoes (conteudo_id, url);
-    end if;
-  end if;
-end $$;
 
 commit;
 
--- EVIDÊNCIA: as três linhas devem dizer 0, true e true.
+-- EVIDÊNCIA: as duas linhas devem dizer 0 e true.
 select 'funcoes radar_* executaveis pelo anon' as item,
        count(*)::text as valor
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname = 'public' and p.proname like 'radar\_%' and has_function_privilege('anon', p.oid, 'execute')
 union all
-select 'gatilho do robô do site', (exists (select 1 from pg_trigger where tgname = 'radar_tg_site_envio_robo'))::text
-union all
-select 'indice unico das publicacoes no site', (exists (select 1 from pg_class where relname = 'radar_divulgacoes_conteudo_url_uk'))::text;
+select 'gatilho do robô do site', (exists (select 1 from pg_trigger where tgname = 'radar_tg_site_envio_robo'))::text;

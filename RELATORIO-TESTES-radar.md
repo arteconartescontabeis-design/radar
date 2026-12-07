@@ -8,7 +8,7 @@ quadros, som sem vazamento nem clique duplo, laço parado com o bloco fechado, c
 `test_varredura_pauta_video.py` (situação “atrasada”, prévia do CSV, peça com alterações não salvas, assinatura, teleprompter: toque
 duplo, fechar gravando, câmera presa; ajustes do administrador; Polir), `test_varredura_robo.py` (DOU sem edição e fora do ar, datas
 RFC-822 em Brasília, login só no próprio site, workflow com a chave nova, lista de coletores do SQL, diagnóstico, resumo escapado) e
-`test_varredura_funcoes.py` (nenhuma função `radar_*` sem login, o robô do site só nas colunas e passagens dele, divulgação única,
+`test_varredura_funcoes.py` (nenhuma função `radar_*` sem login, o robô do site só nas colunas e passagens dele,
 migração aplicada duas vezes, portal-provisionar fechado sem a organização, resposta da Meta reservada antes do envio, token da página,
 publicação duvidosa sem repetição, chave da agenda). Os testes das funções e do banco foram ajustados às novas versões.
 

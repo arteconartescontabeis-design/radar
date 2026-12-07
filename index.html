@@ -5793,8 +5793,14 @@ async function salvarConteudo(f, extra = {}){
   // v0.151.0: só grava se o texto ainda for o que foi aberto nesta tela (outra pessoa, ou a revisão da IA, pode ter mudado antes)
   const r = f.dataset.lido ? await rest("PATCH", "radar_conteudos", {params:{id:"eq." + f.dataset.id, atualizado_em:"eq." + f.dataset.lido}, corpo, prefer:"return=representation"})
     : (await alterar("radar_conteudos", {id:"eq." + f.dataset.id}, corpo), [{}]);
-  if(!Array.isArray(r) || !r.length)
-    throw new ErroApi("Este texto foi alterado em outra tela depois que você o abriu (ou o seu perfil não permite salvar). Nada foi gravado: o que você digitou fica guardado em “Texto não salvo”; recarregue a página e confira antes de salvar de novo.");
+  if(!Array.isArray(r) || !r.length){
+    // zero linhas: ou o texto mudou depois de aberto, ou o perfil/registro caiu (aí, a mesma regra do gravar: reler o perfil)
+    const [agora] = await ler("radar_conteudos", {select:"atualizado_em", id:"eq." + f.dataset.id}).catch(() => []);
+    if(agora && agora.atualizado_em !== f.dataset.lido)
+      throw new ErroApi("Este texto foi alterado em outra tela depois que você o abriu. Nada foi gravado: o que você digitou fica guardado em “Texto não salvo”; recarregue a página e confira antes de salvar de novo.");
+    E.perfil = null;
+    throw new ErroApi("Nada foi alterado: o registro não existe mais ou o seu perfil não permite esta ação.");
+  }
   if(r[0].atualizado_em) f.dataset.lido = r[0].atualizado_em;
   apagarRascunho(f.dataset.id);
 }
