@@ -504,6 +504,18 @@ begin
       check (jsonb_typeof(kit_ia) = 'object' and length(kit_ia::text) <= 20000) not valid;
   end if;
 end $$;
+-- v0.153.0: a ARTE da notícia escolhida no bloco Arte (passo 3): o formato (foto única, carrossel ou reel), o molde e as cores, os
+-- textos ajustados para a arte e as opções do reel. É escolha visual da equipe, não o texto: gravá-la não muda a data do conteúdo
+-- (radar_fn_atualizado_em), não derruba aprovação nem autorização e não vai para a trilha (radar_fn_auditar). O que vai ao ar
+-- continua sendo o que o administrador autoriza (as lâminas conferidas na autorização). '{}' = nada escolhido (o padrão do Radar).
+alter table public.radar_conteudos add column if not exists arte jsonb not null default '{}'::jsonb;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'radar_conteudos_arte') then
+    alter table public.radar_conteudos add constraint radar_conteudos_arte
+      check (jsonb_typeof(arte) = 'object' and length(arte::text) <= 20000);
+  end if;
+end $$;
 -- v0.24.0: Conferência das Diretrizes (os 10 critérios do escritório antes de aprovar): a lista da IA ("Revisar com IA") e o "Revisei e
 -- assumo" do administrador, presos à versão do texto (radar_conferencia_versao). Só mudam pelas funções radar_registrar_conferencia e
 -- radar_assumir_conferencia; gravar a conferência não muda a data do conteúdo (radar_fn_atualizado_em). '{}' = ainda não conferido.
@@ -997,8 +1009,9 @@ begin
   -- marcar ou desmarcar "não vai ao site" não é alteração do texto: a data do conteúdo não muda
   -- v0.20.0: gravar o kit das redes (kit_ia) também não: a data é a versão do texto que foi visto e autorizado
   -- v0.24.0: nem a Conferência das Diretrizes (ela é presa à versão do texto, não à data)
+  -- v0.153.0: nem a arte escolhida no bloco Arte (o formato, o molde, as cores, os textos da arte e o reel)
   if tg_table_name = 'radar_conteudos'
-     and (to_jsonb(new) - array['fora_do_site','kit_ia','conferencia']) = (to_jsonb(old) - array['fora_do_site','kit_ia','conferencia']) then
+     and (to_jsonb(new) - array['fora_do_site','kit_ia','conferencia','arte']) = (to_jsonb(old) - array['fora_do_site','kit_ia','conferencia','arte']) then
     new.atualizado_em := old.atualizado_em;
     return new;
   end if;
@@ -1035,15 +1048,17 @@ declare
                      -- v0.22.0: do vídeo, a fala (para conferência e transcrita, no relatório), os ajustes da legenda e a cartela (nome e
                      -- CRC de quem fala) ficam fora; ficam a situação, os clipes declarados, o hash e quem enviou
                      when 'radar_videos'       then array['relatorio','fala_roteiro','ajustes','cartela_linhas']
+                     when 'radar_conteudos'    then array['arte']                                      -- v0.153.0
                      else array[]::text[] end;
 begin
   if tg_op = 'DELETE' then v_reg := to_jsonb(old); else v_reg := to_jsonb(new); end if;
   -- atualização que só mexe nos campos de saúde/relógio (feita pelo próprio banco
   -- a cada execução do robô) não é decisão de ninguém: não entra na trilha
   -- v0.109.0: preparando_ia_em (o aviso "⏳ Preparando com IA") é marca de tela, não decisão de ninguém — fora da trilha
+  -- v0.153.0: a arte escolhida no bloco Arte da notícia (radar_conteudos.arte) também é escolha de tela — fora da trilha
   if tg_op = 'UPDATE'
-     and (to_jsonb(old) - array['ultimo_sucesso_em','ultima_falha_em','ultimo_erro','falhas_consecutivas','atualizado_em','preparando_ia_em'])
-       = (to_jsonb(new) - array['ultimo_sucesso_em','ultima_falha_em','ultimo_erro','falhas_consecutivas','atualizado_em','preparando_ia_em']) then
+     and (to_jsonb(old) - array['ultimo_sucesso_em','ultima_falha_em','ultimo_erro','falhas_consecutivas','atualizado_em','preparando_ia_em','arte'])
+       = (to_jsonb(new) - array['ultimo_sucesso_em','ultima_falha_em','ultimo_erro','falhas_consecutivas','atualizado_em','preparando_ia_em','arte']) then
     return new;
   end if;
   -- v0.21.0: nem a que só mexe no que não vai à trilha (o plano, a sugestão da IA, o nome, a cópia da imagem) ou nas marcas da
@@ -11227,13 +11242,15 @@ declare
                      when 'radar_pauta_pecas'  then array['ia','assunto','objetivo','observacao','quem_aparece']
                      when 'radar_pessoas'      then array['nome','nome_na_peca','crc','area','cpf']   -- v0.46.0: + cpf
                      when 'radar_videos'       then array['relatorio','fala_roteiro','ajustes','cartela_linhas']
+                     when 'radar_conteudos'    then array['arte']                                      -- v0.153.0
                      else array[]::text[] end;
 begin
   if tg_op = 'DELETE' then v_reg := to_jsonb(old); else v_reg := to_jsonb(new); end if;
   -- v0.109.0: preparando_ia_em (o aviso "⏳ Preparando com IA") é marca de tela, não decisão de ninguém — fora da trilha
+  -- v0.153.0: a arte escolhida no bloco Arte da notícia (radar_conteudos.arte) também é escolha de tela — fora da trilha
   if tg_op = 'UPDATE'
-     and (to_jsonb(old) - array['ultimo_sucesso_em','ultima_falha_em','ultimo_erro','falhas_consecutivas','atualizado_em','preparando_ia_em'])
-       = (to_jsonb(new) - array['ultimo_sucesso_em','ultima_falha_em','ultimo_erro','falhas_consecutivas','atualizado_em','preparando_ia_em']) then
+     and (to_jsonb(old) - array['ultimo_sucesso_em','ultima_falha_em','ultimo_erro','falhas_consecutivas','atualizado_em','preparando_ia_em','arte'])
+       = (to_jsonb(new) - array['ultimo_sucesso_em','ultima_falha_em','ultimo_erro','falhas_consecutivas','atualizado_em','preparando_ia_em','arte']) then
     return new;
   end if;
   if tg_op = 'UPDATE' and tg_table_name in ('radar_redes_envios','radar_pauta_pecas','radar_pessoas','radar_videos')

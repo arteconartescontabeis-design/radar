@@ -1,4 +1,12 @@
-# Radar Artecon — Relatório de testes (v0.152.0)
+# Radar Artecon — Relatório de testes (v0.153.0)
+
+**v0.153.0 — A Arte das notícias gravada no banco (tela e banco)**
+(07/12/2026): novo `test_arte_banco.py` — no banco, gravar só a arte não muda a data do conteúdo, não tira a aprovação nem a
+autorização do site e não entra na trilha (e a trilha do texto não leva a arte); a coluna só aceita objeto até 20 000 caracteres; o
+leitor não grava; a migração `sql/radar-arte-v0.153.0.sql` roda duas vezes (três `true`), a reversão desfaz e as funções da migração
+são as do setup. Na tela, o molde e o carrossel escolhidos voltam depois de recarregar e para outro usuário, voltar ao Padrão do Radar
+também grava, os Textos da arte vão ao banco (o título do site continua o aprovado), o leitor vê a arte gravada sem gravar nada, e sem
+a coluna (migração não rodada) a tela segue como antes, sem pedido ao banco.
 
 **v0.152.0 — O Reel da Pauta no Modelo B (a demonstração aprovada)**
 (07/12/2026): novo `test_reel_pauta_b.py` (as 4 seções, uma aberta de cada vez, com o gancho e o roteiro na seção 1, os resumos, as

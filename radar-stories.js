@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.152.0";
+const STORY_VERSAO = "0.153.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -1134,8 +1134,8 @@ async function storyLamina(l, larg, alt, topo = 0){          // v0.148.2: "topo"
    e os cartões do kit, como sempre) ou um dos 24 moldes, parado, em 1080 × 1350. Só se escolhem o molde e as cores: os textos são os da
    notícia aprovada (o título e os cartões do kit), sem campo a mais (nenhum número novo a conferir). A imagem da notícia entra como foto
    de fundo nos moldes que têm esse lugar (a imagem da IA leva o aviso na lâmina); nunca no lugar da pessoa. A escolha vale para o
-   conteúdo (os dois canais) e fica só na tela, como o "Como sai": recarregou a página, volta ao padrão. "Publicar em todos" e "nos que
-   faltam" seguem com a imagem do site. */
+   conteúdo (os dois canais); v0.153.0: fica gravada na notícia (radar_conteudos.arte, arteGravar em index.html), não mais só na tela.
+   "Publicar em todos" e "nos que faltam" seguem com a imagem do site. */
 /* Os moldes que pedem um dado próprio que a notícia não tem (a data e os dias que faltam, o veredito, o antes e o agora, a data do
    convite, a resposta) ficam de fora da notícia: sem ele, a lâmina sairia com "Faltam 0 dias", o carimbo "Mito" ou caixas vazias.
    Continuam na Pauta e nos Stories, onde esses campos são preenchidos. */
@@ -1193,8 +1193,8 @@ document.addEventListener("change", ev => {
 /* ---------------------------------------------------------------- v0.149.0 (Modelo B): o bloco 3, Arte, na tela do assunto */
 /* O formato (foto única, carrossel ou reel), a galeria dos moldes — o Padrão do Radar e os moldes da notícia, cada um com a amostra nas
    cores escolhidas —, as cores e a prévia das lâminas como vão ao ar (laminasDaNoticia + desenharPeca, as mesmas do Publicar). Muda na
-   hora, a cada escolha, sem recarregar a tela. A escolha fica na tela (E.estiloRede e E.formatoRede), como no “Pré-visualizar nos moldes”:
-   os quadros do Instagram e do Facebook já abrem com ela. O site usa sempre a imagem da publicação. */
+   hora, a cada escolha, sem recarregar a tela. A escolha (E.estiloRede e E.formatoRede) é gravada na notícia (v0.153.0: radar_conteudos.arte),
+   como no “Pré-visualizar nos moldes”: os quadros do Instagram e do Facebook já abrem com ela. O site usa sempre a imagem da publicação. */
 const ARTE_B = {vez:{}};
 function blocoArteB(c, imagem, ed){
   storyEstilo();
@@ -1221,7 +1221,7 @@ function blocoArteB(c, imagem, ed){
   </div>`;
 }
 /* v0.150.0: os Textos da arte — o título, o apoio (no molde) e os cartões (no carrossel), puxados do texto aprovado e do kit, e ajustáveis
-   aqui para a arte (E.arteTextos: fica na tela, como o molde; o site usa sempre o texto aprovado). "Título em letras maiúsculas", no molde. */
+   aqui para a arte (E.arteTextos: gravados na notícia com o molde, v0.153.0; o site usa sempre o texto aprovado). "Título em letras maiúsculas", no molde. */
 function blocoTextosArte(c, est, carrossel, ed, reel = false){
   const id = c.id, tx = textosDaArte(c), des = ed ? "" : " disabled";
   const campo = (rot, idc, campo, valor, linhas, i = "") => `<label for="${idc}">${rot}</label><textarea id="${idc}" class="arte-texto" data-id="${id}" data-campo="${campo}"${i !== "" ? ` data-i="${i}"` : ""} rows="${linhas}" maxlength="${campo === "titulo" ? 200 : 400}"${des}>${h(valor)}</textarea>`;
@@ -1231,11 +1231,11 @@ function blocoTextosArte(c, est, carrossel, ed, reel = false){
     ${carrossel ? tx.cartoes.map((x, i) => `<fieldset class="arte-cartao"><legend>Lâmina ${i + 2}</legend>${campo("Título", `arte-ct-${id}-${i}`, "ctitulo", x.titulo, 1, i)}${campo("Texto", `arte-cx-${id}-${i}`, "ctexto", x.texto, 2, i)}</fieldset>`).join("") : ""}
     ${est && !reel ? `<label class="check arte-caps-b"><input type="checkbox" class="arte-caps" data-id="${id}"${est.caps ? " checked" : ""}${des}> Título em letras maiúsculas</label>` : ""}
     ${ed ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="arte-puxar" data-id="${id}"${tx.editado ? "" : " disabled"}>↻ Puxar de novo do texto aprovado</button></div>` : ""}
-    <p class="sub" style="margin:4px 0 0">Vale só na arte${reel ? " e no reel" : ""} do Instagram e do Facebook, e fica na tela (como o molde). O site usa sempre o texto aprovado; mudou o texto? Salve: a arte acompanha, se você não a ajustou aqui.</p></details>`;
+    <p class="sub" style="margin:4px 0 0">Vale só na arte${reel ? " e no reel" : ""} do Instagram e do Facebook, e ficam gravados na notícia (como o molde). O site usa sempre o texto aprovado; mudou o texto? Salve: a arte acompanha, se você não a ajustou aqui.</p></details>`;
 }
 /* v0.150.0: o Reel no bloco Arte — um dos moldes da notícia, animado, com os textos da arte (o título e o apoio), a imagem da notícia de
    fundo (nos moldes com esse lugar), as cores, a animação do texto, a duração, a música, a narração (lê o título e o apoio), o zoom lento e o
-   efeito de fundo. A escolha fica na tela (E.reelArte, como o molde); a prévia anima ao vivo e o vídeo (1080 × 1920) baixa com som, depois
+   efeito de fundo. A escolha (E.reelArte) fica gravada na notícia, como o molde (v0.153.0); a prévia anima ao vivo e o vídeo (1080 × 1920) baixa com som, depois
    de aprovar o texto e sem nada em vermelho nas conferências. O reel com o roteiro de cenas continua na Pauta ("Criar peça de reel na Pauta"). */
 const REEL_ARTE = {raf:0, id:0, t0:0, st:null, vez:0};
 function reelArteCfg(c){
@@ -1453,9 +1453,9 @@ document.addEventListener("change", ev => {
 
 /* ---------------------------------------------------------------- v0.148.1: "Pré-visualizar nos moldes" (antes de publicar) */
 /* Na notícia aprovada, antes de qualquer publicação: uma janela com o Estilo (o padrão ou um molde), as cores e "Como sai" (foto única ou
-   carrossel), com as lâminas exatamente como iriam ao ar (laminasDaNoticia + desenharPeca, as mesmas do passo 3). Nada é publicado nem
-   guardado no banco: a escolha fica na tela (E.estiloRede e E.formatoRede) e os quadros do Instagram e do Facebook, que aparecem depois
-   que a notícia entra no site, já abrem com ela. */
+   carrossel), com as lâminas exatamente como iriam ao ar (laminasDaNoticia + desenharPeca, as mesmas do passo 3). Nada é publicado: a
+   escolha (E.estiloRede e E.formatoRede) fica gravada na notícia (v0.153.0, se o assunto foi aberto) e os quadros do Instagram e do
+   Facebook, que aparecem depois que a notícia entra no site, já abrem com ela. */
 const PREVIA_MOLDES = {c:null, capa:"", vez:0};
 function previaMoldesCorpo(){
   const {c} = PREVIA_MOLDES, id = c.id, est = estiloRedeDe(id), cartoes = cartoesDoKit(c), podeCarrossel = cartoes.length >= 2;

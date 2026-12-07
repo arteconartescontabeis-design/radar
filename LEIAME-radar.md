@@ -1,4 +1,4 @@
-# Radar Artecon — v0.152.0
+# Radar Artecon — v0.153.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,11 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.153.0 **grava a Arte das notícias no banco**: o formato (foto única, carrossel ou reel), o molde e as cores, os Textos da arte e
+as opções do reel escolhidos no bloco 3 (Arte) ficam na notícia (coluna `radar_conteudos.arte`), e não mais só na tela de quem
+escolheu: valem depois de recarregar, em outro aparelho e para os outros usuários. Gravar a arte não muda a data do texto, não tira a
+aprovação nem a autorização e não entra no Histórico. Muda a tela e o banco (`sql/radar-arte-v0.153.0.sql`).
 
 A v0.152.0 leva o **Reel da Pauta ao novo modelo** (o da demonstração aprovada): quatro seções (Roteiro, Visual, Som, Foto e
 conferências), uma aberta de cada vez, com a prévia fixa ao lado; no Visual, a galeria de estilos com miniatura (o Reel animado ou um dos
@@ -3363,6 +3368,16 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.152.0 para a v0.153.0** (**tela e banco**). Supõe a v0.152.0 instalada:
+
+1. Supabase → SQL Editor: rode `sql/radar-arte-v0.153.0.sql` (pode rodar de novo). No fim, a conferência deve mostrar três linhas
+   `true` (a coluna `arte`, a data do conteúdo que ignora a arte e a trilha que ignora a arte). Para desfazer:
+   `sql/radar-arte-reversao.sql` (apaga as escolhas de Arte gravadas).
+2. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda as funções. Se a tela
+   for publicada antes do SQL, ela funciona como antes (a escolha fica só na tela) até o SQL rodar.
+3. Confira: num assunto com imagem, bloco 3 (Arte), escolha um molde e o carrossel, recarregue a página e abra o mesmo assunto — o
+   molde e o carrossel continuam marcados.
 
 **Da v0.151.0 para a v0.152.0** (**só a tela**). Supõe a v0.151.0 instalada:
 

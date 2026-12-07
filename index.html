@@ -565,22 +565,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.152.0"></script>
-<script src="radar-video.js?v=0.152.0"></script>
-<script src="radar-stories.js?v=0.152.0"></script>
-<script src="radar-setor.js?v=0.152.0"></script>
-<script src="radar-respostas.js?v=0.152.0"></script>
+<script src="radar-pauta.js?v=0.153.0"></script>
+<script src="radar-video.js?v=0.153.0"></script>
+<script src="radar-stories.js?v=0.153.0"></script>
+<script src="radar-setor.js?v=0.153.0"></script>
+<script src="radar-respostas.js?v=0.153.0"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.152.0";
+const VERSAO = "0.153.0";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.153.0", "07/12/2026", [
+    "<b>A Arte das notícias fica gravada</b>. No assunto, bloco 3 (Arte), o que você escolhe — <b>foto única, carrossel ou reel</b>, o <b>molde e as cores</b>, os <b>Textos da arte</b> (o título, o apoio e os cartões ajustados) e as <b>opções do reel</b> (animação, duração, música, narração, zoom) — agora é <b>gravado na notícia</b>, sozinho, logo depois de cada escolha. Antes ficava só na tela de quem escolheu e voltava ao padrão ao recarregar. Agora vale depois de recarregar, em outro aparelho e para os outros usuários; o leitor vê a arte gravada, mas o que ele mexe não é gravado. Gravar a arte não mexe no texto: não muda a data do texto (o aviso “alterado em outra tela” do Salvar continua valendo só para o texto), não tira a aprovação nem a autorização e não entra no Histórico. O site continua usando sempre o texto aprovado e a imagem da publicação.",
+    "Administrador: mudança de TELA e BANCO. 1) No Supabase → SQL Editor, rode sql/radar-arte-v0.153.0.sql (pode rodar de novo; no fim, as três linhas da conferência dizem true). 2) Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda nas funções Edge. Se a tela nova for publicada antes do SQL, ela funciona como antes (a escolha fica só na tela) até o SQL rodar."]],
   ["0.152.0", "07/12/2026", [
     "<b>O Reel da Pauta no novo modelo (o da demonstração aprovada)</b>. Na peça de reel, o <b>Reel animado</b> agora vem em <b>quatro seções, uma aberta de cada vez</b> — <b>1. Roteiro</b> (o gancho e o roteiro da peça, com o botão “Gerar com IA a partir do título e do assunto”), <b>2. Visual</b>, <b>3. Som</b> e <b>4. Foto e conferências</b> —, cada uma com o resumo e a bolinha verde quando está pronta, o “x de 4 prontos” no alto e a <b>prévia fixa ao lado</b>, com o card <b>Vídeo e agenda</b> (baixar o vídeo e, depois, ir ao corretor de vídeo). No Visual, cada opção tem a <b>miniatura</b>: o <b>estilo</b> (o Reel animado, cena a cena, ou um dos <b>18 moldes da notícia</b>, que usa o gancho como título e a 2ª cena como apoio), a <b>animação do texto</b> (as amostras se mexem), as <b>cores</b>, o <b>fundo</b> e o <b>escurecer</b> (no Reel animado) ou o <b>zoom lento</b> (no molde com foto), a <b>duração</b> (o Reel animado dura o roteiro; o molde, de 6 a 15 s) e o <b>texto em maiúsculas</b>. No Som, a música e a narração em cartões, com <b>“▶ Ouvir amostra”</b> (a voz lê a fala da 1ª cena). As escolhas vão na peça pelo Salvar. Os moldes Prazo, Mito, Atualização, Convite, Pergunta e Número em destaque pedem um dado próprio e ficam nos Stories.",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js e o radar-pauta.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
@@ -1681,6 +1684,7 @@ const apagar = (tabela, params) => gravar("DELETE", tabela, params);
 function limparEstado(){ E.etapa = null; E.perfil = null; E.assunto = null; E.informativo = null; E.aba = "painel"; E.capaAntiga = null; E.mais = {}; E.contagem = {}; E.categorias = []; E.filtros = {assuntos:"abertos"}; E.legendas = {}; E.ilustracaoPendente = null; E.capaFoco = null; E.identificacao = null; E.abrangencia = null; E.fontesAssunto = []; E.pagoBanco = {}; E.kitAberto = {}; E.capaDesenhada = null; E.conteudosIA = null; E.pauta = {semana:null, peca:null, vista:"semana", previa:null, nova:null}; E.verArquivados = {}; clearTimeout(E.video?.relogio); E.video = {arquivos:{}};
   // v0.151.0: o que era só da tela do usuário que saiu não passa para o próximo (textos da arte, formato, estilo, vencimentos…)
   clearTimeout(E.releituraRobo); E.releituraRobo = null; E.arteTextos = {}; E.arteTextosAberto = {}; E.formatoRede = {}; E.estiloRede = {}; E.reelArte = {}; E.contVez = null;
+  clearTimeout(E.arteRelogio); E.arteSalva = {}; E.arteGravando = false;      // v0.153.0: a arte gravada no banco (arteDoBanco / arteGravar)
   E.venc = {editar:null, renovar:null}; E.segGran = undefined; E.painelPeriodo = undefined; E.prepImagem = undefined; E.prepRedes = undefined; E.conteudoDados = null; }
 function sessaoValida(s){ return !!(s && typeof s === "object" && typeof s.access_token === "string" && s.user && s.user.id); }
 /* v0.22.0 (rodada 2 da varredura geral): a sessão (access_token e refresh_token) fica na sessionStorage desta aba, não mais no
@@ -2784,6 +2788,61 @@ async function lerConteudosComVersao(id){
     return ler("radar_conteudos", {select:"*", assunto_id:"eq." + id, order:"id"});
   }
 }
+/* v0.153.0: a ARTE da notícia gravada no banco (radar_conteudos.arte). O formato (foto única, carrossel ou reel), o molde e as cores, os
+   textos da arte e as opções do reel, escolhidos no bloco Arte, ficavam só na tela (E.estiloRede, E.formatoRede, E.arteTextos e E.reelArte):
+   recarregou, outro aparelho ou outro usuário, voltava ao padrão. Agora, ao abrir o assunto, a tela pega o que está gravado em cada notícia
+   (arteDoBanco) e, logo depois de cada escolha (clique, troca ou digitação), grava o que mudou (arteGravar) — só editor e administrador
+   (o leitor vê a arte gravada; o que ele mexe fica só na tela dele). Banco sem a coluna (a migração sql/radar-arte-v0.153.0.sql não
+   rodou): nada muda, a escolha fica na tela como antes. Gravar a arte não muda a data do texto (a trava “alterado em outra tela” do
+   Salvar continua valendo só para o texto) nem vai para o Histórico. */
+const arteOrdenada = v => Array.isArray(v) ? v.map(arteOrdenada)
+  : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => [k, arteOrdenada(v[k])])) : v;
+const ehObjeto = v => !!v && typeof v === "object" && !Array.isArray(v);
+/* a forma única da arte (o texto JSON com as chaves em ordem; o que está vazio fica de fora), para comparar a tela com o banco */
+function arteForma(a){
+  const x = ehObjeto(a) ? a : {}, o = {};
+  if(ehObjeto(x.estilo) && x.estilo.molde) o.estilo = x.estilo;
+  if(["foto", "carrossel", "reel"].includes(x.formato)) o.formato = x.formato;
+  if(ehObjeto(x.textos)) o.textos = x.textos;
+  if(ehObjeto(x.reel) && Object.keys(x.reel).length) o.reel = x.reel;
+  return JSON.stringify(arteOrdenada(o));
+}
+const arteDaTela = id => arteForma({estilo:(E.estiloRede || {})[id], formato:(E.formatoRede || {})[id], textos:(E.arteTextos || {})[id], reel:(E.reelArte || {})[id]});
+function arteNaTela(id, forma){
+  const a = JSON.parse(forma);                     // uma cópia: mexer na tela não mexe no que veio do banco
+  for(const [k, chave] of [["estilo", "estiloRede"], ["formato", "formatoRede"], ["textos", "arteTextos"], ["reel", "reelArte"]]){
+    if(a[k] !== undefined) (E[chave] ||= {})[id] = a[k];
+    else if(E[chave]) delete E[chave][id];
+  }
+}
+function arteDoBanco(cont){
+  E.arteSalva ||= {};
+  for(const c of cont){
+    if(!c || !("arte" in c)) continue;             // banco sem a coluna: a escolha fica só na tela, como antes
+    const banco = arteForma(c.arte), antes = E.arteSalva[c.id];
+    // sem escolha esperando para ser gravada, vale o banco (inclusive o que outro usuário escolheu); com escolha pendente, fica a da tela
+    if(antes === undefined || arteDaTela(c.id) === antes) arteNaTela(c.id, banco);
+    E.arteSalva[c.id] = banco;
+  }
+}
+function arteVigiar(){ clearTimeout(E.arteRelogio); E.arteRelogio = setTimeout(() => arteGravar().catch(() => {}), 700); }
+async function arteGravar(){
+  if(E.arteGravando) return arteVigiar();          // uma gravação por vez; a próxima confere de novo
+  if(!podeEditar() || !E.arteSalva) return;
+  const mudou = Object.keys(E.arteSalva).filter(id => arteDaTela(id) !== E.arteSalva[id]);
+  if(!mudou.length) return;
+  E.arteGravando = true;
+  try{
+    for(const id of mudou){
+      const agora = arteDaTela(id);
+      try{ await gravar("PATCH", "radar_conteudos", {id:"eq." + id, select:"id"}, {arte:JSON.parse(agora)}); }
+      catch(e){ recado("A escolha da Arte não foi gravada: " + (e.message || e) + " Ela continua na tela; escolha de novo para tentar outra vez.", true); }
+      if(E.arteSalva) E.arteSalva[id] = agora;     // não insiste a cada clique; a próxima mudança tenta de novo
+    }
+  } finally { E.arteGravando = false; }
+}
+for(const tipo of ["click", "change", "input"]) document.addEventListener(tipo, arteVigiar);
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden"){ clearTimeout(E.arteRelogio); arteGravar().catch(() => {}); } });
 async function telaAssunto(id){
   const [a] = await ler("radar_assuntos", {select:"*", id:"eq." + id});
   if(!a) return `<button class="voltar" data-acao="voltar">← Voltar</button><div class="aviso erro">Assunto não encontrado.</div>`;
@@ -2802,6 +2861,7 @@ async function telaAssunto(id){
   cont.sort((x, y) => ehAnalise(x) - ehAnalise(y) || x.id - y.id);
   const jaConvertido = cont.some(c => Array.isArray(c.avisos_ia) && String(c.avisos_ia[0] || "").startsWith("Feito a partir do texto para análise"));
   const idsCont = cont.map(c => c.id).join(",");
+  arteDoBanco(cont);                                                       // v0.153.0: a Arte gravada em cada notícia
   // rodada 2 da varredura geral: a trava do boletim pago do banco (RADAR146) compara com TODAS as capturas do boletim (de outro
   // assunto ou ainda na fila), não só com as deste assunto: o banco diz onde, no título e no texto de cada conteúdo, está a frase que
   // ele recusaria (só as posições; nada do boletim vem). Só para quem edita; sem resposta (banco antigo), fica a comparação da tela.
@@ -3342,7 +3402,7 @@ function cartoesDoKit(c){
 /* v0.42.0: a notícia como carrossel — a capa (a imagem da publicação em página cheia, com o título da notícia por cima, o modelo
    "foto" da arte da Pauta) e uma lâmina por cartão do kit (o modelo "texto"), todas 1080×1350 com a identificação legal, desenhadas
    por desenharPeca (radar-pauta.js). Sem pessoas e sem selo: a notícia não tem “Quem aparece”. */
-/* v0.150.0: os textos da arte — os do texto aprovado e do kit, ou os ajustados no bloco Arte (E.arteTextos, só na tela) */
+/* v0.150.0: os textos da arte — os do texto aprovado e do kit, ou os ajustados no bloco Arte (E.arteTextos; v0.153.0: gravados na notícia) */
 function textosDaArte(c){
   const t = (E.arteTextos || {})[c.id], limpo = v => String(v ?? "").replace(/\s+/g, " ").trim();
   const base = {titulo:limpo(c.titulo), apoio:"", cartoes:cartoesDoKit(c)};
