@@ -689,12 +689,14 @@ function storyEsfumar(img){
   x.fillStyle = g; x.fillRect(0, y0, c.width, c.height - y0); c.naturalWidth = c.width; c.naturalHeight = c.height;
   return c;
 }
-async function storyMontarImagens(st){
+async function storyMontarImagens(st, vale){          // "vale" falso depois de carregar: outra escolha veio depois, não mexe no SM.IMG
   await storyLogos();
   const [pessoa, fundo] = await Promise.all([storyImagem(st.fotos.pessoa), storyImagem(st.fotos.fundo)]);
+  if(vale && !vale()) return false;
   const ret = pessoa ? storyRetrato(pessoa) : null, esf = ret ? storyEsfumar(ret) : null;
   for(const k of ["pessoa1", "duplaA", "duplaB", "trio", "equipe"]){ SM.IMG[k] = ret || undefined; SM.IMGF[k] = esf || undefined; }
   for(const k of ["escritorio", "natal", "fotoDupla", "fotoGrupo"]) SM.IMG[k] = fundo || undefined;
+  return true;
 }
 
 /* ---------------------------------------------------------------- o desenho e a gravação */
@@ -760,9 +762,9 @@ function conferirStory(st, ctx){
 const storyTipoVideo = () => typeof MediaRecorder === "undefined" ? "" :
   ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(t => MediaRecorder.isTypeSupported(t)) || "";
 /* O vídeo do Story (1080 × 1920), gravado do próprio desenho em tempo real: MP4 quando o navegador grava MP4, senão WebM. */
-async function gravarVideoStory(st, segundos, aviso, ac){
+async function gravarVideoStory(st, segundos, aviso, ac, antes){       // "antes": refaz o que o quadro precisa (o fundo do reel da arte)
   const som = await storySomDoStory(st, aviso);
-  return storyGravar((cv, t) => desenharStory(cv, st, t), segundos ?? som.dur, som, ac);
+  return storyGravar((cv, t) => { antes?.(); desenharStory(cv, st, t); }, segundos ?? som.dur, som, ac);
 }
 function storyBaixar(blob, nome){
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
@@ -865,7 +867,8 @@ async function montarStory(p, ctx){
   if(feed) st.fotos.pessoa = null;
   STORY_ATIVO = {peca:p.id, data:p.data, st, acervo, feed, opc:feed ? storyOpcFeed(p) : {}, ligado:feed && storyFeedLigado(p), ctx:{...ctx, grupoFoto:id => acervo.find(a => a.imagem_id === id)?.grupo}, t0:performance.now(), vez:(STORY_ATIVO?.vez || 0) + 1};
   if(acervo.length) $("#story-campos").innerHTML = storyCamposHtml(st, $("#story-estudio [data-story-campo]")?.disabled ? " disabled" : "", feed, STORY_ATIVO.opc);
-  await storyMontarImagens(st);
+  const eu = STORY_ATIVO;
+  await storyMontarImagens(st, () => STORY_ATIVO === eu && !eu.fotoVez);       // a foto trocada no meio da montagem vale mais
   storyAtualizar(false);
   storyMiniaturas();
   const vez = STORY_ATIVO.vez, cv = $("#story-canvas");
@@ -914,7 +917,9 @@ function storyLerCampo(el){
 async function storyLerFoto(el){
   const a = STORY_ATIVO; if(!a) return;
   a.st = {...a.st, fotos:{...a.st.fotos, [el.dataset.storyFoto]:Number(el.value) || null}};
-  await storyMontarImagens(a.st); storyAtualizar(); storyMiniaturas();
+  const vez = a.fotoVez = (a.fotoVez || 0) + 1;          // duas escolhas seguidas: a que carregar por último não passa por cima da mais nova
+  if(!(await storyMontarImagens(a.st, () => STORY_ATIVO === a && a.fotoVez === vez))) return;
+  storyAtualizar(); storyMiniaturas();
 }
 function storyPodeBaixar(el){
   const a = STORY_ATIVO; if(!a) throw new ErroApi("Abra a peça de novo.");
@@ -946,15 +951,11 @@ const STORY = {
       if(and) and.textContent = `Gravando o vídeo (${a.st.d.dur} s)…`;
       try{ const b = await gravarVideoStory(a.st, undefined, t => { if(and) and.textContent = t; }, ac); storyBaixar(b, storyNomeArquivo(a, b.type === "video/mp4" ? "mp4" : "webm"));
         recado(`Vídeo do Story baixado (${b.type === "video/mp4" ? "MP4" : "WebM"}, 1080 × 1920${b.comSom ? ", com som" : ""}). Poste pelo celular nos Stories do Instagram e do Facebook.`); }
+      catch(e){ storyFecharAudio(ac); throw e; }
       finally{ if(and) and.textContent = ""; } },
-    "story-tocar": async () => { const a = STORY_ATIVO; if(!a) return; storyPararSom();
-      const ac = storyNovoAudio(a.st.d);
-      if(!ac) return recado("Escolha a música ou a narração para ouvir o Story com som.", "aviso");
-      const som = await storySomDoStory(a.st);
-      if(!(await storyAudioPronto(ac))) throw new ErroApi("O navegador não liberou o som: clique de novo em “Com som”.");
-      const t0 = storyAgendarSom(ac, ac.destination, som);
-      STORY_SOM.tocando = ac; a.t0 = performance.now() + (t0 - ac.currentTime) * 1000;
-      setTimeout(() => { if(STORY_SOM.tocando === ac) storyPararSom(); }, (som.dur + 1) * 1000); }},
+    "story-tocar": async () => { const a = STORY_ATIVO; if(!a) return; const st = a.st;
+      if(!(await storyTocar(st.d, () => storySomDoStory(st), () => STORY_ATIVO === a, t0 => { a.t0 = t0; })))
+        recado("Escolha a música ou a narração para ouvir o Story com som.", "aviso"); }},
   forms:{}, navegacao:["story-grupo", "story-repetir", "story-tocar"]
 };
 document.addEventListener("input", ev => { if(ev.target.matches?.("#story-estudio [data-story-campo]")) storyLerCampo(ev.target); });
@@ -1236,7 +1237,7 @@ function blocoTextosArte(c, est, carrossel, ed, reel = false){
    fundo (nos moldes com esse lugar), as cores, a animação do texto, a duração, a música, a narração (lê o título e o apoio), o zoom lento e o
    efeito de fundo. A escolha fica na tela (E.reelArte, como o molde); a prévia anima ao vivo e o vídeo (1080 × 1920) baixa com som, depois
    de aprovar o texto e sem nada em vermelho nas conferências. O reel com o roteiro de cenas continua na Pauta ("Criar peça de reel na Pauta"). */
-const REEL_ARTE = {raf:0, id:0, t0:0, st:null};
+const REEL_ARTE = {raf:0, id:0, t0:0, st:null, vez:0};
 function reelArteCfg(c){
   const x = (E.reelArte || {})[c.id] || {}, base = estiloRedeDe(c.id);
   const m = SM.M[storyMoldeNaNoticia(x.molde) ? x.molde : base?.molde || ESTILO_REDE_INICIAL(c)];
@@ -1255,12 +1256,12 @@ function reelArteStory(c){
   return {molde:m.id, d, fotos:{pessoa:null, fundo:null}};
 }
 /* a imagem da notícia de fundo (nos moldes com esse lugar); nunca no lugar da pessoa */
-async function reelArteImagens(capa){
+async function reelArteImagens(capa){            // devolve a imagem (quem chama confere se ainda vale antes de guardar)
   await storyMontarImagens({fotos:{pessoa:null, fundo:null}});
   const img = /^data:image\/(jpeg|png|webp);base64,/.test(capa || "") ? await storyCarregar(capa) : null;
-  REEL_ARTE.img = img && img.naturalWidth ? img : null;
+  return img && img.naturalWidth ? img : null;
 }
-const reelArteFundo = () => { for(const k of ["escritorio", "natal", "fotoDupla", "fotoGrupo"]) SM.IMG[k] = REEL_ARTE.img || undefined; };
+const reelArteFundo = (img = REEL_ARTE.img) => { for(const k of ["escritorio", "natal", "fotoDupla", "fotoGrupo"]) SM.IMG[k] = img || undefined; };
 function blocoReelArte(c, imagem, ed){
   const id = c.id, cfg = reelArteCfg(c), m = SM.M[cfg.molde], moldes = STORY_GRUPOS.flatMap(([, ids]) => ids.filter(storyMoldeNaNoticia));
   const aprovado = c.status === "aprovado";
@@ -1296,34 +1297,48 @@ function blocoReelArte(c, imagem, ed){
             : ed && ehAdmin() ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="ir" data-alvo="#levar-${id}">Criar peça de reel na Pauta</button></div>` : "Só o administrador cria a peça de reel na Pauta."}</div>
       </div></div></div>`;
 }
-/* as conferências do reel (as mesmas do Story: o texto que coube, a zona segura, a identificação legal, os números da notícia, o som) */
+/* as conferências do reel (as mesmas do Story: o texto que coube, a zona segura, a identificação legal, os números da notícia, o som).
+   O título e o apoio da arte vão até 200 e 400 caracteres; no reel, os campos do molde (140 e 220): passou, trava (antes saía aparado, calado). */
 function reelArteConferir(id){
   const d = (E.conteudoDados || {})[id], ul = $(`#arte-reel-confs-${id}`); if(!d || !REEL_ARTE.st) return [];
   reelArteFundo();
   const confs = conferirStory(REEL_ARTE.st, {conferidas:storyDaNoticiaDados(d.c).conferidas}), ic = {ok:"✓", warn:"!", err:"×"};
+  const tx = textosDaArte(d.c), longo = [["titulo", "O título", "o título"], ["apoio", "O texto de apoio", "o texto de apoio"]]
+    .filter(([k]) => String(tx[k] || "").length > STORY_CAMPOS[k].max);
+  const msgs = longo.map(([k, nome, o]) => ["err", "Texto que coube", `${nome} passa de ${STORY_CAMPOS[k].max} caracteres no reel (sairia cortado no vídeo e na narração): encurte ${o} nos Textos da arte.`]);
+  const i = confs.findIndex(c => c[1] === "Texto que coube");
+  if(msgs.length) confs.splice(i < 0 ? 0 : confs[i][0] === "ok" ? i : i + 1, confs[i]?.[0] === "ok" ? 1 : 0, ...msgs);
   if(ul) ul.innerHTML = confs.map(([s, t, x]) => `<li class="${s}"><i aria-hidden="true">${ic[s]}</i><div><b>${h(t)}</b> <span>${h(x)}</span></div></li>`).join("");
   return confs;
 }
 /* monta o reel aberto: as amostras dos moldes (com o título da notícia), a prévia animada e as conferências */
 async function montarReelArte(box){
   const id = Number(box.dataset.id), d = (E.conteudoDados || {})[id]; if(!d) return;
-  await reelArteImagens(typeof fotoDoMolde === "function" ? fotoDoMolde(d.c, d.capa) : d.capa); await storyLogos();      // v0.150.1: a foto sem o título
-  REEL_ARTE.id = id; REEL_ARTE.st = reelArteStory(d.c); REEL_ARTE.t0 = performance.now();
+  const vez = ++REEL_ARTE.vez;            // outro assunto (ou o bloco redesenhado) no meio do carregamento: o mais novo vale
+  const img = await reelArteImagens(typeof fotoDoMolde === "function" ? fotoDoMolde(d.c, d.capa) : d.capa); await storyLogos();      // v0.150.1: a foto sem o título
+  if(REEL_ARTE.vez !== vez || !box.isConnected) return;
+  REEL_ARTE.img = img; REEL_ARTE.id = id; REEL_ARTE.st = reelArteStory(d.c); REEL_ARTE.t0 = performance.now();
   reelArteFundo();
   for(const cv of box.querySelectorAll("[data-arte-reel-mini]")){
     const st = {...REEL_ARTE.st, molde:cv.dataset.arteReelMini}, m = SM.M[st.molde];
     desenharStory(cv, {...st, d:storyDados(m, {...REEL_ARTE.st.d, ...(storyUsaPessoa(m) ? {pessoa:"nenhuma"} : {})}, false)}, +REEL_ARTE.st.d.dur + 2);
   }
   reelArteConferir(id);
+  reelArteAnimar();
+}
+/* a prévia animada: para com o bloco fechado (volta ao abrir, no "toggle") e, com "reduzir movimento", fica no quadro final */
+function reelArteAnimar(){
   cancelAnimationFrame(REEL_ARTE.raf);
   const quadro = () => {
-    const cv = $(`#arte-reel-canvas-${REEL_ARTE.id}`); if(!cv || !REEL_ARTE.st){ REEL_ARTE.raf = 0; return; }
+    const cv = $(`#arte-reel-canvas-${REEL_ARTE.id}`), det = cv?.closest("details");
+    if(!cv || !REEL_ARTE.st || (det && !det.open)){ REEL_ARTE.raf = 0; return; }
     const dur = +REEL_ARTE.st.d.dur + 1.5, t = ((performance.now() - REEL_ARTE.t0) / 1000);
-    reelArteFundo(); desenharStory(cv, REEL_ARTE.st, t < 0 ? 0 : t % dur);
+    reelArteFundo(); desenharStory(cv, REEL_ARTE.st, matchMedia("(prefers-reduced-motion: reduce)").matches ? +REEL_ARTE.st.d.dur : t < 0 ? 0 : t % dur);
     REEL_ARTE.raf = requestAnimationFrame(quadro);
   };
   REEL_ARTE.raf = requestAnimationFrame(quadro);
 }
+document.addEventListener("toggle", ev => { if(ev.target?.open && !REEL_ARTE.raf && REEL_ARTE.st && ev.target.querySelector?.(`#arte-reel-canvas-${REEL_ARTE.id}`)) reelArteAnimar(); }, true);
 /* uma escolha do reel: refaz o Story, a amostra do molde e as conferências (sem redesenhar o bloco, menos ao trocar o molde) */
 function reelArteMudou(id, recomecar = true){
   const d = (E.conteudoDados || {})[id]; if(!d || REEL_ARTE.id !== id) return;
@@ -1336,25 +1351,21 @@ Object.assign(STORY.acoes, {
   "arte-reel-molde": el => { const id = Number(el.dataset.id); if(!storyMoldeNaNoticia(el.dataset.molde)) return;
     const x = (E.reelArte ||= {})[id] ||= {}; x.molde = el.dataset.molde; delete x.anim; delete x.zoom; delete x.efeito; redesenharArteB(id); },
   "arte-reel-repetir": () => { REEL_ARTE.t0 = performance.now(); },
-  "arte-reel-tocar": async el => { const id = Number(el.dataset.id), st = REEL_ARTE.id === id && REEL_ARTE.st; if(!st) return; storyPararSom();
-    const ac = storyNovoAudio(st.d);
-    if(!ac) return recado("Escolha a música ou a narração para ouvir o reel com som.", "aviso");
-    const som = await storySomDoStory(st, t => recado(t));
-    if(!(await storyAudioPronto(ac))) throw new ErroApi("O navegador não liberou o som: clique de novo em “Com som”.");
-    const t0 = storyAgendarSom(ac, ac.destination, som);
-    STORY_SOM.tocando = ac; REEL_ARTE.t0 = performance.now() + (t0 - ac.currentTime) * 1000;
-    setTimeout(() => { if(STORY_SOM.tocando === ac) storyPararSom(); }, (som.dur + 1) * 1000); },
+  "arte-reel-tocar": async el => { const id = Number(el.dataset.id), st = REEL_ARTE.id === id && REEL_ARTE.st; if(!st) return;
+    if(!(await storyTocar(st.d, () => storySomDoStory(st, t => recado(t)), () => REEL_ARTE.id === id && !!REEL_ARTE.st, t0 => { REEL_ARTE.t0 = t0; })))
+      recado("Escolha a música ou a narração para ouvir o reel com som.", "aviso"); },
   "arte-reel-video": async el => { const id = Number(el.dataset.id), d = (E.conteudoDados || {})[id], and = $(`#arte-reel-andamento-${id}`);
     if(!d || REEL_ARTE.id !== id || !REEL_ARTE.st) throw new ErroApi("Abra o bloco Arte de novo.");
     if(d.c.status !== "aprovado") throw new ErroApi("Aprove o texto antes de baixar o vídeo do reel.");
     const st = REEL_ARTE.st, erros = reelArteConferir(id).filter(x => x[0] === "err");
     if(erros.length) throw new ErroApi("Corrija o que está em vermelho nas Conferências do reel antes de baixar.");
-    const ac = storyNovoAudio(st.d);
+    const ac = storyNovoAudio(st.d), img = REEL_ARTE.img;
     if(and) and.textContent = `Gravando o vídeo (${st.d.dur} s)…`;
-    try{ reelArteFundo();
-      const b = await gravarVideoStory(st, undefined, t => { if(and) and.textContent = t; }, ac);
+    try{ reelArteFundo(img);           // o fundo do reel, de novo a cada quadro (a tela pode trocar o SM.IMG durante a gravação)
+      const b = await gravarVideoStory(st, undefined, t => { if(and) and.textContent = t; }, ac, () => reelArteFundo(img));
       storyBaixar(b, `reel-noticia-${id}-${SM.M[st.molde].id}.${b.type === "video/mp4" ? "mp4" : "webm"}`);
       recado(`Vídeo do reel baixado (${b.type === "video/mp4" ? "MP4" : "WebM"}, 1080 × 1920${b.comSom ? ", com som" : ""}). Poste pelo celular, como Reel do Instagram e do Facebook.`); }
+    catch(e){ storyFecharAudio(ac); throw e; }
     finally{ if(and) and.textContent = ""; } }});
 STORY.navegacao.push("arte-reel-molde", "arte-reel-repetir", "arte-reel-tocar");
 document.addEventListener("change", ev => {
@@ -1423,7 +1434,8 @@ document.addEventListener("input", ev => {
   const id = Number(t.dataset.id), d = (E.conteudoDados || {})[id]; if(!d) return;
   const atual = textosDaArte(d.c), x = (E.arteTextos ||= {})[id] ||= {titulo:atual.titulo, apoio:atual.apoio, cartoes:atual.cartoes.map(k => ({...k}))};
   if(t.dataset.campo === "titulo" || t.dataset.campo === "apoio") x[t.dataset.campo] = t.value;
-  else { const k = x.cartoes[Number(t.dataset.i)]; if(k) k[t.dataset.campo === "ctitulo" ? "titulo" : "texto"] = t.value; }
+  else { const i = Number(t.dataset.i), k = (x.cartoes ||= [])[i] ||= {...(atual.cartoes[i] || {})};       // o cartão novo (a IA refez o kit com mais cartões)
+    k[t.dataset.campo === "ctitulo" ? "titulo" : "texto"] = t.value; }
   const puxar = $(`#arte-textos-${id} [data-acao=arte-puxar]`); if(puxar) puxar.disabled = false;
   clearTimeout(ARTE_DIGITA[id]); ARTE_DIGITA[id] = setTimeout(() => { if($(`#arte-reel-${id}`)) return reelArteMudou(id, false);
     desenharLaminasArteB(id, d.c, d.capa).catch(() => {}); }, 450);
@@ -1527,7 +1539,8 @@ document.addEventListener("change", ev => {
   } else { const est = estiloRedeDe(c.id); if(est) E.estiloRede[c.id] = {...est, paleta:t.value}; }
   previaMoldesDesenhar();
 });
-document.addEventListener("keydown", ev => { if(ev.key === "Escape" && $("#moldes-previa")) previaMoldesFechar(); });
+document.addEventListener("keydown", ev => { if(ev.key !== "Escape" || !$("#moldes-previa")) return;          // o Esc faz o mesmo que o Fechar (redesenha a tela)
+  if(typeof executar === "function") executar(STORY.acoes["moldes-previa-fechar"], false); else previaMoldesFechar(); });
 
 /* ---------------------------------------------------------------- v0.147.0: o som (a música e a narração) */
 /* A música é sintetizada no navegador (WebAudio: acordes, baixo e arpejo, sem arquivo e sem direito autoral de terceiros), em 4 estilos;
@@ -1540,7 +1553,7 @@ const STORY_TRILHAS = {
   corporativa:{bpm:96, acordes:[[48, 55, 64, 67], [43, 50, 59, 62], [45, 52, 60, 64], [41, 48, 57, 60]], onda:"triangle", arpejo:2, sino:false},
   animada:{bpm:116, acordes:[[48, 55, 64, 67], [45, 52, 57, 64], [41, 48, 57, 60], [43, 50, 55, 62]], onda:"triangle", arpejo:4, sino:false},
   festiva:{bpm:120, acordes:[[53, 60, 65, 69], [48, 55, 64, 67], [50, 57, 62, 65], [46, 53, 58, 62]], onda:"triangle", arpejo:4, sino:true}};
-const STORY_SOM = {cache:{}, tocando:null};
+const STORY_SOM = {cache:{}, tocando:null, carregando:false};
 const storyHz = n => 440 * Math.pow(2, (n - 69) / 12);
 function storyNota(ac, saida, f, t, d, onda, vol, ataque, solta){
   const o = ac.createOscillator(), g = ac.createGain(); o.type = onda; o.frequency.value = f;
@@ -1592,7 +1605,28 @@ function storyAgendarSom(ac, destino, som){
   for(const f of som.falas){ const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1; s.buffer = f.buf; s.connect(g); g.connect(destino); s.start(t0 + f.inicio); }
   return t0;
 }
-function storyPararSom(){ const ac = STORY_SOM.tocando; STORY_SOM.tocando = null; try{ ac?.close(); }catch(e){} }
+function storyPararSom(){ const ac = STORY_SOM.tocando; STORY_SOM.tocando = null; storyFecharAudio(ac); }
+// fecha o contexto de áudio (o 2º close rejeita: calado)
+const storyFecharAudio = ac => { try{ ac?.close?.()?.catch?.(() => {}); }catch(e){} };
+/* "Com som" (o Story, o reel e o reel da arte): o 2º clique enquanto a narração carrega é ignorado (não pede a voz paga duas vezes nem
+   toca por cima); o contexto de áudio fecha se der erro, ou se a tela mudou no meio ("vale" falso). Devolve false sem música e sem narração. */
+async function storyTocar(d, preparar, vale, comecar){
+  if(STORY_SOM.carregando) return true;
+  storyPararSom();
+  const ac = storyNovoAudio(d); if(!ac) return false;
+  STORY_SOM.carregando = true;
+  try{
+    const som = await preparar();
+    if(!(await storyAudioPronto(ac))) throw new ErroApi("O navegador não liberou o som: clique de novo em “Com som”.");
+    if(!vale()){ storyFecharAudio(ac); return true; }
+    storyPararSom();
+    const t0 = storyAgendarSom(ac, ac.destination, som);
+    STORY_SOM.tocando = ac; comecar(performance.now() + (t0 - ac.currentTime) * 1000);
+    setTimeout(() => { if(STORY_SOM.tocando === ac) storyPararSom(); }, (som.dur + 1) * 1000);
+    return true;
+  }catch(e){ storyFecharAudio(ac); throw e; }
+  finally{ STORY_SOM.carregando = false; }
+}
 const storyFalaDoStory = st => [st.d.titulo, st.d.apoio].map(t => storySemMarcas(t).replace(/\s+/g, " ").trim()).filter(Boolean)
   .map(t => /[.!?…]$/.test(t) ? t : t + ".").join(" ");
 /* O som do Story: a música e a narração do título e do apoio (começa em 0,5 s); o vídeo dura o que a fala pedir */
@@ -1815,7 +1849,10 @@ function reelAtualizar(gravar = true){
   const info = $("#reel-cenas-info"); if(info) info.textContent = x.cenas.length ? `Lidas do roteiro: ${x.cenas.length} cena(s). Mudou o roteiro? A prévia acompanha.` : "";
   a.erros = confs.filter(c => c[0] === "err").length;
 }
+let REEL_VIDEO_URL = "";        // o vídeo escolhido em "Foto do vídeo" (solto ao redesenhar a Pauta: a peça de novo ou outra tela dela)
+const reelSoltarVideo = () => { if(REEL_VIDEO_URL) URL.revokeObjectURL(REEL_VIDEO_URL); REEL_VIDEO_URL = ""; };
 async function montarReelAnimado(p){
+  const v = $("#reel-video-ver"); if(!v || v.src !== REEL_VIDEO_URL) reelSoltarVideo();
   const box = $("#reel-animado"); if(!box){ REEL_ATIVO = null; return; }
   await storyLogos();
   let salvo = {}; try{ salvo = JSON.parse($("#reel-dados")?.value || "{}"); }catch(e){}         // as escolhas salvas na peça (o campo escondido)
@@ -1857,8 +1894,9 @@ function reelCamposFoto(){
 }
 async function reelImagens(){
   const a = REEL_ATIVO; if(!a) return;
-  const f = a.cfg.fotos || {};
+  const f = a.cfg.fotos || {}, vez = a.imgVez = (a.imgVez || 0) + 1;
   const [pessoa, outro] = await Promise.all([storyImagem(f.pessoa), a.cfg.fundo === "quadro" ? storyImagem(f.fundo) : null]);
+  if(a.imgVez !== vez) return;            // outra escolha veio depois: a mais nova vale
   const ret = pessoa ? storyRetrato(pessoa) : null;
   a.img = {pessoa:ret, pessoaF:ret ? storyEsfumar(ret) : null, fundo:a.cfg.fundo === "pessoa" ? pessoa : a.cfg.fundo === "quadro" ? outro : null};
 }
@@ -1897,15 +1935,10 @@ Object.assign(STORY.acoes, {
     a.cfg = {...a.cfg, fotos:{...(a.cfg.fotos || {}), pessoa:null}, fundo:a.cfg.fundo === "pessoa" ? "cor" : a.cfg.fundo};
     await reelImagens(); reelCamposFoto(); reelAtualizar(); },
   "reel-repetir": () => { if(REEL_ATIVO) REEL_ATIVO.t0 = performance.now(); },
-  "reel-tocar": async () => { const a = REEL_ATIVO; if(!a) return; storyPararSom(); reelAtualizar(false);
-    if(!a.x?.cenas?.length) throw new ErroApi("O roteiro ainda não tem cenas para tocar.");
-    const ac = storyNovoAudio(a.cfg);
-    if(!ac) return recado("Escolha a música ou a narração para ouvir o reel com som.", "aviso");
-    const pl = await reelPlanoComSom(t => recado(t));
-    if(!(await storyAudioPronto(ac))) throw new ErroApi("O navegador não liberou o som: clique de novo em “Com som”.");
-    const t0 = storyAgendarSom(ac, ac.destination, pl.som);
-    STORY_SOM.tocando = ac; a.t0 = performance.now() + (t0 - ac.currentTime) * 1000;
-    setTimeout(() => { if(STORY_SOM.tocando === ac) storyPararSom(); }, (pl.som.dur + 1) * 1000); },
+  "reel-tocar": async () => { const a = REEL_ATIVO; if(!a || STORY_SOM.carregando) return; reelAtualizar(false);
+    if(!a.x?.cenas?.length){ storyPararSom(); throw new ErroApi("O roteiro ainda não tem cenas para tocar."); }
+    if(!(await storyTocar(a.cfg, async () => (await reelPlanoComSom(t => recado(t))).som, () => REEL_ATIVO === a, t0 => { a.t0 = t0; })))
+      recado("Escolha a música ou a narração para ouvir o reel com som.", "aviso"); },
   "reel-video": async () => { const a = REEL_ATIVO, and = $("#reel-andamento"); if(!a) throw new ErroApi("Abra a peça de novo.");
     reelAtualizar(false);
     if(a.erros) throw new ErroApi("Corrija o que está em vermelho nas Conferências do reel animado antes de baixar.");
@@ -1915,17 +1948,17 @@ Object.assign(STORY.acoes, {
       const b = await storyGravar((cv, t) => desenharReel(cv, pl, t), pl.som.dur, pl.som, ac);
       storyBaixar(b, reelNomeArquivo(a, b.type === "video/mp4" ? "mp4" : "webm"));
       recado(`Vídeo do reel animado baixado (${b.type === "video/mp4" ? "MP4" : "WebM"}, 1080 × 1920, ${Math.round(pl.som.dur)} s${b.comSom ? ", com som" : ""}). Para a agenda publicar, envie o arquivo no corretor de vídeo.`); }
+    catch(e){ storyFecharAudio(ac); throw e; }
     finally{ if(and) and.textContent = ""; } }});
 STORY.navegacao.push("reel-repetir", "reel-tocar");
 document.addEventListener("change", ev => {
   if(ev.target.id === "reel-video-arquivo" && REEL_ATIVO){
     const arq = ev.target.files?.[0], v = $("#reel-video-ver"); if(!arq || !v) return;
-    if(v.dataset.url) URL.revokeObjectURL(v.dataset.url);
-    v.dataset.url = URL.createObjectURL(arq); v.src = v.dataset.url; v.hidden = false;
+    reelSoltarVideo(); REEL_VIDEO_URL = URL.createObjectURL(arq); v.src = REEL_VIDEO_URL; v.hidden = false;
     v.onerror = () => recado("O navegador não abriu este vídeo (o HEVC do iPhone não abre em todo navegador): exporte em MP4 (H.264) ou escolha outro.", "erro");
   }
   if(ev.target.matches?.("#reel-animado [data-reel-campo=fundo]") && REEL_ATIVO){ REEL_ATIVO.cfg = {...REEL_ATIVO.cfg, fundo:ev.target.value};
-    reelImagens().then(() => { REEL_ATIVO.t0 = performance.now(); reelAtualizar(); }); return; }
+    const a = REEL_ATIVO; reelImagens().then(() => { if(REEL_ATIVO !== a) return; a.t0 = performance.now(); reelAtualizar(); }).catch(() => {}); return; }
   if(ev.target.matches?.("#reel-animado [data-reel-campo]") && REEL_ATIVO){ REEL_ATIVO.cfg = {...REEL_ATIVO.cfg, [ev.target.dataset.reelCampo]:ev.target.value}; REEL_ATIVO.t0 = performance.now(); reelAtualizar(); }
 });
 document.addEventListener("input", ev => {
