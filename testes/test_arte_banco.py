@@ -349,7 +349,7 @@ def test_previa_ao_lado_da_arte_muda_a_cada_escolha_v155(pagina, pauta):
     pagina.wait_for_function(pronta)
     pagina.click(f"#bloco-arte-{c} > summary")
     pagina.wait_for_selector("#previa-b .previa-b-corpo", state="visible")
-    assert pagina.get_attribute("#previa-b [data-acao=previa-b][data-canal=instagram]", "aria-pressed") == "true"
+    pagina.wait_for_selector("#previa-b [data-acao=previa-b][data-canal=instagram][aria-pressed=true]")      # refeita no "toggle" (logo depois)
     pagina.wait_for_function(f"() => {{ const i = document.querySelector('#previa-b img[data-pb-arte]'); return i && i.src !== E.conteudoDados[{c}].capa; }}")
     assert f"Molde {nomes['n']}" in pagina.inner_text("#previa-b .pb-arte-rot")
     pagina.click("#previa-b [data-acao=previa-b][data-canal=site]")
