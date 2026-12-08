@@ -1,4 +1,4 @@
-# Radar Artecon — v0.153.0
+# Radar Artecon — v0.153.1
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,9 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.153.1 **avisa quando os Textos da arte ficaram velhos**: se o texto aprovado ou os cartões do kit mudarem depois que os textos
+da arte foram ajustados, o bloco Arte mostra o aviso para conferir (puxar de novo do texto aprovado ou manter os ajustados). Só a tela.
 
 A v0.153.0 **grava a Arte das notícias no banco**: o formato (foto única, carrossel ou reel), o molde e as cores, os Textos da arte e
 as opções do reel escolhidos no bloco 3 (Arte) ficam na notícia (coluna `radar_conteudos.arte`), e não mais só na tela de quem
@@ -3368,6 +3371,12 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.153.0 para a v0.153.1** (**só a tela**). Supõe a v0.153.0 instalada (com o `sql/radar-arte-v0.153.0.sql` já rodado):
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: num assunto com imagem, bloco 3 (Arte), escolha um molde e ajuste o “Título na arte”; mude e salve o texto da notícia; abra
+   o bloco Arte de novo — aparece o aviso “O texto da notícia mudou…”, com “Puxar de novo” e “Conferi: manter os meus textos”.
 
 **Da v0.152.0 para a v0.153.0** (**tela e banco**). Supõe a v0.152.0 instalada:
 

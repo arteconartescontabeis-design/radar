@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.153.0";
+const STORY_VERSAO = "0.153.1";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -1225,13 +1225,16 @@ function blocoArteB(c, imagem, ed){
 function blocoTextosArte(c, est, carrossel, ed, reel = false){
   const id = c.id, tx = textosDaArte(c), des = ed ? "" : " disabled";
   const campo = (rot, idc, campo, valor, linhas, i = "") => `<label for="${idc}">${rot}</label><textarea id="${idc}" class="arte-texto" data-id="${id}" data-campo="${campo}"${i !== "" ? ` data-i="${i}"` : ""} rows="${linhas}" maxlength="${campo === "titulo" ? 200 : 400}"${des}>${h(valor)}</textarea>`;
-  return `<details class="arte-textos-b" id="arte-textos-${id}"${(E.arteTextosAberto || {})[id] ? " open" : ""}><summary><b>Textos da arte</b> <span class="sub">(${tx.editado ? "ajustados aqui para a arte" : `puxados do texto${c.status === "aprovado" ? " aprovado" : ""}${carrossel ? " e do kit" : ""}`})</span></summary>
+  // v0.153.1: o texto (ou o kit) mudou depois do ajuste — o aviso, com o bloco aberto, até puxar de novo ou manter
+  const velho = tx.desatualizado ? `<div class="aviso alerta arte-desatualizada" id="arte-desatualizada-${id}"><b>O texto da notícia mudou depois que os textos da arte foram ajustados.</b> Confira se o título${est || reel ? ", o apoio" : ""}${carrossel ? " e os cartões" : ""} da arte continuam certos (uma data ou um valor pode ter mudado no texto).${ed ? ` Puxe de novo do texto aprovado ou mantenha os seus.
+    <div class="acoes"><button class="btn peq" type="button" data-acao="arte-puxar" data-id="${id}">↻ Puxar de novo do texto aprovado</button><button class="btn peq sec" type="button" data-acao="arte-manter" data-id="${id}">Conferi: manter os meus textos</button></div>` : ""}</div>` : "";
+  return `<details class="arte-textos-b" id="arte-textos-${id}"${(E.arteTextosAberto || {})[id] || tx.desatualizado ? " open" : ""}><summary><b>Textos da arte</b>${tx.desatualizado ? ` <span class="sub">⚠ a conferir</span>` : ""} <span class="sub">(${tx.editado ? "ajustados aqui para a arte" : `puxados do texto${c.status === "aprovado" ? " aprovado" : ""}${carrossel ? " e do kit" : ""}`})</span></summary>${velho}
     ${campo("Título na arte", `arte-titulo-${id}`, "titulo", tx.titulo, 2)}
     ${est || reel ? campo(`Texto de apoio (opcional; aparece abaixo do título${reel ? " e a narração lê" : ""})`, `arte-apoio-${id}`, "apoio", tx.apoio, 2) : ""}
     ${carrossel ? tx.cartoes.map((x, i) => `<fieldset class="arte-cartao"><legend>Lâmina ${i + 2}</legend>${campo("Título", `arte-ct-${id}-${i}`, "ctitulo", x.titulo, 1, i)}${campo("Texto", `arte-cx-${id}-${i}`, "ctexto", x.texto, 2, i)}</fieldset>`).join("") : ""}
     ${est && !reel ? `<label class="check arte-caps-b"><input type="checkbox" class="arte-caps" data-id="${id}"${est.caps ? " checked" : ""}${des}> Título em letras maiúsculas</label>` : ""}
     ${ed ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="arte-puxar" data-id="${id}"${tx.editado ? "" : " disabled"}>↻ Puxar de novo do texto aprovado</button></div>` : ""}
-    <p class="sub" style="margin:4px 0 0">Vale só na arte${reel ? " e no reel" : ""} do Instagram e do Facebook, e ficam gravados na notícia (como o molde). O site usa sempre o texto aprovado; mudou o texto? Salve: a arte acompanha, se você não a ajustou aqui.</p></details>`;
+    <p class="sub" style="margin:4px 0 0">Vale só na arte${reel ? " e no reel" : ""} do Instagram e do Facebook, e ficam gravados na notícia (como o molde). O site usa sempre o texto aprovado; mudou o texto? Salve: a arte acompanha, se você não a ajustou aqui (se ajustou, o Radar avisa para conferir).</p></details>`;
 }
 /* v0.150.0: o Reel no bloco Arte — um dos moldes da notícia, animado, com os textos da arte (o título e o apoio), a imagem da notícia de
    fundo (nos moldes com esse lugar), as cores, a animação do texto, a duração, a música, a narração (lê o título e o apoio), o zoom lento e o
@@ -1417,7 +1420,8 @@ function redesenharArteB(id){
   box.outerHTML = blocoArteB(d.c, d.capa, podeEditar());
   const est = estiloRedeDe(id), fmt = (E.formatoRede || {})[id], resumo = $(`#bloco-arte-${id} .resumo-b`);     // o resumo do bloco acompanha
   if(resumo && /^data:image\//.test(d.capa || "")) resumo.textContent = fmt === "reel" ? "Reel no molde " + SM.M[reelArteCfg(d.c).molde].nome
-    : (est ? "Molde " + SM.M[est.molde].nome : "Padrão do Radar") + (fmt === "carrossel" ? " · carrossel" : " · foto única");
+    : (est ? "Molde " + SM.M[est.molde].nome : "Padrão do Radar") + (fmt === "carrossel" ? " · carrossel" : " · foto única")
+    + (textosDaArte(d.c).desatualizado ? " · ⚠ textos da arte a conferir" : "");                                      // v0.153.1
   montarArteB($(`#arte-b-${id}`).parentElement);
 }
 STORY.acoes["arte-molde"] = el => {
@@ -1427,12 +1431,18 @@ STORY.acoes["arte-molde"] = el => {
   redesenharArteB(id);
 };
 STORY.acoes["arte-puxar"] = el => { const id = Number(el.dataset.id); if(E.arteTextos) delete E.arteTextos[id]; redesenharArteB(id); };
+/* v0.153.1: "Manter os meus textos" — conferidos depois que o texto (ou o kit) mudou: a marca passa a ser a do texto de agora */
+STORY.acoes["arte-manter"] = el => {
+  const id = Number(el.dataset.id), d = (E.conteudoDados || {})[id], x = (E.arteTextos || {})[id]; if(!d || !x) return;
+  x.base = arteBase(d.c); redesenharArteB(id);
+};
 /* v0.150.0: o que se digita nos Textos da arte e o "maiúsculas" redesenham só as lâminas (o cursor fica no campo) */
 const ARTE_DIGITA = {};
 document.addEventListener("input", ev => {
   const t = ev.target; if(!t?.matches?.(".arte-texto")) return;
   const id = Number(t.dataset.id), d = (E.conteudoDados || {})[id]; if(!d) return;
-  const atual = textosDaArte(d.c), x = (E.arteTextos ||= {})[id] ||= {titulo:atual.titulo, apoio:atual.apoio, cartoes:atual.cartoes.map(k => ({...k}))};
+  const atual = textosDaArte(d.c), x = (E.arteTextos ||= {})[id] ||= {titulo:atual.titulo, apoio:atual.apoio, cartoes:atual.cartoes.map(k => ({...k})),
+    base:arteBase(d.c)};                                                       // v0.153.1: a marca do texto de quando foi ajustado
   if(t.dataset.campo === "titulo" || t.dataset.campo === "apoio") x[t.dataset.campo] = t.value;
   else { const i = Number(t.dataset.i), k = (x.cartoes ||= [])[i] ||= {...(atual.cartoes[i] || {})};       // o cartão novo (a IA refez o kit com mais cartões)
     k[t.dataset.campo === "ctitulo" ? "titulo" : "texto"] = t.value; }

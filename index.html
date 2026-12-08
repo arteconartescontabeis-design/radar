@@ -565,22 +565,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.153.0"></script>
-<script src="radar-video.js?v=0.153.0"></script>
-<script src="radar-stories.js?v=0.153.0"></script>
-<script src="radar-setor.js?v=0.153.0"></script>
-<script src="radar-respostas.js?v=0.153.0"></script>
+<script src="radar-pauta.js?v=0.153.1"></script>
+<script src="radar-video.js?v=0.153.1"></script>
+<script src="radar-stories.js?v=0.153.1"></script>
+<script src="radar-setor.js?v=0.153.1"></script>
+<script src="radar-respostas.js?v=0.153.1"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.153.0";
+const VERSAO = "0.153.1";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.153.1", "08/12/2026", [
+    "<b>Aviso: textos da arte a conferir</b>. Os <b>Textos da arte</b> ajustados no bloco 3 (Arte) agora ficam gravados na notícia, e por isso podiam ficar velhos: se o texto aprovado mudasse depois do ajuste (uma data ou um valor, por exemplo) ou a IA refizesse os cartões do kit, a arte continuava com o texto antigo, sem aviso. Agora o Radar guarda de qual versão do texto os textos da arte foram ajustados. Se o texto ou o kit mudarem depois, o bloco Arte avisa (“O texto da notícia mudou depois que os textos da arte foram ajustados”), abre os Textos da arte e marca o resumo do bloco com “⚠ textos da arte a conferir”, até você <b>puxar de novo do texto aprovado</b> ou clicar em <b>“Conferi: manter os meus textos”</b>. Quem só lê vê o aviso, sem os botões.",
+    "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco (supõe a v0.153.0 com o sql/radar-arte-v0.153.0.sql já rodado) nem nas funções Edge."]],
   ["0.153.0", "07/12/2026", [
     "<b>A Arte das notícias fica gravada</b>. No assunto, bloco 3 (Arte), o que você escolhe — <b>foto única, carrossel ou reel</b>, o <b>molde e as cores</b>, os <b>Textos da arte</b> (o título, o apoio e os cartões ajustados) e as <b>opções do reel</b> (animação, duração, música, narração, zoom) — agora é <b>gravado na notícia</b>, sozinho, logo depois de cada escolha. Antes ficava só na tela de quem escolheu e voltava ao padrão ao recarregar. Agora vale depois de recarregar, em outro aparelho e para os outros usuários; o leitor vê a arte gravada, mas o que ele mexe não é gravado. Gravar a arte não mexe no texto: não muda a data do texto (o aviso “alterado em outra tela” do Salvar continua valendo só para o texto), não tira a aprovação nem a autorização e não entra no Histórico. O site continua usando sempre o texto aprovado e a imagem da publicação.",
     "Administrador: mudança de TELA e BANCO. 1) No Supabase → SQL Editor, rode sql/radar-arte-v0.153.0.sql (pode rodar de novo; no fim, as três linhas da conferência dizem true). 2) Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda nas funções Edge. Se a tela nova for publicada antes do SQL, ela funciona como antes (a escolha fica só na tela) até o SQL rodar."]],
@@ -3402,12 +3405,24 @@ function cartoesDoKit(c){
 /* v0.42.0: a notícia como carrossel — a capa (a imagem da publicação em página cheia, com o título da notícia por cima, o modelo
    "foto" da arte da Pauta) e uma lâmina por cartão do kit (o modelo "texto"), todas 1080×1350 com a identificação legal, desenhadas
    por desenharPeca (radar-pauta.js). Sem pessoas e sem selo: a notícia não tem “Quem aparece”. */
-/* v0.150.0: os textos da arte — os do texto aprovado e do kit, ou os ajustados no bloco Arte (E.arteTextos; v0.153.0: gravados na notícia) */
+/* v0.153.1: a marca do texto de quando os textos da arte foram ajustados — o título, o texto e os cartões do kit, resumidos numa marca
+   curta (guardada em E.arteTextos[id].base e gravada na notícia junto com os textos). O texto ou o kit mudaram depois do ajuste: a marca
+   não bate e os textos da arte ficam "desatualizados" (o bloco Arte avisa; ninguém publica sem ver). Vale o conteúdo completo da tela do
+   assunto (E.conteudoDados), que tem o texto inteiro, quando houver. */
+function arteBase(c){
+  const x = (typeof E === "object" && E.conteudoDados || {})[c?.id]?.c || c || {}, limpo = v => String(v ?? "").replace(/\s+/g, " ").trim();
+  const s = JSON.stringify([limpo(x.titulo), limpo(x.corpo), cartoesDoKit(x).map(k => [k.titulo, k.texto])]);
+  let a = 5381, b = 52711;
+  for(let i = 0; i < s.length; i++){ const k = s.charCodeAt(i); a = (Math.imul(a, 33) ^ k) >>> 0; b = (Math.imul(b, 31) + k) >>> 0; }
+  return a.toString(36) + b.toString(36) + "." + s.length.toString(36);
+}
+/* v0.150.0: os textos da arte — os do texto aprovado e do kit, ou os ajustados no bloco Arte (E.arteTextos; v0.153.0: gravados na notícia).
+   v0.153.1: + desatualizado (o texto ou o kit mudaram depois do ajuste; os ajustados antes da v0.153.1, sem a marca, não avisam) */
 function textosDaArte(c){
   const t = (E.arteTextos || {})[c.id], limpo = v => String(v ?? "").replace(/\s+/g, " ").trim();
   const base = {titulo:limpo(c.titulo), apoio:"", cartoes:cartoesDoKit(c)};
   if(!t) return {...base, editado:false};
-  return {titulo:limpo(t.titulo) || base.titulo, apoio:limpo(t.apoio), editado:true,
+  return {titulo:limpo(t.titulo) || base.titulo, apoio:limpo(t.apoio), editado:true, desatualizado:!!t.base && t.base !== arteBase(c),
     cartoes:base.cartoes.map((x, i) => ({titulo:limpo(t.cartoes?.[i]?.titulo ?? x.titulo), texto:limpo(t.cartoes?.[i]?.texto ?? x.texto)}))};
 }
 /* v0.150.1: a foto que entra no lugar da foto do molde — nunca a capa com o título escrito por cima (a foto real com o título e a capa
@@ -4380,6 +4395,7 @@ function blocoConteudo(c, pubs, ed, imagem, pronto, fontes, categoria, urlFonte 
   const estB = typeof estiloRedeDe === "function" ? estiloRedeDe(c.id) : null;
   const resumoArte = !ok.arte ? "Sem imagem ainda" : (E.formatoRede || {})[c.id] === "reel" && typeof reelArteCfg === "function" ? "Reel no molde " + h(SM.M[reelArteCfg(c).molde].nome)
     : (estB ? "Molde " + h(SM.M[estB.molde].nome) : "Padrão do Radar") + ((E.formatoRede || {})[c.id] === "carrossel" ? " · carrossel" : " · foto única");
+  const resumoArteB = resumoArte + (ok.arte && textosDaArte(c).desatualizado ? " · ⚠ textos da arte a conferir" : "");     // v0.153.1
   const resumoLeg = analise ? "" : kitDe(c) ? "Instagram e Facebook prontas (kit da IA)" : "Montadas pelo Radar a partir do texto (sem kit da IA)";
   return `<form class="conteudo-b${opc.vez ? "" : " grupo-b painel"}" data-form="conteudo" data-id="${c.id}" data-lido="${h(c.atualizado_em)}"${imagem ? ` data-tem-imagem="1"` : ""}${c.ilustracao_id ? ` data-ilustracao="1"` : ""}${c.ilustracao_id && !iaGuardadaComAviso(c) ? ` data-ia-antiga="1"` : ""}${imagemDaIA(c) ? ` data-imagem-ia="1"` : ""}${E.capaDesenhada?.has(c.imagem_id) ? ` data-capa-titulo="1"` : ""}${c.status === "aprovado" ? ` data-aprovado="1"` : ""} data-copiados="${autorizada ? 0 : vermelho.length}"${semCredito && daTela.length ? ` data-falta-fonte="1"` : ""}${pagas.length ? ` data-pagas="1"` : ""}${autorizada ? ` data-copia-autorizada="1"` : ""} data-categoria-site="${h(CATEGORIA_SITE[categoria] || "")}" data-fonte-url="${h(urlFonte)}"${informativo ? ` data-informativo="${liberado ? "autorizado" : "aguardando"}"` : ""}${analise || c.status === "aprovado" ? "" : ` data-conferencia="${travaConferencia ? "falta" : "ok"}"`}>
     ${blocoB("texto", "texto-" + c.id, 2, "Texto", ok.texto, resumoTexto, tudo || aberto === "texto", `
@@ -4465,7 +4481,7 @@ function blocoConteudo(c, pubs, ed, imagem, pronto, fontes, categoria, urlFonte 
     ${c.fora_do_site ? `<div class="aviso info fora-do-site">Marcado como <b>não vai ao site</b> (fica fora da fila de publicações).
         ${ed ? ` <button class="btn peq sec" type="button" data-acao="fora-do-site" data-id="${c.id}" data-valor="">Voltar para a fila</button>` : ""}</div>` : ""}
     ${analises.trim() ? `<details class="analises-b" id="analises-${c.id}" data-id="${c.id}"${abrirAnalises || tudo ? " open" : ""}><summary><b>Ver as análises do texto</b> <span class="sub">(${[analise || c.status === "aprovado" ? "" : "Conferência das Diretrizes, revisão editorial", Array.isArray(c.avisos_ia) && c.avisos_ia.length ? "pontos a conferir" : "", c.gerado_por === "ia" ? "verificação automática" : ""].filter(Boolean).join(", ") || "o que a IA conferiu"})</span></summary>${analises}</details>` : ""}`, ` data-etapa="conteudo"`)}
-    ${blocoB("arte", "arte-" + c.id, 3, "Arte", ok.arte, resumoArte, tudo || aberto === "arte", `
+    ${blocoB("arte", "arte-" + c.id, 3, "Arte", ok.arte, resumoArteB, tudo || aberto === "arte", `
     ${!analise && typeof blocoArteB === "function" ? blocoArteB(c, imagem, ed) : ""}
     <div class="rotulo">Imagem da publicação</div>
     <p class="sub imagem-regra" style="margin:0 0 4px"><b>A mesma imagem vai para o site, o Instagram e o Facebook.</b></p>

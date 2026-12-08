@@ -184,3 +184,60 @@ def test_sem_a_coluna_a_tela_segue_como_antes(pagina, pauta):
         r = psql(RAIZ / "sql" / "radar-arte-v0.153.0.sql")
         assert r.returncode == 0, r.stderr
         pauta.execute("notify pgrst, 'reload schema'")
+
+
+# ------------------------------------------------------------------ v0.153.1: os textos da arte desatualizados
+def test_textos_da_arte_avisam_quando_o_texto_muda_depois_do_ajuste_v1531(pagina, pauta):
+    """Os Textos da arte guardam a marca do texto de quando foram ajustados. O texto (ou o kit) mudou depois: o bloco Arte avisa (aberto,
+    com o resumo marcado) até puxar de novo do texto aprovado ou "Conferi: manter os meus textos". Sem mudança, nada de aviso."""
+    c = _assunto_com_arte(pagina, pauta)
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="alerta"]')
+    pagina.wait_for_selector(f"#arte-textos-{c}")
+    pagina.evaluate(f"() => {{ document.querySelector('#arte-textos-{c}').open = true; }}")
+    pagina.fill(f"#arte-titulo-{c}", "Prazo até 31/01 na arte")
+    arte = _arte_no_banco(pauta, c, lambda a: a.get("textos", {}).get("titulo") == "Prazo até 31/01 na arte" and a["textos"].get("base"))
+    marca = arte["textos"]["base"]
+    assert marca and pagina.locator(f"#arte-desatualizada-{c}").count() == 0
+    # recarregar sem mudar o texto: a marca bate, nada de aviso
+    _reabrir(pagina, c)
+    assert pagina.locator(f"#arte-desatualizada-{c}").count() == 0
+    assert "a conferir" not in pagina.inner_text(f"#bloco-arte-{c} > summary")
+    # o texto muda (outra pessoa, ou a revisão da IA): ao reabrir, o aviso aparece com o bloco dos textos aberto
+    pauta.execute("update radar_conteudos set corpo = replace(corpo, '31/01', '28/02') where id = %s", (c,))
+    _reabrir(pagina, c)
+    pagina.wait_for_selector(f"#arte-textos-{c}[open] #arte-desatualizada-{c}")
+    assert "a conferir" in pagina.inner_text(f"#bloco-arte-{c} > summary")
+    assert pagina.input_value(f"#arte-titulo-{c}") == "Prazo até 31/01 na arte"                  # o ajuste não some sozinho
+    # "Conferi: manter os meus textos": o aviso sai e a marca nova vai ao banco
+    pagina.click(f"#arte-desatualizada-{c} [data-acao=arte-manter]")
+    pagina.wait_for_selector(f"#arte-desatualizada-{c}", state="detached")
+    arte = _arte_no_banco(pauta, c, lambda a: a.get("textos", {}).get("base") not in (None, marca))
+    assert arte["textos"]["base"] != marca and arte["textos"]["titulo"] == "Prazo até 31/01 na arte", arte
+    assert "a conferir" not in pagina.inner_text(f"#bloco-arte-{c} > summary")
+    # o kit muda (a IA refez os cartões; o kit novo sai sem a marca de desatualizado que a troca do texto pôs): avisa de novo; "Puxar de novo" volta ao texto aprovado e tira os textos do banco
+    pauta.execute("""update radar_conteudos set kit_ia = jsonb_set(kit_ia - 'desatualizado', '{cartoes,0,titulo}', '"Cartão refeito pela IA"')
+                      where id = %s""", (c,))
+    _reabrir(pagina, c)
+    pagina.wait_for_selector(f"#arte-desatualizada-{c}")
+    pagina.click(f"#arte-desatualizada-{c} [data-acao=arte-puxar]")
+    pagina.wait_for_selector(f"#arte-desatualizada-{c}", state="detached")
+    arte = _arte_no_banco(pauta, c, lambda a: "textos" not in a)
+    assert "textos" not in arte and arte["estilo"]["molde"] == "alerta", arte
+    assert pagina.input_value(f"#arte-titulo-{c}") == "Informativo de teste"
+
+
+def test_textos_da_arte_sem_marca_e_quem_so_le_v1531(pagina, pauta):
+    """Os textos ajustados antes da v0.153.1 (sem a marca) não avisam; o leitor vê o aviso, mas sem os botões."""
+    a, c = pronto_para_o_site(pauta)
+    com_imagem(pauta, c, tamanho=(1200, 800), ia=True)
+    com_kit_v42(pauta, c)
+    pauta.execute("update radar_conteudos set arte = %s where id = %s",
+                  (json.dumps({"estilo": {"molde": "alerta", "paleta": "marinho"}, "textos": {"titulo": "Sem marca", "apoio": ""}}), c))
+    por_etapas(pagina)
+    entrar(pagina, "leitor@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_assunto(pagina, "Informativo de teste")
+    assert pagina.evaluate(f"() => textosDaArte(E.conteudoDados[{c}].c)") ["desatualizado"] is False
+    pagina.evaluate(f"() => {{ E.arteTextos[{c}].base = 'marca-velha'; }}")
+    html = pagina.evaluate(f"() => {{ const d = E.conteudoDados[{c}]; return blocoTextosArte(d.c, estiloRedeDe({c}), false, false); }}")
+    assert "arte-desatualizada" in html and "arte-manter" not in html and "arte-puxar" not in html

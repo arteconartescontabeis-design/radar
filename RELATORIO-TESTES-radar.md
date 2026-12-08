@@ -1,4 +1,10 @@
-# Radar Artecon — Relatório de testes (v0.153.0)
+# Radar Artecon — Relatório de testes (v0.153.1)
+
+**v0.153.1 — Aviso de Textos da arte desatualizados (só tela)**
+(08/12/2026): `test_arte_banco.py` — os textos da arte ajustados levam a marca do texto (gravada no banco); recarregar sem mudança não
+avisa; o texto mudado por fora faz aparecer o aviso, com os Textos da arte abertos, o resumo do bloco marcado e o ajuste mantido;
+“Conferi: manter os meus textos” tira o aviso e grava a marca nova; o kit refeito pela IA avisa de novo e “Puxar de novo” volta ao
+texto aprovado e tira os textos do banco; os textos gravados antes da marca não avisam; quem só lê vê o aviso sem os botões.
 
 **v0.153.0 — A Arte das notícias gravada no banco (tela e banco)**
 (07/12/2026): novo `test_arte_banco.py` — no banco, gravar só a arte não muda a data do conteúdo, não tira a aprovação nem a
