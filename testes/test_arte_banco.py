@@ -354,3 +354,63 @@ def test_previa_ao_lado_da_arte_muda_a_cada_escolha_v155(pagina, pauta):
     assert f"Molde {nomes['n']}" in pagina.inner_text("#previa-b .pb-arte-rot")
     pagina.click("#previa-b [data-acao=previa-b][data-canal=site]")
     assert pagina.locator("#previa-b img[data-pb-arte]").count() == 0                          # no site, a imagem da publicação
+
+
+def test_a_arte_se_mexe_na_previa_e_nas_miniaturas_v156(pagina, pauta):
+    """Como nos vídeos de modelo: a capa na prévia toca a entrada do molde (um canvas por cima do desenho do molde, a lâmina pronta
+    continua a imagem que vai ao ar) e as miniaturas da galeria também se mexem; o carrossel anima só a capa, com a página “1/4”."""
+    c = _assunto_com_arte(pagina, pauta)
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="checklist"]')
+    pagina.wait_for_selector(f"#arte-laminas-{c} figure canvas.arte-anim")
+    assert pagina.locator(f"#arte-laminas-{c} img.peca-arte").count() == 1            # a lâmina pronta continua lá (o arquivo)
+    quadros = pagina.evaluate("() => { const c = ARTE_ANIM.capa; const q = t => (c.desenhar(t), c.cv.toDataURL('image/jpeg', .6));"
+                              " return [q(0.15), q(0.6), q(c.dur + 1)]; }")
+    assert len(set(quadros)) == 3                                                     # a entrada muda de quadro em quadro
+    pagina.wait_for_function("() => ARTE_ANIM.raf !== 0")                             # o laço está rodando
+    n = pagina.locator(f"#arte-galeria-{c} canvas[data-arte-mini]").count()
+    assert pagina.evaluate("() => ARTE_ANIM.minis.length") == n
+    mini = pagina.evaluate("() => { const x = ARTE_ANIM.minis.find(m => m.cv.dataset.arteMini === 'checklist');"
+                           " const q = t => (x.desenhar(t), x.cv.toDataURL('image/jpeg', .6)); return [q(0.2), q(x.dur + 1)]; }")
+    assert mini[0] != mini[1]
+    # o carrossel: só a capa anima, com a página
+    pagina.check(f"input[name=arte-formato-{c}][value=carrossel]")
+    pagina.wait_for_function(f"() => document.querySelectorAll('#arte-laminas-{c} img.peca-arte:not([data-pendente])').length === 4")
+    pagina.wait_for_selector(f"#arte-laminas-{c} figure:first-child canvas.arte-anim")
+    assert pagina.locator(f"#arte-laminas-{c} canvas.arte-anim").count() == 1
+    # fechado o bloco, o laço para
+    pagina.click(f"#bloco-arte-{c} > summary")
+    pagina.wait_for_function("() => ARTE_ANIM.raf === 0 || !document.querySelector('details.bloco-b[data-bloco=arte][open]')")
+
+
+def test_com_reduzir_movimento_a_arte_fica_parada_v156(pagina, pauta):
+    pagina.emulate_media(reduced_motion="reduce")
+    c = _assunto_com_arte(pagina, pauta)
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="checklist"]')
+    pagina.wait_for_function(f"() => {{ const i = document.querySelector('#arte-laminas-{c} img.peca-arte'); return i && !i.dataset.pendente; }}")
+    pagina.wait_for_timeout(500)
+    assert pagina.locator(f"#arte-laminas-{c} canvas.arte-anim").count() == 0
+    assert pagina.evaluate("() => ARTE_ANIM.raf") == 0
+
+
+def test_post_do_feed_baixa_em_video_4x5_v156(pagina, pauta):
+    """A foto única no molde também sai como vídeo (1080 × 1350, a entrada animada), depois de aprovar o texto; antes, o botão explica."""
+    from pathlib import Path
+    c = _assunto_com_arte(pagina, pauta)
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="noticias"]')
+    pagina.wait_for_selector(f"#arte-previa-{c} .arte-video-feed")
+    assert "Depois de aprovar o texto" in pagina.inner_text(f"#arte-previa-{c} .arte-video-feed")
+    assert pagina.locator(f"#arte-previa-{c} [data-acao=arte-feed-video]").count() == 0
+    with como("authenticated", EDITOR) as x:
+        x.execute("update radar_conteudos set status = 'aprovado' where id = %s", (c,))
+    pagina.evaluate(f"() => {{ E.conteudoDados[{c}].c.status = 'aprovado'; redesenharArteB({c}); }}")
+    pagina.wait_for_function(f"() => {{ const i = document.querySelector('#arte-laminas-{c} img.peca-arte'); return i && !i.dataset.pendente; }}")
+    with pagina.expect_download(timeout=60000) as dl:
+        pagina.click(f"#arte-previa-{c} [data-acao=arte-feed-video]")
+    nome = dl.value.suggested_filename
+    assert nome.startswith(f"post-noticia-{c}-noticias.") and nome.rsplit(".", 1)[1] in ("mp4", "webm")
+    assert Path(dl.value.path()).stat().st_size > 10000
+    pagina.wait_for_selector("#recado >> text=Vídeo do post baixado")
+    # no carrossel e no Padrão do Radar, não há vídeo do post
+    pagina.check(f"input[name=arte-formato-{c}][value=carrossel]")
+    pagina.wait_for_selector(f"#arte-previa-{c}")
+    assert pagina.locator(f"#arte-previa-{c} .arte-video-feed").count() == 0

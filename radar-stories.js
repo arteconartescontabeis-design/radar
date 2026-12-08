@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.155.0";
+const STORY_VERSAO = "0.156.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -1072,7 +1072,23 @@ function storyTextosFeed(f){
    pessoa (em moldura) quando "podePessoa" e a peça tem pessoa (ou o molde só tem esse lugar); "fotoObrigatoria" (Foto e Carrossel de
    fotos) recusa o molde sem lugar para foto. "itens" (a lista da Agenda da semana) vai nos itens do molde ou no apoio. O título e o apoio
    que passam do tamanho do campo do molde vão para os cortes (antes saíam aparados, calados). "avisoIA": a imagem da IA leva o aviso. */
+/* v0.156.0: a lâmina em qualquer instante da animação — storyLaminaPreparar monta tudo uma vez (as fotos, os textos, os cortes) e devolve
+   quadro(t), que desenha o instante t no tamanho pedido (a prévia anima com ele; o arquivo usa o quadro final, como antes). As fotos da
+   lâmina são guardadas e voltam a cada quadro (outras artes da tela trocam o SM.IMG no meio). */
+const STORY_FOTOS = ["pessoa1", "duplaA", "duplaB", "trio", "equipe", "escritorio", "natal", "fotoDupla", "fotoGrupo"];
+function storyComFotos(f, fn){
+  const antes = STORY_FOTOS.map(k => [SM.IMG[k], SM.IMGF[k]]);
+  STORY_FOTOS.forEach(k => { SM.IMG[k] = f.IMG[k]; SM.IMGF[k] = f.IMGF[k]; });
+  try{ return fn(); } finally{ STORY_FOTOS.forEach((k, i) => { SM.IMG[k] = antes[i][0]; SM.IMGF[k] = antes[i][1]; }); }
+}
+const storyFotosAgora = () => ({IMG:Object.fromEntries(STORY_FOTOS.map(k => [k, SM.IMG[k]])), IMGF:Object.fromEntries(STORY_FOTOS.map(k => [k, SM.IMGF[k]]))});
 async function storyLamina(l, larg, alt, topo = 0){          // v0.148.2: "topo", a faixa de cima livre (a página "1/4" do carrossel)
+  const p = await storyLaminaPreparar(l, larg, alt, topo); if(p.erro) return p;
+  const R = p.quadro(p.final); if(R.erro) return {erro:"O molde não conseguiu desenhar com estes textos: " + R.erro};
+  R.cortes.forEach(c => p.cortes.add(p.nomes[c] || "texto"));
+  return {canvas:p.canvas, textos:p.textos, cortes:[...p.cortes], lugar:p.lugar};
+}
+async function storyLaminaPreparar(l, larg, alt, topo = 0){
   const est = l.estilo || {}, m0 = SM.M[est.molde];
   if(!m0) return {erro:"O molde escolhido não existe mais: escolha outro no Estilo da arte."};
   const temImagem = /^data:image\/(jpeg|png|webp);base64,/.test(String(l.imagem || ""));
@@ -1106,27 +1122,31 @@ async function storyLamina(l, larg, alt, topo = 0){          // v0.148.2: "topo"
     if(lugar === "pessoa"){ const ret = storyRetrato(img), esf = storyEsfumar(ret); d.pessoa = "pessoa1";
       for(const k of ["pessoa1", "duplaA", "duplaB", "trio", "equipe"]){ SM.IMG[k] = ret; SM.IMGF[k] = esf; } }
   }
-  const cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
-  SM.OPC.folga = true;
-  let R; try{ R = desenharStory(cv, st, +d.dur + 3); } finally{ SM.OPC.folga = false; }
-  if(R.erro) return {erro:"O molde não conseguiu desenhar com estes textos: " + R.erro};
+  const fotos = storyFotosAgora(), e = larg / 1080, s = Math.min(1, larg * 1.25 / SM.W);       // o desenho do molde em escala (a prévia é pequena)
+  const cv = document.createElement("canvas"); cv.width = Math.round(SM.W * s); cv.height = Math.round(SM.H * s);
   const out = document.createElement("canvas"); out.width = larg; out.height = alt;
-  const x = out.getContext("2d"), zh = SM.ZB - SM.ZT, k = Math.min(larg / SM.W, (alt - topo) / zh), w = SM.W * k, a = zh * k;
-  x.fillStyle = (SM.PAL[d.paleta] || SM.PAL.marinho).bg1; x.fillRect(0, 0, larg, alt);
-  try{ x.filter = "blur(26px)"; }catch(e){}
-  const kc = Math.max(larg / SM.W, alt / zh); x.drawImage(cv, 0, SM.ZT, SM.W, zh, (larg - SM.W * kc) / 2 - 30, (alt - zh * kc) / 2 - 30, SM.W * kc + 60, zh * kc + 60);
-  try{ x.filter = "none"; }catch(e){}
-  x.drawImage(cv, 0, SM.ZT, SM.W, zh, (larg - w) / 2, topo + (alt - topo - a) / 2, w, a);
+  const x = out.getContext("2d"), zh = SM.ZB - SM.ZT, k = Math.min(larg / SM.W, (alt - topo) / zh), w = SM.W * k, a = zh * k, kc = Math.max(larg / SM.W, alt / zh);
   const textos = STORY_TEXTOS.filter(k => m.campos.includes(k) || k === "titulo" || k === "apoio").map(k => String(d[k] || "").trim()).filter(Boolean);
-  if(l.avisoIA && lugar){         // a imagem gerada por IA leva o aviso na própria lâmina (como na imagem da publicação)
-    const av = typeof AVISO_IA === "string" ? AVISO_IA : "Imagem ilustrativa gerada por IA";
-    x.font = '600 24px "DM Sans", Arial, sans-serif'; x.textBaseline = "middle"; const wa = x.measureText(av).width + 32;
-    x.fillStyle = "rgba(1,31,72,.78)"; x.beginPath(); x.roundRect ? x.roundRect(larg - wa - 24, alt - 66, wa, 44, 22) : x.rect(larg - wa - 24, alt - 66, wa, 44); x.fill();
-    x.fillStyle = "#fff"; x.fillText(av, larg - wa - 8, alt - 44); textos.push(av);
-  }
-  const nomes = {"Título":"titulo", "Apoio":"texto", "Itens":itens ? "lista" : "texto"};
-  R.cortes.forEach(c => cortes.add(nomes[c] || "texto"));
-  return {canvas:out, textos, cortes:[...cortes], lugar};
+  const av = typeof AVISO_IA === "string" ? AVISO_IA : "Imagem ilustrativa gerada por IA", comAviso = !!(l.avisoIA && lugar);
+  if(comAviso) textos.push(av);
+  const quadro = t => {
+    SM.OPC.folga = true;
+    let R; try{ R = storyComFotos(fotos, () => desenharStory(cv, st, t)); } finally{ SM.OPC.folga = false; }
+    if(R.erro) return R;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1;
+    x.fillStyle = (SM.PAL[d.paleta] || SM.PAL.marinho).bg1; x.fillRect(0, 0, larg, alt);
+    try{ x.filter = `blur(${26 * e}px)`; }catch(err){}
+    x.drawImage(cv, 0, SM.ZT * s, SM.W * s, zh * s, (larg - SM.W * kc) / 2 - 30 * e, (alt - zh * kc) / 2 - 30 * e, SM.W * kc + 60 * e, zh * kc + 60 * e);
+    try{ x.filter = "none"; }catch(err){}
+    x.drawImage(cv, 0, SM.ZT * s, SM.W * s, zh * s, (larg - w) / 2, topo + (alt - topo - a) / 2, w, a);
+    if(comAviso){         // a imagem gerada por IA leva o aviso na própria lâmina (como na imagem da publicação)
+      x.font = `600 ${24 * e}px "DM Sans", Arial, sans-serif`; x.textBaseline = "middle"; const wa = x.measureText(av).width + 32 * e;
+      x.fillStyle = "rgba(1,31,72,.78)"; x.beginPath(); x.roundRect ? x.roundRect(larg - wa - 24 * e, alt - 66 * e, wa, 44 * e, 22 * e) : x.rect(larg - wa - 24 * e, alt - 66 * e, wa, 44 * e); x.fill();
+      x.fillStyle = "#fff"; x.fillText(av, larg - wa - 8 * e, alt - 44 * e);
+    }
+    return R;
+  };
+  return {canvas:out, quadro, final:+d.dur + 3, dur:+d.dur, textos, cortes, lugar, nomes:{"Título":"titulo", "Apoio":"texto", "Itens":itens ? "lista" : "texto"}};
 }
 
 /* ---------------------------------------------------------------- v0.148.0: os 24 moldes na notícia (passo 3 Publicar) */
@@ -1327,6 +1347,7 @@ function arteLadoB(c, imagem, formato, est){
       <div class="pb-legenda pv-ig"><b>${h(perfil)}</b> ${leg("instagram")}</div></div>
     <p class="sub arte-previa-nome" id="arte-previa-nome-${id}">${h(arteNomeB(c))}</p>
     ${formato === "reel" ? "" : `<div id="arte-avisos-${id}"></div>`}
+    ${formato === "foto" && est && temImg ? arteVideoFeedHtml(c) : ""}
   </div>`;
 }
 /* v0.150.0: os Textos da arte — o título, o apoio (no molde) e os cartões (no carrossel), puxados do texto aprovado e do kit, e ajustáveis
@@ -1442,9 +1463,11 @@ async function montarReelArte(box){
   if(REEL_ARTE.vez !== vez || !box.isConnected) return;
   REEL_ARTE.img = img; REEL_ARTE.id = id; REEL_ARTE.st = reelArteStory(d.c); REEL_ARTE.t0 = performance.now();
   reelArteFundo();
+  const fotosReel = storyFotosAgora();
   for(const cv of box.querySelectorAll("[data-arte-reel-mini]")){
     const st = {...REEL_ARTE.st, molde:cv.dataset.arteReelMini}, m = SM.M[st.molde];
-    desenharStory(cv, {...st, d:storyDados(m, {...REEL_ARTE.st.d, ...arteCampos(d.c, m), ...(storyUsaPessoa(m) ? {pessoa:"nenhuma"} : {})}, false)}, +REEL_ARTE.st.d.dur + 2);
+    const sm = {...st, d:storyDados(m, {...REEL_ARTE.st.d, ...arteCampos(d.c, m), ...(storyUsaPessoa(m) ? {pessoa:"nenhuma"} : {})}, false)};
+    arteMiniRegistrar(cv, t => storyComFotos(fotosReel, () => desenharStory(cv, sm, t)), +sm.d.dur);       // v0.156.0: a amostra se mexe
   }
   reelArteConferir(id);
   reelArteAnimar();
@@ -1516,8 +1539,7 @@ function montarArteB(raiz = document){
     const id = Number(box.dataset.id), d = (E.conteudoDados || {})[id]; if(!d) continue;
     const reel = box.querySelector(".arte-reel-b"); if(reel){ montarReelArte(reel).catch(() => {}); continue; }      // v0.150.0
     const est = estiloRedeDe(id);
-    storyLogos().then(() => { for(const cv of box.querySelectorAll("[data-arte-mini]")){ const m = SM.M[cv.dataset.arteMini];
-      desenharStory(cv, arteMini(d.c, m, est), +m.padrao.dur + 2); } }).catch(() => {});     // v0.154.0: com a notícia, não com o exemplo
+    arteMinisAnimadas(box, d, est).catch(() => {});     // v0.154.0: com a notícia, não com o exemplo; v0.156.0: e se mexendo
     desenharLaminasArteB(id, d.c, d.capa).catch(() => {});
   }
 }
@@ -1541,6 +1563,7 @@ async function desenharLaminasArteB(id, c, capa){
     const alvo = box.querySelectorAll("img.peca-arte")[feitas.length]; if(!alvo) return;
     if(r.dados){ alvo.src = r.dados; alvo.removeAttribute("data-pendente"); alvo.alt = alvo.alt.replace(" (montando…)", ""); }
     else alvo.dataset.erro = r.erro;
+    if(!feitas.length && r.molde) arteCapaAnimada(alvo, l, r.molde, id, vez).catch(() => {});        // v0.156.0: a capa se mexe na prévia
     feitas.push(r);
   }
   if(avisos) avisos.innerHTML = feitas.map((r, i) => r.erro ? `<div class="aviso erro">Lâmina ${i + 1}: ${h(r.erro)}</div>`
@@ -1571,6 +1594,100 @@ async function montarPreviaBArte(){
   if(!src) return;
   img.src = src; img.alt = "A arte do post: " + arteNomeB(d.c).replace(/^(Instagram|Facebook|Site) · /, "");
 }
+/* v0.156.0: a Arte se mexe, como nos modelos (a caixa aparece, o título entra, depois os itens, o botão, a logo): a capa na prévia toca a
+   entrada do molde por cima da lâmina pronta (que é o que vai ao ar como imagem), e as miniaturas da galeria também. Um só laço, até 15
+   quadros por segundo, só no que está à vista (bloco aberto, aba da rede, dentro da galeria e da tela); com "reduzir movimento" no
+   sistema, tudo fica parado no quadro final. O ciclo: a entrada, o quadro final por 2 s, e de novo. */
+const ARTE_ANIM = {raf:0, capa:null, minis:[], t0:performance.now(), ultimo:0};
+const arteParado = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const arteCiclo = (agora, t0, dur) => { const t = ((agora - t0) / 1000) % (dur + 2); return Math.min(t, dur + 1); };
+function arteVisivel(el){
+  const det = el.closest("details"); if((det && !det.open) || !el.offsetParent) return false;
+  const r = el.getBoundingClientRect(); if(r.bottom < 0 || r.top > innerHeight || !r.width) return false;
+  const g = el.closest(".arte-galeria")?.getBoundingClientRect();
+  return !g || (r.bottom > g.top && r.top < g.bottom);
+}
+function arteAnimar(){
+  if(ARTE_ANIM.raf || arteParado()) return;
+  const passo = agora => {
+    ARTE_ANIM.raf = 0;
+    if(ARTE_ANIM.capa && !ARTE_ANIM.capa.cv.isConnected) ARTE_ANIM.capa = null;
+    ARTE_ANIM.minis = ARTE_ANIM.minis.filter(x => x.cv.isConnected);
+    if(!ARTE_ANIM.capa && !ARTE_ANIM.minis.length) return;
+    if(agora - ARTE_ANIM.ultimo >= 66){
+      ARTE_ANIM.ultimo = agora;
+      const c = ARTE_ANIM.capa; if(c && arteVisivel(c.cv)) c.desenhar(arteCiclo(agora, c.t0, c.dur));
+      for(const x of ARTE_ANIM.minis) if(arteVisivel(x.cv)) x.desenhar(arteCiclo(agora, ARTE_ANIM.t0, x.dur));
+    }
+    ARTE_ANIM.raf = requestAnimationFrame(passo);
+  };
+  ARTE_ANIM.raf = requestAnimationFrame(passo);
+}
+/* uma miniatura: o quadro final na hora (como antes) e, depois, a animação no laço */
+function arteMiniRegistrar(cv, desenhar, dur){
+  desenhar(dur + 2);
+  ARTE_ANIM.minis = ARTE_ANIM.minis.filter(x => x.cv !== cv && x.cv.isConnected); ARTE_ANIM.minis.push({cv, desenhar, dur});
+  arteAnimar();
+}
+async function arteMinisAnimadas(box, d, est){
+  await storyLogos();
+  const foto = typeof fotoDoMolde === "function" ? fotoDoMolde(d.c, d.capa) : d.capa;
+  const img = /^data:image\/(jpeg|png|webp);base64,/.test(foto || "") ? await storyCarregar(foto) : null;
+  const vazio = {IMG:{}, IMGF:{}}, comFundo = {IMG:Object.fromEntries(["escritorio", "natal", "fotoDupla", "fotoGrupo"].map(k => [k, img?.naturalWidth ? img : undefined])), IMGF:{}};
+  for(const cv of box.querySelectorAll("[data-arte-mini]")){
+    const m = SM.M[cv.dataset.arteMini]; if(!m) continue;
+    const st = arteMini(d.c, m, est), f = storyUsaFundo(m) ? comFundo : vazio;       // a foto da notícia no fundo, como na lâmina
+    arteMiniRegistrar(cv, t => storyComFotos(f, () => desenharStory(cv, st, t)), +st.d.dur);
+  }
+}
+/* a capa da prévia: um canvas por cima do desenho do molde na lâmina (a faixa legal e a foto continuam as da lâmina pronta) */
+async function arteCapaAnimada(img, l, g, id, vez){
+  if(arteParado()) return;
+  const larg = 432, k = larg / 1080, alt = Math.round(g.alt * k);
+  const p = await storyLaminaPreparar(l, larg, alt, Math.round(g.topo * k));
+  if(p.erro || ARTE_B.vez[id] !== vez || !img.isConnected) return;
+  const fig = img.closest("figure"); fig.querySelector("canvas.arte-anim")?.remove();
+  const cv = document.createElement("canvas"); cv.width = larg; cv.height = alt; cv.className = "arte-anim"; cv.setAttribute("aria-hidden", "true");
+  fig.insertBefore(cv, img.nextSibling); fig.classList.add("com-anim");
+  const x = cv.getContext("2d");
+  const desenhar = t => { const R = p.quadro(t); if(R.erro) return; x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(p.canvas, 0, 0);
+    if(g.pagina){ x.setTransform(k, 0, 0, k, 0, 0); x.font = '700 28px "DM Sans", Arial, sans-serif'; x.textBaseline = "middle"; const w = x.measureText(g.pagina).width + 40;
+      x.fillStyle = "rgba(1,31,72,.55)"; x.beginPath(); x.roundRect ? x.roundRect(1080 - 72 - w, 40, w, 56, 28) : x.rect(1080 - 72 - w, 40, w, 56); x.fill();
+      x.fillStyle = "#fff"; x.fillText(g.pagina, 1080 - 72 - w + 20, 68); } };
+  desenhar(0);
+  ARTE_ANIM.capa = {cv, desenhar, dur:p.dur, t0:performance.now()};
+  arteAnimar();
+}
+/* v0.156.0: o post do feed também em vídeo — a foto única no molde, com a mesma entrada animada da prévia, em 1080 × 1350 (4:5), sem som.
+   Baixa depois de aprovar o texto e sem nada em vermelho na Arte (como o reel); posta-se pelo celular (no Instagram, vídeo vai como Reel). */
+function arteVideoFeedHtml(c){
+  const ed = typeof podeEditar === "function" && podeEditar(), aprovado = c.status === "aprovado";
+  return `<div class="arte-video-feed">${aprovado && ed ? `<button class="btn peq sec" type="button" data-acao="arte-feed-video" data-id="${c.id}">⬇ Baixar como vídeo (4:5)</button>
+      <span class="sub" id="arte-feed-andamento-${c.id}" role="status" aria-live="polite"></span>`
+    : `<p class="sub">${aprovado ? "Só quem edita baixa o vídeo do post." : "Depois de aprovar o texto, o post também baixa como vídeo (4:5), com a entrada animada."}</p>`}</div>`;
+}
+STORY.acoes["arte-feed-video"] = async el => {
+  const id = Number(el.dataset.id), d = (E.conteudoDados || {})[id], est = estiloRedeDe(id), and = $(`#arte-feed-andamento-${id}`);
+  if(!d || !est) throw new ErroApi("Escolha um molde na Arte para baixar o post em vídeo.");
+  if(d.c.status !== "aprovado") throw new ErroApi("Aprove o texto antes de baixar o vídeo do post.");
+  const probs = arteProblemas(d.c, est); if(probs.length) throw new ErroApi(probs[0]);
+  if($(`#arte-avisos-${id} .aviso.erro`)) throw new ErroApi("Corrija o que está em vermelho na Arte antes de baixar o vídeo.");
+  const l = {...laminasDaNoticia(d.c, d.capa, est)[0], pagina:""};
+  if(and) and.textContent = "Montando o vídeo…";
+  try{
+    const r = await desenharPeca(l); if(!r.molde) throw new ErroApi("Não foi possível montar a lâmina do post.");
+    if(r.cortes?.length) throw new ErroApi("Parte do texto não coube na lâmina: ajuste os Textos da arte antes de baixar o vídeo.");
+    const [base, p] = await Promise.all([storyCarregar(r.dados), storyLaminaPreparar(l, 1080, r.molde.alt, r.molde.topo)]);
+    if(p.erro) throw new ErroApi(p.erro);
+    if(!base?.naturalWidth) throw new ErroApi("Não foi possível ler a lâmina do post.");
+    const dur = Math.min(10, p.dur + 1.5);
+    if(and) and.textContent = `Gravando o vídeo (${Math.round(dur)} s)…`;
+    const b = await storyGravar((cv, t) => { const x = cv.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(base, 0, 0);
+      p.quadro(Math.min(t, p.dur + 1)); x.drawImage(p.canvas, 0, 0); }, dur, null, null, [1080, 1350]);
+    storyBaixar(b, `post-noticia-${id}-${est.molde}.${b.type === "video/mp4" ? "mp4" : "webm"}`);
+    recado(`Vídeo do post baixado (${b.type === "video/mp4" ? "MP4" : "WebM"}, 1080 × 1350). Poste pelo celular; no Instagram, vídeo no feed vai como Reel.`);
+  } finally{ if(and) and.textContent = ""; }
+};
 /* uma escolha no bloco Arte: refaz só o bloco (sem recarregar a tela) */
 function redesenharArteB(id){
   const box = $(`#arte-b-${id}`), d = (E.conteudoDados || {})[id]; if(!box || !d) return;
@@ -1828,7 +1945,7 @@ async function storyAudioPronto(ac){
   try{ await Promise.race([ac.resume(), new Promise(ok => setTimeout(ok, 1500))]); }catch(e){}
   return ac.state === "running";
 }
-async function storyGravar(desenhar, dur, som, acPronto){
+async function storyGravar(desenhar, dur, som, acPronto, tam = null){        // v0.156.0: "tam", outro tamanho (o post do feed, 1080 × 1350)
   const comSom = !!som && (som.musica !== "nenhuma" || som.falas.length > 0) && !!storyTipoVideoSom();
   let ac = null, destino = null;
   if(comSom){ ac = acPronto || (typeof AudioContext === "function" ? new AudioContext() : null);
@@ -1836,7 +1953,7 @@ async function storyGravar(desenhar, dur, som, acPronto){
   else if(acPronto){ try{ await acPronto.close(); }catch(e){} }
   const tipo = ac ? storyTipoVideoSom() : storyTipoVideo();
   if(!tipo) throw new ErroApi("Este navegador não grava vídeo. Use o Chrome, o Edge ou o Safari atualizado no computador.");
-  const cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
+  const cv = document.createElement("canvas"); cv.width = tam?.[0] || SM.W; cv.height = tam?.[1] || SM.H;
   const stream = cv.captureStream(30), partes = [];
   if(ac){ destino = ac.createMediaStreamDestination(); destino.stream.getAudioTracks().forEach(t => stream.addTrack(t)); }
   const rec = new MediaRecorder(stream, {mimeType:tipo, videoBitsPerSecond:8000000, ...(ac ? {audioBitsPerSecond:128000} : {})});

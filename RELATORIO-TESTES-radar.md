@@ -1,4 +1,11 @@
-# Radar Artecon — Relatório de testes (v0.155.0)
+# Radar Artecon — Relatório de testes (v0.156.0)
+
+**v0.156.0 — A Arte animada e o post do feed em vídeo (só tela)**
+(08/12/2026): `test_arte_banco.py` — com um molde, a capa da prévia ganha o canvas animado por cima (a lâmina pronta continua lá); três
+instantes da entrada dão três quadros diferentes e o laço roda; todas as miniaturas da galeria entram no laço e uma delas muda entre o
+começo e o fim; no carrossel só a capa anima; com “reduzir movimento”, nada anima e o laço não roda; a Foto única no molde, antes de
+aprovar, explica o vídeo; aprovada, baixa o vídeo `post-noticia-…` (MP4 ou WebM, mais de 10 KB); no carrossel não há o vídeo do post.
+A lâmina de arquivo continua igual (storyLamina agora desenha pelo mesmo quadro(t) da animação, no instante final).
 
 **v0.155.0 — A prévia da Arte ao lado das opções (só tela)**
 (08/12/2026): `test_arte_banco.py` — a prévia fica à direita das opções (lado a lado), com as abas Site, Instagram e Facebook e a

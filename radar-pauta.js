@@ -39,7 +39,7 @@
    v0.44.0: só a versão e o recado do banco. O teleprompter com gravação pelo navegador fica em radar-video.js (o quadro do reel
    desta peça); as letras grandes, no index.html.
    ==================================================================== */
-const PAUTA_VERSAO = "0.155.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const PAUTA_VERSAO = "0.156.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 
 const TIPOS_PAUTA = {noticia:"Notícia do Radar", reel:"Reel da semana", quem_cuida:"Série Quem cuida", agenda:"Agenda da semana",
   bastidor:"Bastidor", educativo:"Educativo", captacao:"Captação", comercial:"Comercial (venda de serviços)", data_equipe:"Data com a equipe", sem_post:"Sem post no feed"};
@@ -1016,7 +1016,8 @@ async function desenharPeca(d){
       pessoas.forEach((l, i) => escrever(l, M, TOPO - altP + 20 + i * 42)); }
     if(d.pagina){ cx.font = fonte(700, 28); cx.textBaseline = "middle"; const w = cx.measureText(d.pagina).width + 40;
       cx.fillStyle = "rgba(1,31,72,.55)"; caixa(L - M - w, 40, w, 56, 28); cx.fillStyle = "#fff"; escrever(d.pagina, L - M - w + 20, 68); }
-    return fechar();
+    // v0.156.0: onde fica o desenho do molde na lâmina (a prévia da Arte anima por cima, com storyLaminaPreparar)
+    return {...fechar(), molde:{alt:TOPO - altP, topo:d.pagina ? 104 : 0, pagina:d.pagina || ""}};
   }
   // o fundo: marinho; no modelo "foto", a foto em capa cheia até a faixa legal, com sombra no alto (o logotipo) e o véu embaixo (o texto)
   const foto = d.modelo === "foto" && d.imagem ? await carregar(d.imagem) : null;

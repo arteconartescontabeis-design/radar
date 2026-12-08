@@ -1,4 +1,4 @@
-# Radar Artecon — v0.155.0
+# Radar Artecon — v0.156.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,9 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.156.0 **faz a Arte se mexer, como nos modelos**: a capa na prévia e as miniaturas da galeria tocam a entrada animada do molde
+(a imagem que vai ao ar continua o quadro final); e a Foto única num molde também baixa como vídeo 4:5. Só a tela.
 
 A v0.155.0 **põe a prévia da Arte ao lado das opções**, como no modelo aprovado: as abas Site, Instagram e Facebook, o post
 montado com a arte do molde (o carrossel, ou o reel animado com o som escolhido), mudando a cada escolha; fechada a Arte, a prévia
@@ -3379,6 +3382,13 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.155.0 para a v0.156.0** (**só a tela**). Supõe a v0.155.0 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js` e o `radar-pauta.js`) e aperte **Ctrl+F5**. Não muda o
+   banco nem as funções.
+2. Confira: num assunto com imagem, bloco 3 (Arte), escolha o Checklist animado — a capa da prévia e as miniaturas se mexem; com o
+   texto aprovado, “Baixar como vídeo (4:5)” baixa o post em vídeo.
 
 **Da v0.154.0 para a v0.155.0** (**só a tela**). Supõe a v0.154.0 instalada:
 
