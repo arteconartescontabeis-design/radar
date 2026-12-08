@@ -268,7 +268,20 @@ details.mais-fonte .painel{margin:10px 0 0}
 .lateral-b label{display:block;margin-top:8px} .lateral-b #mais-detalhes input,.lateral-b #mais-detalhes select,.lateral-b #mais-detalhes textarea{width:100%}
 .lateral-b summary{cursor:pointer;color:var(--marinho)}
 .lateral-b .rede-montagem{grid-template-columns:minmax(0,1fr)}
-.assunto-b:has(details.bloco-b[data-bloco=arte][open]) #previa-b{display:none}
+.assunto-b:has(details.bloco-b[data-bloco=arte][open]) #previa-b > :not(.pb-na-arte){display:none} .pb-na-arte{display:none;margin:0}
+.assunto-b:has(details.bloco-b[data-bloco=arte][open]) #previa-b .pb-na-arte{display:block} .pb-arte-rot{display:block;margin:-2px 0 6px}
+/* v0.155.0: o bloco Arte em duas colunas — as opções e a prévia ao lado (como no modelo aprovado); estreito, uma embaixo da outra */
+.arte-b{container-type:inline-size} .arte-duas{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start}
+.arte-previa{position:sticky;top:12px;border:1px solid var(--linha);border-radius:10px;padding:10px;background:#fff;font-size:.88rem}
+.arte-previa .abas-b{margin:4px 0 8px} .arte-previa .pb-rede{border:1px solid var(--linha);border-radius:8px;overflow:hidden;background:#fff}
+.arte-previa .rede-top{padding:6px 8px} .arte-previa .pb-legenda{padding:6px 8px} .arte-previa .pb-site img{width:100%;height:auto;border-radius:6px}
+.arte-previa .arte-laminas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:visible;padding:0}
+.arte-previa .arte-laminas figure:first-child,.arte-previa .arte-laminas > p{grid-column:1/-1;margin:0} .arte-previa .arte-laminas > p{padding:8px}
+.arte-previa .arte-laminas figure{min-width:0;display:block} .arte-previa .arte-laminas img{width:100%;height:auto;aspect-ratio:4/5;border-radius:0;border:0} .arte-previa .arte-laminas figure:not(:first-child) img{border:1px solid var(--linha);border-radius:4px}
+.arte-previa .arte-laminas figure:not(:first-child) figcaption{display:none} .arte-previa .arte-laminas figcaption{padding:2px 8px}
+.arte-previa .story-tela{max-width:230px;margin:6px auto} .arte-previa .arte-reel-botoes{justify-content:center;margin:4px 0} .arte-som,.arte-previa-nome{margin:4px 0 0;text-align:center}
+.arte-previa[data-canal=site] .pv-rede,.arte-previa:not([data-canal=site]) .pv-site,.arte-previa:not([data-canal=facebook]) .pv-fb,.arte-previa:not([data-canal=instagram]) .pv-ig{display:none}
+@container (max-width:640px){ .arte-duas{grid-template-columns:minmax(0,1fr)} .arte-previa{position:static} }
 .arte-textos-b{margin:10px 0 0;border:1px solid var(--linha);border-radius:8px;padding:8px 12px;background:#fff} .arte-textos-b summary{cursor:pointer}
 .arte-reel-checks label{display:inline-flex;gap:4px;align-items:center;margin:6px 14px 0 0} .arte-reel-grade{margin-top:10px}
 .arte-textos-b textarea{width:100%;box-sizing:border-box} .arte-cartao{border:1px solid var(--linha);border-radius:8px;margin:8px 0 0;padding:4px 10px 8px}
@@ -565,22 +578,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.154.0"></script>
-<script src="radar-video.js?v=0.154.0"></script>
-<script src="radar-stories.js?v=0.154.0"></script>
-<script src="radar-setor.js?v=0.154.0"></script>
-<script src="radar-respostas.js?v=0.154.0"></script>
+<script src="radar-pauta.js?v=0.155.0"></script>
+<script src="radar-video.js?v=0.155.0"></script>
+<script src="radar-stories.js?v=0.155.0"></script>
+<script src="radar-setor.js?v=0.155.0"></script>
+<script src="radar-respostas.js?v=0.155.0"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.154.0";
+const VERSAO = "0.155.0";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.155.0", "08/12/2026", [
+    "<b>A prévia da Arte ao lado das opções, como no modelo aprovado</b>. Antes, no bloco 3 (Arte), o “Como fica” ficava no fim do bloco, depois da galeria e dos Textos da arte: ao clicar num molde, a mudança acontecia longe da vista, e a prévia lateral sumia com a Arte aberta. Agora o bloco tem duas colunas: à esquerda o formato, o molde, as cores, os textos e as opções do reel; à direita a <b>Prévia (muda a cada escolha)</b>, com as abas <b>Site, Instagram e Facebook</b>: nas redes, o post montado com o nome do escritório, a arte no molde (a capa e as lâminas do carrossel embaixo) e o começo da legenda; no site, a imagem da publicação, sem molde. No <b>Reel</b>, a prévia toca a animação ao lado, com “Repetir” e “Com som”, e diz a música, a narração e a animação escolhidas. Embaixo, o que vai (“Instagram · Molde Checklist animado · carrossel de 4”) e os avisos. Escolher um molde ou um formato mostra a prévia da rede. Fechada a Arte, a <b>prévia lateral</b> do Instagram e do Facebook mostra a arte escolhida (antes, só a imagem da publicação). Em tela estreita, a prévia vai para baixo das opções.",
+    "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
   ["0.154.0", "08/12/2026", [
     "<b>Os moldes da Arte agora vêm preenchidos com a notícia</b>. Antes, na Arte da notícia (bloco 3), o molde levava só o título: os itens do Checklist e da Lista, as barras dos Dados e indicadores, o rótulo, as palavras em destaque e a fonte ficavam vazios, e trocar de molde parecia mudar só o fundo. Agora cada molde recebe a notícia nas partes dele: o <b>rótulo</b> (a categoria do site), as <b>palavras em destaque</b> (o ano e as siglas do título), os <b>itens</b> (os cartões do kit; sem kit, os tópicos do texto), a <b>fonte</b> (o crédito da notícia), as colunas do Comparativo e, nos <b>Dados e indicadores</b>, as linhas “rótulo: número” do texto. A <b>galeria mostra cada molde já com a sua notícia</b> (não mais o exemplo do molde). Tudo é ajustável em <b>Textos da arte → No molde …</b> e fica gravado na notícia. <b>Número que não está no texto aprovado</b> aparece em vermelho e trava a autorização (o mesmo para os Dados e indicadores sem números). O reel da Arte também leva os campos do molde.",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
@@ -1813,7 +1829,8 @@ async function desenhar(){
       if(E.assunto && $("#rede-laminas")) montarLaminasNoticia();
       if(E.assunto && $("#rede-estilo") && typeof montarEstiloRede === "function") montarEstiloRede();
       const arteAberta = E.assunto && $("details.bloco-b[data-bloco=arte][open]");                  // v0.149.0: o bloco Arte aberto (amostras e lâminas)
-      if(arteAberta && typeof montarArteB === "function") montarArteB(arteAberta); }   // v0.148.0: as miniaturas dos moldes   // v0.42.0: o carrossel da notícia (as lâminas, desenhadas na tela)
+      if(arteAberta && typeof montarArteB === "function") montarArteB(arteAberta);
+      if(E.assunto && $("#previa-b img[data-pb-arte]") && typeof montarPreviaBArte === "function") montarPreviaBArte().catch(() => {}); }   // v0.155.0   // v0.148.0: as miniaturas dos moldes   // v0.42.0: o carrossel da notícia (as lâminas, desenhadas na tela)
   }catch(e){ if(g === GERACAO && E.sessao && E.perfil) app.innerHTML = moldura(`<div class="aviso erro">${h(e.message)}</div>`); }
 }
 function telaEntrada(erro){
@@ -3726,7 +3743,8 @@ function blocoB(chave, id, n, nome, ok, resumo, aberto, corpo, attrs = ""){
    prévia completa (a do site e a das redes, que leem o que está digitado) */
 const NOME_PREVIA_B = {site:"Site", instagram:"Instagram", facebook:"Facebook"};
 function previaBCorpo(c, capa, categoria, canal){
-  const img = /^data:image\/(jpeg|png|webp);base64,/.test(capa || "") ? `<img src="${h(capa)}" alt="Imagem da publicação">` : `<div class="rede-sem-img sub">Sem imagem ainda (bloco 3, Arte).</div>`;
+  // v0.155.0: nas redes, a imagem dá lugar à arte escolhida no bloco Arte (montarPreviaBArte, em radar-stories.js)
+  const img = /^data:image\/(jpeg|png|webp);base64,/.test(capa || "") ? `<img src="${h(capa)}" alt="Imagem da publicação"${canal === "site" ? "" : ` data-pb-arte="${c.id}"`}>` : `<div class="rede-sem-img sub">Sem imagem ainda (bloco 3, Arte).</div>`;
   if(canal === "site"){
     const par = String(c.corpo || "").split(/\n\s*\n/).map(x => x.replace(/^#+\s*|\*\*/g, "").trim()).find(x => x && !x.startsWith("|")) || "";
     return `<div class="pb-site"><span class="sub">${CATEGORIA_SITE[categoria] ? h(CATEGORIA_SITE[categoria]) + " · " : ""}artecon.cnt.br/news</span>
@@ -3735,8 +3753,9 @@ function previaBCorpo(c, capa, categoria, canal){
   const legenda = legendaIA(c, canal, "artecon.cnt.br/news", 2000) ?? legendaRede(c, canal, "artecon.cnt.br/news", categoria, 2000);
   const curta = h(legenda.length > 260 ? legenda.slice(0, 260) + "…" : legenda).replace(/\n/g, "<br>");
   const perfil = textoIdentificacao("empresa") || "Artecon";
-  return canal === "instagram" ? `<div class="pb-rede"><div class="rede-top"><b>${h(perfil)}</b></div>${img}<div class="pb-legenda"><b>${h(perfil)}</b> ${curta}</div></div>`
-    : `<div class="pb-rede"><div class="rede-top"><b>${h(perfil)}</b> <span class="sub">· Agora · 🌐</span></div><div class="pb-legenda">${curta}</div>${img}</div>`;
+  const rot = `<span class="sub pb-arte-rot"></span>`;
+  return canal === "instagram" ? `<div class="pb-rede"><div class="rede-top"><b>${h(perfil)}</b></div>${img}${rot}<div class="pb-legenda"><b>${h(perfil)}</b> ${curta}</div></div>`
+    : `<div class="pb-rede"><div class="rede-top"><b>${h(perfil)}</b> <span class="sub">· Agora · 🌐</span></div><div class="pb-legenda">${curta}</div>${img}${rot}</div>`;
 }
 function previaB(c, capa, categoria){
   const canal = NOME_PREVIA_B[E.previaB] && (E.previaB === "site" || !ehAnaliseTexto(c)) ? E.previaB : "site";
@@ -3744,7 +3763,14 @@ function previaB(c, capa, categoria){
       <div class="abas-b" role="group" aria-label="Prévia em">${Object.entries(NOME_PREVIA_B).filter(([k]) => k === "site" || !ehAnaliseTexto(c)).map(([k, nome]) =>
         `<button type="button" class="aba-b" data-acao="previa-b" data-canal="${k}" aria-pressed="${k === canal}">${nome}</button>`).join("")}</div></div>
     <div class="previa-b-corpo">${previaBCorpo(c, capa, categoria, canal)}</div>
-    <div class="acoes" style="margin:6px 0 0"><button class="btn peq sec" type="button" data-acao="previa-b-ampliar" data-id="${c.id}">Ampliar a prévia</button></div></div>`;
+    <div class="acoes" style="margin:6px 0 0"><button class="btn peq sec" type="button" data-acao="previa-b-ampliar" data-id="${c.id}">Ampliar a prévia</button></div>
+    <p class="sub pb-na-arte">A prévia está aberta no bloco Arte, ao lado das opções.</p></div>`;
+}
+/* v0.155.0: refaz a prévia lateral (a aba e a arte), depois de mudar a escolha no bloco Arte */
+function atualizarPreviaB(){
+  const box = $("#previa-b"), d = box && (E.conteudoDados || {})[box.dataset.id]; if(!d) return;
+  box.outerHTML = previaB(d.c, d.capa, d.categoria);
+  if(typeof montarPreviaBArte === "function") montarPreviaBArte().catch(() => {});
 }
 const ehAnaliseTexto = c => Array.isArray(c.avisos_ia) && String(c.avisos_ia[0] || "").startsWith("TEXTO PARA ANÁLISE");
 function blocoPublicar(c, envio, pubs, pronto, categoria, redes = [], capa = null){
@@ -3909,6 +3935,7 @@ document.addEventListener("toggle", ev => {
     E.blocoB = {assunto:E.assunto, sig:g.dataset.sig, bloco:aberto ? aberto.dataset.bloco : ""};
   }
   if(d.dataset.bloco === "arte" && d.open && typeof montarArteB === "function") montarArteB(d);
+  if(d.dataset.bloco === "arte" && !d.open) atualizarPreviaB();          // v0.155.0: a prévia lateral com a arte escolhida
 }, true);
 
 /* Trechos do conteúdo iguais ao texto da fonte: sequências com 12 palavras "que contam" ou mais.
@@ -4589,6 +4616,7 @@ const ACOES = {
     E.previaB = el.dataset.canal;
     box.querySelectorAll(".aba-b").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
     box.querySelector(".previa-b-corpo").innerHTML = previaBCorpo(d.c, d.capa, d.categoria, E.previaB);
+    if(typeof montarPreviaBArte === "function") montarPreviaBArte().catch(() => {});        // v0.155.0: a arte escolhida
   },
   "previa-b-ampliar"(el){ const canal = E.previaB || "site"; canal === "site" ? abrirPrevia(el.dataset.id) : abrirPreviaRede(el.dataset.id, canal); },
   /* v0.16.0: a IA reescreve só os pontos marcados com [VERIFICAR] e os trechos iguais ao da fonte (citando de onde veio) */

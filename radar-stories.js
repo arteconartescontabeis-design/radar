@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.154.0";
+const STORY_VERSAO = "0.155.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -1273,12 +1273,11 @@ document.addEventListener("change", ev => {
 const ARTE_B = {vez:{}};
 function blocoArteB(c, imagem, ed){
   storyEstilo();
-  const id = c.id, est = estiloRedeDe(id), cartoes = cartoesDoKit(c), podeCarrossel = cartoes.length >= 2;
-  const fmt = (E.formatoRede || {})[id], formato = fmt === "reel" ? "reel" : fmt === "carrossel" && podeCarrossel ? "carrossel" : "foto";
-  const temImg = /^data:image\/(jpeg|png|webp);base64,/.test(imagem || "");
+  const id = c.id, est = estiloRedeDe(id), cartoes = cartoesDoKit(c), podeCarrossel = cartoes.length >= 2, formato = arteFormatoDe(c);
   const radio = (v, rotulo, desligado = false) => `<label><input type="radio" name="arte-formato-${id}" class="arte-formato" data-id="${id}" value="${v}"${formato === v ? " checked" : ""}${desligado ? " disabled" : ""}> ${rotulo}</label>`;
-  const moldes = STORY_GRUPOS.flatMap(([, ids]) => ids.filter(storyMoldeNaNoticia));
-  return `<div class="arte-b" id="arte-b-${id}" data-id="${id}">
+  const moldes = STORY_GRUPOS.flatMap(([, ids]) => ids.filter(storyMoldeNaNoticia)), temImg = /^data:image\/(jpeg|png|webp);base64,/.test(imagem || "");
+  // v0.155.0 (como no modelo aprovado): as opções à esquerda e a prévia ao lado, que muda a cada escolha (Site, Instagram, Facebook)
+  return `<div class="arte-b" id="arte-b-${id}" data-id="${id}"><div class="arte-duas"><div class="arte-opcoes">
     <fieldset class="checks arte-formato-b"><legend>Formato</legend>${radio("foto", "Foto única")}${radio("carrossel", podeCarrossel ? `Carrossel (a capa + ${cartoes.length} cartões)` : "Carrossel", !podeCarrossel)}${radio("reel", "Reel")}
       ${podeCarrossel ? "" : `<span class="sub arte-sem-cartoes">Para o carrossel, gere o kit das redes (bloco 4): os cartões saem dele.</span>`}</fieldset>
     ${formato === "reel" ? blocoReelArte(c, imagem, ed) : `
@@ -1289,10 +1288,45 @@ function blocoArteB(c, imagem, ed){
     </div>
     ${est ? `<div class="arte-cores"><label for="arte-paleta-${id}">Cores</label><select id="arte-paleta-${id}" class="arte-paleta" data-id="${id}">${Object.entries(SM.PAL).map(([k, p]) =>
       `<option value="${k}"${k === est.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>` : ""}
-    ${blocoTextosArte(c, est, formato === "carrossel", ed)}
-    <div class="rotulo-arte">Como fica</div>
-    <div class="peca-artes arte-laminas" id="arte-laminas-${id}">${temImg ? `<p class="sub">Montando a prévia…</p>` : `<p class="sub arte-sem-imagem">Escolha a imagem da publicação (logo abaixo) para ver como fica.</p>`}</div>
-    <div id="arte-avisos-${id}"></div>`}
+    ${blocoTextosArte(c, est, formato === "carrossel", ed)}`}
+    </div>${arteLadoB(c, imagem, formato, est)}</div></div>`;
+}
+/* v0.155.0: o formato da arte (foto única, carrossel ou reel), o mesmo do bloco e da prévia */
+const arteFormatoDe = c => { const fmt = (E.formatoRede || {})[c.id]; return fmt === "reel" ? "reel" : fmt === "carrossel" && cartoesDoKit(c).length >= 2 ? "carrossel" : "foto"; };
+/* v0.155.0: a prévia ao lado das opções da Arte, como no modelo aprovado: as abas Site, Instagram e Facebook (a mesma escolha da prévia
+   lateral, E.previaB), o post montado com a arte do molde (as lâminas, ou o reel animado com o som escolhido), o nome do que vai e os avisos.
+   Trocar de aba não redesenha a arte: só mostra a moldura do canal (CSS por data-canal). */
+const ARTE_CANAIS = {site:"Site", instagram:"Instagram", facebook:"Facebook"};
+const arteCanal = () => ARTE_CANAIS[E.previaB] ? E.previaB : "instagram";
+function arteNomeB(c){
+  const canal = arteCanal(), formato = arteFormatoDe(c), est = estiloRedeDe(c.id);
+  if(canal === "site") return "Site · a imagem da publicação, sem molde";
+  if(formato === "reel"){ const cfg = reelArteCfg(c); return `${ARTE_CANAIS[canal]} · Molde ${SM.M[cfg.molde].nome} · Reel de ${cfg.dur} s`; }
+  return `${ARTE_CANAIS[canal]} · ${est ? "Molde " + SM.M[est.molde].nome : "Padrão do Radar"} · ${formato === "carrossel" ? `carrossel de ${cartoesDoKit(c).length + 1}` : "foto única"}`;
+}
+const arteSomB = c => { const cfg = reelArteCfg(c); return `${STORY_MUSICAS[cfg.musica] === "Sem música" ? "Sem música" : "Música: " + STORY_MUSICAS[cfg.musica].toLowerCase()} · ${STORY_VOZES[cfg.voz]} · ${SM.ANIM[cfg.anim] || ""}`; };
+function arteLadoB(c, imagem, formato, est){
+  const id = c.id, canal = arteCanal(), cat = ((E.conteudoDados || {})[id] || {}).categoria, temImg = /^data:image\/(jpeg|png|webp);base64,/.test(imagem || "");
+  const perfil = (typeof textoIdentificacao === "function" && textoIdentificacao("empresa")) || "Artecon";
+  const leg = k => { let t = ""; try{ t = (typeof legendaIA === "function" ? legendaIA(c, k, "artecon.cnt.br/news", 2000) : null) ?? (typeof legendaRede === "function" ? legendaRede(c, k, "artecon.cnt.br/news", cat, 2000) : ""); }catch(e){ t = ""; }
+    t = String(t || "").replace(/\n\s*\n+/g, "\n").trim(); return h(t.length > 130 ? t.slice(0, 130).trimEnd() + "…" : t).replace(/\n/g, "<br>"); };     // o começo da legenda, como no feed
+  const arte = formato === "reel"
+    ? `<div class="story-tela"><canvas width="540" height="960" id="arte-reel-canvas-${id}" class="arte-reel-canvas" data-id="${id}" role="img" aria-label="Prévia do reel no molde ${h(SM.M[reelArteCfg(c).molde].nome)}"></canvas></div>
+      <div class="acoes arte-reel-botoes"><button class="btn peq sec" type="button" data-acao="arte-reel-repetir" data-id="${id}">↻ Repetir</button>
+        <button class="btn peq sec" type="button" data-acao="arte-reel-tocar" data-id="${id}">▶ Com som</button></div>
+      <p class="sub arte-som" id="arte-som-${id}">${h(arteSomB(c))}</p>`
+    : `<div class="peca-artes arte-laminas" id="arte-laminas-${id}">${temImg ? `<p class="sub">Montando a arte…</p>` : `<p class="sub arte-sem-imagem">Escolha a imagem da publicação (logo abaixo) para ver como fica.</p>`}</div>`;
+  return `<div class="arte-previa" id="arte-previa-${id}" data-id="${id}" data-canal="${canal}">
+    <div class="rotulo-arte">Prévia <span class="sub">(muda a cada escolha)</span></div>
+    <div class="abas-b" role="group" aria-label="Prévia da arte em">${Object.entries(ARTE_CANAIS).map(([k, n]) =>
+      `<button type="button" class="aba-b" data-acao="arte-vista" data-id="${id}" data-canal="${k}" aria-pressed="${k === canal}">${n}</button>`).join("")}</div>
+    <div class="pv-site">${typeof previaBCorpo === "function" ? previaBCorpo(c, imagem, cat, "site") : ""}<p class="sub">No site vai a imagem da publicação, sem molde. O molde é para o Instagram e o Facebook.</p></div>
+    <div class="pv-rede pb-rede"><div class="rede-top"><b>${h(perfil)}</b><span class="sub pv-fb"> · Agora · 🌐</span></div>
+      <div class="pb-legenda pv-fb">${leg("facebook")}</div>
+      ${arte}
+      <div class="pb-legenda pv-ig"><b>${h(perfil)}</b> ${leg("instagram")}</div></div>
+    <p class="sub arte-previa-nome" id="arte-previa-nome-${id}">${h(arteNomeB(c))}</p>
+    ${formato === "reel" ? "" : `<div id="arte-avisos-${id}"></div>`}
   </div>`;
 }
 /* v0.150.0: os Textos da arte — o título, o apoio (no molde) e os cartões (no carrossel), puxados do texto aprovado e do kit, e ajustáveis
@@ -1365,10 +1399,7 @@ function blocoReelArte(c, imagem, ed){
     <div class="rotulo-arte">Molde do reel <span class="sub">(${moldes.length} moldes, cada um com a amostra desta notícia; a imagem da publicação entra de fundo nos moldes que têm esse lugar)</span></div>
     <div class="story-galeria arte-galeria" id="arte-reel-galeria-${id}">${moldes.map(k => `<button type="button" data-acao="arte-reel-molde" data-id="${id}" data-molde="${k}" aria-pressed="${k === cfg.molde}">
       <canvas width="180" height="320" data-arte-reel-mini="${k}" aria-hidden="true"></canvas>${h(SM.M[k].nome)}</button>`).join("")}</div>
-    <div class="story-grade arte-reel-grade">
-      <div><div class="story-tela"><canvas width="540" height="960" id="arte-reel-canvas-${id}" class="arte-reel-canvas" data-id="${id}" role="img" aria-label="Prévia do reel no molde ${h(m.nome)}"></canvas></div>
-        <div class="acoes"><button class="btn peq sec" type="button" data-acao="arte-reel-repetir" data-id="${id}">↻ Repetir</button>
-          <button class="btn peq sec" type="button" data-acao="arte-reel-tocar" data-id="${id}">▶ Com som</button></div></div>
+    <div class="arte-reel-grade">
       <div>
         <div class="grade">${sel("paleta", "Cores", Object.entries(SM.PAL).map(([k, p]) => [k, p.nome]), cfg.paleta)}
           ${sel("anim", "Animação do texto", Object.entries(SM.ANIM), cfg.anim)}
@@ -1387,7 +1418,7 @@ function blocoReelArte(c, imagem, ed){
         <div class="aviso info arte-reel">Reel com roteiro de cenas (a fala de cada cena, a foto da pessoa tirada do vídeo dela): monte na Pauta, a partir do roteiro do kit das redes (bloco 4).
           ${!aprovado ? "Depois de aprovar o texto, o botão “Criar peça de reel na Pauta” fica em “Levar adiante” (bloco 2)."
             : ed && ehAdmin() ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="ir" data-alvo="#levar-${id}">Criar peça de reel na Pauta</button></div>` : "Só o administrador cria a peça de reel na Pauta."}</div>
-      </div></div></div>`;
+      </div></div></div>`;     // v0.155.0: a prévia animada (e o Repetir e o Com som) foi para a prévia ao lado (arteLadoB)
 }
 /* as conferências do reel (as mesmas do Story: o texto que coube, a zona segura, a identificação legal, os números da notícia, o som).
    O título e o apoio da arte vão até 200 e 400 caracteres; no reel, os campos do molde (140 e 220): passou, trava (antes saía aparado, calado). */
@@ -1424,6 +1455,7 @@ function reelArteAnimar(){
   const quadro = () => {
     const cv = $(`#arte-reel-canvas-${REEL_ARTE.id}`), det = cv?.closest("details");
     if(!cv || !REEL_ARTE.st || (det && !det.open)){ REEL_ARTE.raf = 0; return; }
+    if(!cv.offsetParent){ REEL_ARTE.raf = requestAnimationFrame(quadro); return; }        // v0.155.0: na aba Site o reel não aparece
     const dur = +REEL_ARTE.st.d.dur + 1.5, t = ((performance.now() - REEL_ARTE.t0) / 1000);
     reelArteFundo(); desenharStory(cv, REEL_ARTE.st, matchMedia("(prefers-reduced-motion: reduce)").matches ? +REEL_ARTE.st.d.dur : t < 0 ? 0 : t % dur);
     REEL_ARTE.raf = requestAnimationFrame(quadro);
@@ -1435,13 +1467,15 @@ document.addEventListener("toggle", ev => { if(ev.target?.open && !REEL_ARTE.raf
 function reelArteMudou(id, recomecar = true){
   const d = (E.conteudoDados || {})[id]; if(!d || REEL_ARTE.id !== id) return;
   REEL_ARTE.st = reelArteStory(d.c); if(recomecar) REEL_ARTE.t0 = performance.now();
+  const som = $(`#arte-som-${id}`), nome = $(`#arte-previa-nome-${id}`);           // v0.155.0: a prévia ao lado acompanha
+  if(som) som.textContent = arteSomB(d.c); if(nome) nome.textContent = arteNomeB(d.c);
   const mini = $(`#arte-reel-${id} [data-arte-reel-mini="${REEL_ARTE.st.molde}"]`);
   if(mini){ reelArteFundo(); desenharStory(mini, REEL_ARTE.st, +REEL_ARTE.st.d.dur + 2); }
   reelArteConferir(id);
 }
 Object.assign(STORY.acoes, {
   "arte-reel-molde": el => { const id = Number(el.dataset.id); if(!storyMoldeNaNoticia(el.dataset.molde)) return;
-    const x = (E.reelArte ||= {})[id] ||= {}; x.molde = el.dataset.molde; delete x.anim; delete x.zoom; delete x.efeito; redesenharArteB(id); },
+    const x = (E.reelArte ||= {})[id] ||= {}; x.molde = el.dataset.molde; delete x.anim; delete x.zoom; delete x.efeito; arteVerRede(); redesenharArteB(id); },
   "arte-reel-repetir": () => { REEL_ARTE.t0 = performance.now(); },
   "arte-reel-tocar": async el => { const id = Number(el.dataset.id), st = REEL_ARTE.id === id && REEL_ARTE.st; if(!st) return;
     if(!(await storyTocar(st.d, () => storySomDoStory(st, t => recado(t)), () => REEL_ARTE.id === id && !!REEL_ARTE.st, t0 => { REEL_ARTE.t0 = t0; })))
@@ -1513,6 +1547,30 @@ async function desenharLaminasArteB(id, c, capa){
     : r.cortes?.length ? `<div class="aviso ${r.cortes.includes("identificacao") || est ? "erro" : "alerta"}">${h(msgCortePeca(i + 1, r.cortes))}${est ? " No molde, a autorização trava: troque de molde ou volte ao Padrão do Radar." : ""}</div>` : "").join("")
     + (est ? arteProblemas(c, est).map(t => `<div class="aviso erro arte-problema">${h(t)}</div>`).join("") : "");          // v0.154.0
 }
+/* v0.155.0: a prévia lateral (#previa-b) no Instagram e no Facebook mostra a arte escolhida no bloco Arte — a capa no molde (ou a do
+   carrossel) ou um quadro do reel —, não só a imagem da publicação; na foto única do Padrão do Radar, a imagem é a própria publicação */
+const PB_ARTE = {vez:0};
+async function montarPreviaBArte(){
+  const img = $("#previa-b img[data-pb-arte]"), d = img && (E.conteudoDados || {})[img.dataset.pbArte];
+  if(!d || !/^data:image\/(jpeg|png|webp);base64,/.test(d.capa || "")) return;
+  const vez = ++PB_ARTE.vez, formato = arteFormatoDe(d.c), est = estiloRedeDe(d.c.id), rot = $("#previa-b .pb-arte-rot");
+  let src = null;
+  if(formato === "reel"){
+    const foto = await reelArteImagens(typeof fotoDoMolde === "function" ? fotoDoMolde(d.c, d.capa) : d.capa); await storyLogos();
+    if(vez !== PB_ARTE.vez || !img.isConnected) return;
+    const st = reelArteStory(d.c), cv = document.createElement("canvas"); cv.width = 540; cv.height = 960;
+    reelArteFundo(foto); desenharStory(cv, st, +st.d.dur + 1); reelArteFundo(); src = cv.toDataURL("image/jpeg", .85);
+  } else if(est || formato === "carrossel"){
+    if(typeof desenharPeca !== "function" || typeof laminasDaNoticia !== "function") return;
+    const l = laminasDaNoticia(d.c, d.capa, est)[0];
+    let r; try{ r = await desenharPeca(formato === "carrossel" ? l : {...l, pagina:""}); }catch(e){ r = {}; }
+    src = r.dados || null;
+  }
+  if(vez !== PB_ARTE.vez || !img.isConnected) return;
+  if(rot) rot.textContent = arteNomeB(d.c).replace(/^(Instagram|Facebook|Site) · /, "");
+  if(!src) return;
+  img.src = src; img.alt = "A arte do post: " + arteNomeB(d.c).replace(/^(Instagram|Facebook|Site) · /, "");
+}
 /* uma escolha no bloco Arte: refaz só o bloco (sem recarregar a tela) */
 function redesenharArteB(id){
   const box = $(`#arte-b-${id}`), d = (E.conteudoDados || {})[id]; if(!box || !d) return;
@@ -1527,8 +1585,18 @@ STORY.acoes["arte-molde"] = el => {
   const id = Number(el.dataset.id), m = SM.M[el.dataset.molde], atual = estiloRedeDe(id);
   if(m && storyMoldeNaNoticia(m.id)) (E.estiloRede ||= {})[id] = {molde:m.id, paleta:atual?.paleta || m.padrao.paleta, caps:!!atual?.caps};
   else if(E.estiloRede) delete E.estiloRede[id];
-  redesenharArteB(id);
+  arteVerRede(); redesenharArteB(id);
 };
+/* v0.155.0: escolher o molde ou o formato mostra a prévia da rede (na aba Site, o molde não aparece) */
+const arteVerRede = () => { if(E.previaB !== "facebook") E.previaB = "instagram"; };
+/* v0.155.0: as abas da prévia ao lado da Arte — só a moldura muda (a arte já montada fica) */
+STORY.acoes["arte-vista"] = el => {
+  const id = Number(el.dataset.id), box = $(`#arte-previa-${id}`), d = (E.conteudoDados || {})[id]; if(!box || !ARTE_CANAIS[el.dataset.canal]) return;
+  E.previaB = el.dataset.canal; box.dataset.canal = E.previaB;
+  box.querySelectorAll(".aba-b").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
+  const nome = $(`#arte-previa-nome-${id}`); if(nome && d) nome.textContent = arteNomeB(d.c);
+};
+STORY.navegacao.push("arte-vista");
 STORY.acoes["arte-puxar"] = el => { const id = Number(el.dataset.id); if(E.arteTextos) delete E.arteTextos[id]; redesenharArteB(id); };
 /* v0.153.1: "Manter os meus textos" — conferidos depois que o texto (ou o kit) mudou: a marca passa a ser a do texto de agora */
 STORY.acoes["arte-manter"] = el => {
@@ -1556,7 +1624,7 @@ document.addEventListener("change", ev => {
   const id = Number(t.dataset.id);
   if(t.matches(".arte-caps")){ const est = estiloRedeDe(id), d = (E.conteudoDados || {})[id]; if(!est || !d) return;
     E.estiloRede[id] = {...est, caps:t.checked}; desenharLaminasArteB(id, d.c, d.capa).catch(() => {}); return; }
-  if(t.matches(".arte-formato")) (E.formatoRede ||= {})[id] = t.value;
+  if(t.matches(".arte-formato")){ (E.formatoRede ||= {})[id] = t.value; arteVerRede(); }
   else { const est = estiloRedeDe(id); if(est) E.estiloRede[id] = {...est, paleta:t.value}; }
   redesenharArteB(id);
 });

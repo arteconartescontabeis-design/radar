@@ -75,14 +75,14 @@ def test_reel_arte_com_som_clique_duplo_e_erro_fecham_o_audio(pagina, pauta):
     c = _arte_aberta(pagina, pauta)
     pagina.select_option(f"#arte-reel-voz-{c}", "feminina")
     pagina.wait_for_function("() => REEL_ARTE.st.d.voz === 'feminina'")
-    pagina.click(f"#arte-reel-{c} [data-acao=arte-reel-tocar]")
+    pagina.click(f"#arte-b-{c} [data-acao=arte-reel-tocar]")
     pagina.wait_for_function("() => window.__acs.length === 1 && !STORY_SOM.carregando && window.__acs[0].state === 'closed'")
     assert falhas == [1] and pagina.evaluate("STORY_SOM.tocando") is None
     # a voz de volta: dois cliques seguidos, um pedido e um som
     pagina.unroute("**/functions/v1/radar-voz")
     pedidos = []
     _voz_falsa(pagina, pedidos)
-    pagina.evaluate(f"() => {{ const b = document.querySelector('#arte-reel-{c} [data-acao=arte-reel-tocar]'); b.click(); b.click(); }}")
+    pagina.evaluate(f"() => {{ const b = document.querySelector('#arte-b-{c} [data-acao=arte-reel-tocar]'); b.click(); b.click(); }}")
     pagina.wait_for_function("() => !!STORY_SOM.tocando && !STORY_SOM.carregando")
     assert len(pedidos) == 1
     assert pagina.evaluate("window.__acs.length") == 2 and pagina.evaluate("STORY_SOM.tocando === window.__acs[1]") is True

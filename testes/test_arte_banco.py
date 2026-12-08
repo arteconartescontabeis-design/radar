@@ -299,3 +299,58 @@ def test_numero_fora_do_texto_aprovado_trava_e_dados_sem_numeros_avisam_v154(pag
       E.conteudoDados[{c}] = {{...d, c:c2}}; return arteCamposAuto(c2, SM.M.dados); }}""")
     assert auto["itens"] == "2026 · 10\n2027 · 25" and auto["unidade"] == "%"
     assert pagina.evaluate(f"() => arteProblemas(E.conteudoDados[{c}].c, estiloRedeDe({c}))") == []
+
+
+def test_previa_ao_lado_da_arte_muda_a_cada_escolha_v155(pagina, pauta):
+    """Como no modelo aprovado: a prévia fica ao lado das opções da Arte (antes, o “Como fica” vinha no fim do bloco, longe do clique), com
+    as abas Site, Instagram e Facebook e a arte do molde na moldura do post; cada escolha muda a prévia; no reel, a prévia toca a animação e
+    diz o som escolhido; fechada a Arte, a prévia lateral mostra nas redes a arte do molde (antes, só a imagem da publicação)."""
+    c = _assunto_com_arte(pagina, pauta)
+    op = pagina.locator(f"#arte-b-{c} .arte-opcoes").bounding_box()
+    pv = pagina.locator(f"#arte-previa-{c}").bounding_box()
+    assert pv["x"] >= op["x"] + op["width"] - 1 and abs(pv["y"] - op["y"]) < 60, (op, pv)          # lado a lado
+    assert pagina.locator(f"#arte-previa-{c} .pv-rede #arte-laminas-{c}").count() == 1
+    assert pagina.get_attribute(f"#arte-previa-{c}", "data-canal") == "instagram"
+    assert pagina.is_visible("#previa-b .pb-na-arte") and not pagina.is_visible("#previa-b .previa-b-corpo")
+    pronta = f"() => {{ const i = [...document.querySelectorAll('#arte-laminas-{c} img.peca-arte')]; return i.length && i.every(x => !x.dataset.pendente && x.complete && x.naturalWidth); }}"
+    nomes = pagina.evaluate("() => ({n:SM.M.noticias.nome, k:SM.M.checklist.nome})")
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="noticias"]')
+    pagina.wait_for_function(pronta)
+    um = pagina.get_attribute(f"#arte-laminas-{c} img.peca-arte", "src")
+    assert pagina.inner_text(f"#arte-previa-nome-{c}") == f"Instagram · Molde {nomes['n']} · foto única"
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="checklist"]')
+    pagina.wait_for_function(f"a => document.querySelector('#arte-laminas-{c} img.peca-arte:not([data-pendente])')?.src !== a", arg=um)
+    assert nomes["k"] in pagina.inner_text(f"#arte-previa-nome-{c}")
+    dois = pagina.get_attribute(f"#arte-laminas-{c} img.peca-arte", "src")
+    # as abas: só a moldura muda (a arte montada fica)
+    pagina.click(f"#arte-previa-{c} [data-acao=arte-vista][data-canal=facebook]")
+    assert pagina.get_attribute(f"#arte-previa-{c}", "data-canal") == "facebook"
+    assert pagina.is_visible(f"#arte-previa-{c} .pb-legenda.pv-fb") and not pagina.is_visible(f"#arte-previa-{c} .pb-legenda.pv-ig")
+    assert pagina.get_attribute(f"#arte-laminas-{c} img.peca-arte", "src") == dois
+    assert pagina.inner_text(f"#arte-previa-nome-{c}").startswith("Facebook · ")
+    pagina.click(f"#arte-previa-{c} [data-acao=arte-vista][data-canal=site]")
+    assert pagina.is_visible(f"#arte-previa-{c} .pv-site") and not pagina.is_visible(f"#arte-laminas-{c}")
+    assert "sem molde" in pagina.inner_text(f"#arte-previa-{c} .pv-site")
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="noticias"]')           # escolher o molde volta para a rede
+    pagina.wait_for_selector(f"#arte-previa-{c}[data-canal=instagram]")
+    # o reel: a prévia ao lado anima e diz o som
+    pagina.check(f"input[name=arte-formato-{c}][value=reel]")
+    pagina.wait_for_selector(f"#arte-previa-{c} #arte-reel-canvas-{c}")
+    assert "Reel de" in pagina.inner_text(f"#arte-previa-nome-{c}") and "Sem narração" in pagina.inner_text(f"#arte-som-{c}")
+    quadro = f"() => document.querySelector('#arte-reel-canvas-{c}').toDataURL('image/jpeg', .5)"
+    pagina.wait_for_timeout(300)
+    q1 = pagina.evaluate(quadro)
+    pagina.wait_for_timeout(700)
+    assert pagina.evaluate(quadro) != q1                                                     # anima
+    pagina.select_option(f"#arte-reel-voz-{c}", "feminina")
+    pagina.wait_for_function(f"() => document.querySelector('#arte-som-{c}').textContent.includes('Voz feminina')")
+    # fechada a Arte, a prévia lateral mostra a arte do molde nas redes
+    pagina.check(f"input[name=arte-formato-{c}][value=foto]")
+    pagina.wait_for_function(pronta)
+    pagina.click(f"#bloco-arte-{c} > summary")
+    pagina.wait_for_selector("#previa-b .previa-b-corpo", state="visible")
+    assert pagina.get_attribute("#previa-b [data-acao=previa-b][data-canal=instagram]", "aria-pressed") == "true"
+    pagina.wait_for_function(f"() => {{ const i = document.querySelector('#previa-b img[data-pb-arte]'); return i && i.src !== E.conteudoDados[{c}].capa; }}")
+    assert f"Molde {nomes['n']}" in pagina.inner_text("#previa-b .pb-arte-rot")
+    pagina.click("#previa-b [data-acao=previa-b][data-canal=site]")
+    assert pagina.locator("#previa-b img[data-pb-arte]").count() == 0                          # no site, a imagem da publicação

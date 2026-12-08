@@ -1,4 +1,4 @@
-# Radar Artecon — v0.154.0
+# Radar Artecon — v0.155.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,10 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.155.0 **põe a prévia da Arte ao lado das opções**, como no modelo aprovado: as abas Site, Instagram e Facebook, o post
+montado com a arte do molde (o carrossel, ou o reel animado com o som escolhido), mudando a cada escolha; fechada a Arte, a prévia
+lateral das redes mostra a arte escolhida. Só a tela.
 
 A v0.154.0 **preenche os moldes da Arte com a própria notícia**: o rótulo, as palavras em destaque, os itens (os cartões do kit ou os
 tópicos do texto), a fonte e, nos Dados e indicadores, as linhas “rótulo: número” do texto; a galeria mostra cada molde já com a notícia;
@@ -3375,6 +3379,13 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.154.0 para a v0.155.0** (**só a tela**). Supõe a v0.154.0 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: num assunto com imagem, abra o bloco 3 (Arte) — a Prévia fica à direita das opções; clique em outro molde e veja a prévia
+   mudar; troque as abas Site, Instagram e Facebook; no Reel, a prévia anima ao lado. Feche a Arte: a prévia lateral do Instagram mostra
+   o molde escolhido.
 
 **Da v0.153.1 para a v0.154.0** (**só a tela**). Supõe a v0.153.1 instalada:
 

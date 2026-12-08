@@ -1,4 +1,12 @@
-# Radar Artecon — Relatório de testes (v0.154.0)
+# Radar Artecon — Relatório de testes (v0.155.0)
+
+**v0.155.0 — A prévia da Arte ao lado das opções (só tela)**
+(08/12/2026): `test_arte_banco.py` — a prévia fica à direita das opções (lado a lado), com as abas Site, Instagram e Facebook e a
+prévia lateral trocada pelo aviso “A prévia está aberta no bloco Arte”; trocar o molde muda a lâmina da prévia e o nome do que vai;
+trocar a aba muda só a moldura (a mesma arte, a legenda do canal, o site sem molde); escolher um molde na aba Site volta à rede; no
+reel, a prévia ao lado anima (dois quadros diferentes) e diz a narração escolhida; fechada a Arte, a prévia lateral do Instagram mostra
+a arte no molde (não a imagem da publicação) e o site continua com a imagem. `test_varredura_stories.py`: o “Com som” do reel agora
+fica na prévia ao lado (o seletor acompanha).
 
 **v0.154.0 — Os moldes da Arte preenchidos com a notícia (só tela)**
 (08/12/2026): `test_arte_banco.py` — a amostra da galeria desenha o Checklist com os itens da notícia (os cartões do kit), não com o
