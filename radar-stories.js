@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.153.1";
+const STORY_VERSAO = "0.154.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -1145,8 +1145,83 @@ const estiloRedeDe = id => {
   const x = (typeof E === "object" && E.estiloRede || {})[id], m = x && storyMoldeNaNoticia(x.molde) ? SM.M[x.molde] : null;
   return m ? {molde:m.id, paleta:SM.PAL[x.paleta] ? x.paleta : m.padrao.paleta, caps:!!x.caps} : null;     // v0.150.0: + o título em maiúsculas
 };
-/* O estilo no formato da lâmina (storyLamina): os textos do molde vazios (só o título e o apoio da notícia vão ao ar) */
-const estiloDaNoticia = est => ({molde:est.molde, d:storyDados(SM.M[est.molde], {paleta:est.paleta, cta:"nenhum", caps:!!est.caps}, true), fotos:{pessoa:null, fundo:null}});
+/* O estilo no formato da lâmina (storyLamina). v0.154.0: com a notícia (c), os campos próprios do molde (o rótulo, as palavras em destaque, os
+   itens, a fonte, as colunas…) vêm preenchidos com ela (arteCampos); sem a notícia (o reel da Pauta), vazios como antes. */
+const estiloDaNoticia = (est, c = null) => {
+  const m = SM.M[est.molde], campos = c ? arteCampos(c, m) : {};
+  return {molde:est.molde, d:storyDados(m, {...campos, paleta:est.paleta, cta:"nenhum", caps:!!est.caps}, true), fotos:{pessoa:null, fundo:null}};
+};
+/* ---------------------------------------------------------------- v0.154.0: o molde preenchido com a própria notícia */
+/* Antes só o título (e o apoio, se escrito) iam ao molde: os itens do Checklist, as barras dos Dados, o rótulo, o destaque e a fonte ficavam
+   vazios e trocar de molde parecia mudar só o fundo. Agora cada molde recebe a notícia nas partes dele — o rótulo (a categoria do site), as
+   palavras em destaque (o ano e as siglas do título), os itens (os cartões do kit; sem kit, os tópicos do texto), a fonte (o crédito da
+   notícia), as colunas do Comparativo e, nos Dados e indicadores, as linhas "rótulo: número" do texto — tudo ajustável nos Textos da arte
+   (E.arteTextos[id].campos, gravado na notícia). Número que não está no texto aprovado não vai ao ar (arteProblemas: a autorização trava). */
+const ARTE_CAMPOS_MOLDE = ["eyebrow", "destaque", "antes", "depois", "itens", "unidade", "numero", "nota", "pilula", "saudacao"];
+const camposDoMolde = m => m ? ARTE_CAMPOS_MOLDE.filter(k => m.campos.includes(k)) : [];
+const arteNoticia = c => (typeof E === "object" && E.conteudoDados || {})[c?.id] || {};
+const arteLinha = (t, max = 80) => storyCortar(storySemMarcas(t).replace(/\s+/g, " ").trim().replace(/[.;:]+$/, ""), max);
+/* os itens da notícia: os cartões do kit; sem kit, os tópicos do texto (- item), os subtítulos (## …) ou as frases */
+function arteItensDaNoticia(c, max){
+  const x = arteNoticia(c).c || c, kit = (typeof cartoesDoKit === "function" ? cartoesDoKit(x) : []).map(k => arteLinha(k.titulo && k.titulo.length >= 8 ? k.titulo : k.texto || k.titulo)).filter(Boolean);
+  if(kit.length >= 2) return kit.slice(0, max);
+  const linhas = String(x.corpo || "").split("\n");
+  const topicos = linhas.filter(l => /^\s*(?:[-*•]|\d+[.)])\s+/.test(l)).map(l => arteLinha(l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ""))).filter(t => t.length >= 4);
+  if(topicos.length >= 2) return topicos.slice(0, max);
+  const subt = linhas.filter(l => /^#{2,4}\s+/.test(l)).map(l => arteLinha(l)).filter(t => t.length >= 4);
+  if(subt.length >= 2) return subt.slice(0, max);
+  const tit = storySemMarcas(x.titulo || "").trim().toLowerCase();
+  return storyFrases(x.corpo).filter(f => f.toLowerCase() !== tit).slice(0, max).map(f => arteLinha(f));
+}
+/* os Dados e indicadores: só as linhas do texto no formato "rótulo: número" (os números já estão no texto aprovado) */
+function arteDadosDaNoticia(c){
+  const x = arteNoticia(c).c || c, itens = []; let pct = false;
+  for(const l0 of storySemMarcas(x.corpo || "").split("\n")){
+    const l = l0.replace(/\s+/g, " ").trim(), r = l.match(/^(.{2,28}?)\s*[:·–—]\s*(?:R\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)\s*(%)?\s*\.?$/);
+    if(r && /[\p{L}\d]/u.test(r[1])){ itens.push(`${r[1].trim()} · ${r[2]}`); if(r[3]) pct = true; }
+  }
+  return {itens:itens.slice(0, 6).join("\n"), unidade:pct ? "%" : ""};
+}
+/* o que o Radar põe sozinho em cada campo do molde */
+function arteCamposAuto(c, m){
+  const n = arteNoticia(c), x = n.c || c, o = {}, k = camposDoMolde(m);
+  const cat = typeof CATEGORIA_SITE === "object" ? CATEGORIA_SITE[n.categoria] : "";
+  if(k.includes("eyebrow")) o.eyebrow = storyCortar(cat || "Radar Notícias", 40);
+  if(k.includes("destaque")){
+    const tit = storySemMarcas(x.titulo || ""), achados = [...new Set([...tit.matchAll(/\b(?:19|20)\d{2}\b|\b[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,6}\b/gu)].map(r => r[0]))];
+    o.destaque = achados.slice(0, 3).join(" ");
+  }
+  if(k.includes("nota")){ const f = storyCortar(String(x.fonte_credito || "").replace(/\s+/g, " ").trim(), 82); o.nota = f ? "Fonte: " + f : ""; }
+  if(m.id === "dados") Object.assign(o, arteDadosDaNoticia(c));
+  else if(k.includes("itens")) o.itens = arteItensDaNoticia(c, STORY_ITENS_MAX[m.id] || 3).join("\n");
+  if(k.includes("antes")) o.antes = "Como era";
+  if(k.includes("depois")) o.depois = "Como fica";
+  return o;
+}
+/* os campos do molde que vão ao ar: o ajustado nos Textos da arte ou, sem ajuste, o automático */
+function arteCampos(c, m){
+  const auto = arteCamposAuto(c, m), aj = (typeof E === "object" && E.arteTextos || {})[c?.id]?.campos || {};
+  return Object.fromEntries(camposDoMolde(m).map(k => [k, String(aj[k] ?? auto[k] ?? "")]));
+}
+/* v0.154.0: os números da arte precisam estar no texto aprovado (o título, o texto, os cartões do kit e a fonte). "31/01", "2027", "10%",
+   "1.500,00": comparados sem o "%". Devolve os que não estão. */
+const ARTE_NUMERO = /\d+(?:[.,/]\d+)*/g;
+function arteNumerosFora(c, est){
+  const x = arteNoticia(c).c || c;
+  const aprovado = new Set([x.titulo, x.corpo, x.fonte_credito, ...(typeof cartoesDoKit === "function" ? cartoesDoKit(x) : []).flatMap(k => [k.titulo, k.texto])]
+    .flatMap(t => String(t || "").match(ARTE_NUMERO) || []));
+  const tx = typeof textosDaArte === "function" ? textosDaArte(x) : {titulo:x.titulo, apoio:"", cartoes:[]}, m = est ? SM.M[est.molde] : null;
+  const naArte = [tx.titulo, tx.apoio, ...tx.cartoes.flatMap(k => [k.titulo, k.texto]), ...(m ? Object.values(arteCampos(x, m)) : [])];
+  return [...new Set(naArte.flatMap(t => String(t || "").match(ARTE_NUMERO) || []))].filter(n => !aprovado.has(n));
+}
+/* o que trava a autorização da arte no molde (além do texto que não coube): número fora do texto e os Dados sem números */
+function arteProblemas(c, est){
+  const out = [], fora = arteNumerosFora(c, est);
+  if(fora.length) out.push(`Número que não está no texto aprovado: ${fora.join(", ")}. Corrija nos Textos da arte (ou ponha o número no texto e aprove de novo).`);
+  if(est?.molde === "dados" && !String(arteCampos(c, SM.M.dados).itens || "").trim())
+    out.push("No molde Dados e indicadores, escreva os números em “Itens”, um por linha (rótulo · número, ex.: 2027 · 10): cada número precisa estar no texto aprovado. Ou escolha outro molde.");
+  return out;
+}
 function blocoEstiloNoticia(c, carrossel){
   storyEstilo();
   const est = estiloRedeDe(c.id), m = est ? SM.M[est.molde] : null;
@@ -1232,9 +1307,22 @@ function blocoTextosArte(c, est, carrossel, ed, reel = false){
     ${campo("Título na arte", `arte-titulo-${id}`, "titulo", tx.titulo, 2)}
     ${est || reel ? campo(`Texto de apoio (opcional; aparece abaixo do título${reel ? " e a narração lê" : ""})`, `arte-apoio-${id}`, "apoio", tx.apoio, 2) : ""}
     ${carrossel ? tx.cartoes.map((x, i) => `<fieldset class="arte-cartao"><legend>Lâmina ${i + 2}</legend>${campo("Título", `arte-ct-${id}-${i}`, "ctitulo", x.titulo, 1, i)}${campo("Texto", `arte-cx-${id}-${i}`, "ctexto", x.texto, 2, i)}</fieldset>`).join("") : ""}
+    ${blocoCamposMolde(c, reel ? SM.M[reelArteCfg(c).molde] : est ? SM.M[est.molde] : null, ed)}
     ${est && !reel ? `<label class="check arte-caps-b"><input type="checkbox" class="arte-caps" data-id="${id}"${est.caps ? " checked" : ""}${des}> Título em letras maiúsculas</label>` : ""}
     ${ed ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="arte-puxar" data-id="${id}"${tx.editado ? "" : " disabled"}>↻ Puxar de novo do texto aprovado</button></div>` : ""}
     <p class="sub" style="margin:4px 0 0">Vale só na arte${reel ? " e no reel" : ""} do Instagram e do Facebook, e ficam gravados na notícia (como o molde). O site usa sempre o texto aprovado; mudou o texto? Salve: a arte acompanha, se você não a ajustou aqui (se ajustou, o Radar avisa para conferir).</p></details>`;
+}
+/* v0.154.0: os campos próprios do molde escolhido (o rótulo, o destaque, os itens, a fonte…), já preenchidos com a notícia e ajustáveis */
+const ARTE_DICA = {itens:"um por linha", destaque:"palavras do título que mudam de cor", nota:"aparece pequena, no pé do molde"};
+function blocoCamposMolde(c, m, ed){
+  const ks = camposDoMolde(m); if(!ks.length) return "";
+  const v = arteCampos(c, m), aj = (E.arteTextos || {})[c.id]?.campos || {}, des = ed ? "" : " disabled";
+  const dica = k => m.id === "dados" && k === "itens" ? "um por linha: rótulo · número (ex.: 2027 · 10); cada número precisa estar no texto aprovado" : ARTE_DICA[k] || "";
+  return `<fieldset class="arte-campos-molde" id="arte-campos-${c.id}"><legend>No molde ${h(m.nome)} <span class="sub">(preenchido com a notícia${Object.keys(aj).some(k => ks.includes(k)) ? "; ajustado aqui" : ""})</span></legend>
+    ${ks.map(k => { const cp = STORY_CAMPOS[k], idc = `arte-m-${k}-${c.id}`, rot = `${h(cp.rot.replace(" (um por linha)", ""))}${dica(k) ? ` <span class="sub">(${h(dica(k))})</span>` : ""}`;
+      return cp.tipo === "area" ? `<label for="${idc}">${rot}</label><textarea id="${idc}" class="arte-texto" data-id="${c.id}" data-campo="m:${k}" rows="${cp.linhas || 3}" maxlength="${cp.max}"${des}>${h(v[k])}</textarea>`
+        : `<label for="${idc}">${rot}</label><input id="${idc}" class="arte-texto" data-id="${c.id}" data-campo="m:${k}" maxlength="${cp.max}" value="${h(v[k])}"${des}>`; }).join("")}
+  </fieldset>`;
 }
 /* v0.150.0: o Reel no bloco Arte — um dos moldes da notícia, animado, com os textos da arte (o título e o apoio), a imagem da notícia de
    fundo (nos moldes com esse lugar), as cores, a animação do texto, a duração, a música, a narração (lê o título e o apoio), o zoom lento e o
@@ -1254,7 +1342,8 @@ function reelArteCfg(c){
 function reelArteStory(c){
   const cfg = reelArteCfg(c), m = SM.M[cfg.molde], tx = textosDaArte(c), base = storyDaNoticiaDados(c).story;
   const st = storyTrocarMolde(base, m.id);
-  const d = storyDados(m, {...st.d, titulo:tx.titulo, apoio:tx.apoio, paleta:cfg.paleta, anim:cfg.anim, dur:cfg.dur, caps:cfg.caps, musica:cfg.musica, voz:cfg.voz,
+  // v0.154.0: + os campos do molde (arteCampos)
+  const d = storyDados(m, {...st.d, ...arteCampos(c, m), titulo:tx.titulo, apoio:tx.apoio, paleta:cfg.paleta, anim:cfg.anim, dur:cfg.dur, caps:cfg.caps, musica:cfg.musica, voz:cfg.voz,
     ...(m.campos.includes("zoom") ? {zoom:cfg.zoom} : {}), ...(m.campos.includes("efeito") ? {efeito:cfg.efeito} : {}), ...(storyUsaPessoa(m) ? {pessoa:"nenhuma"} : {})}, false);
   return {molde:m.id, d, fotos:{pessoa:null, fundo:null}};
 }
@@ -1324,7 +1413,7 @@ async function montarReelArte(box){
   reelArteFundo();
   for(const cv of box.querySelectorAll("[data-arte-reel-mini]")){
     const st = {...REEL_ARTE.st, molde:cv.dataset.arteReelMini}, m = SM.M[st.molde];
-    desenharStory(cv, {...st, d:storyDados(m, {...REEL_ARTE.st.d, ...(storyUsaPessoa(m) ? {pessoa:"nenhuma"} : {})}, false)}, +REEL_ARTE.st.d.dur + 2);
+    desenharStory(cv, {...st, d:storyDados(m, {...REEL_ARTE.st.d, ...arteCampos(d.c, m), ...(storyUsaPessoa(m) ? {pessoa:"nenhuma"} : {})}, false)}, +REEL_ARTE.st.d.dur + 2);
   }
   reelArteConferir(id);
   reelArteAnimar();
@@ -1378,6 +1467,15 @@ document.addEventListener("change", ev => {
   if(!x.molde) x.molde = reelArteCfg((E.conteudoDados || {})[id]?.c || {id}).molde;
   reelArteMudou(id, ["anim", "dur", "zoom", "efeito"].includes(k));
 });
+/* v0.154.0: a amostra de um molde na galeria já com a notícia (o título da arte, o apoio e os campos do molde), como vai ao ar; as fotos
+   são as do molde (a da notícia entra na lâmina) e o botão desenhado não aparece (a notícia sai sem ele) */
+function arteMini(c, m, est){
+  const tx = typeof textosDaArte === "function" ? textosDaArte(c) : {titulo:c.titulo || "", apoio:""};
+  const d = storyDados(m, {...arteCampos(c, m), titulo:storyCortar(tx.titulo, STORY_CAMPOS.titulo.max), apoio:storyCortar(tx.apoio, STORY_CAMPOS.apoio.max),
+    paleta:est?.paleta || m.padrao.paleta, caps:!!est?.caps, cta:"nenhum"}, true);
+  if("pessoa" in d) d.pessoa = m.padrao.pessoa || d.pessoa;
+  return {molde:m.id, d, fotos:{}};
+}
 /* desenha as amostras dos moldes e as lâminas do bloco Arte aberto (ou de todos, sem raiz) */
 function montarArteB(raiz = document){
   for(const box of raiz.querySelectorAll(".arte-b")){
@@ -1385,7 +1483,7 @@ function montarArteB(raiz = document){
     const reel = box.querySelector(".arte-reel-b"); if(reel){ montarReelArte(reel).catch(() => {}); continue; }      // v0.150.0
     const est = estiloRedeDe(id);
     storyLogos().then(() => { for(const cv of box.querySelectorAll("[data-arte-mini]")){ const m = SM.M[cv.dataset.arteMini];
-      desenharStory(cv, {molde:m.id, d:{...m.padrao, paleta:est?.paleta || m.padrao.paleta, tel:STORY_FONE.tel, end1:STORY_FONE.end1, end2:STORY_FONE.end2, legal:true}, fotos:{}}, +m.padrao.dur + 2); } }).catch(() => {});
+      desenharStory(cv, arteMini(d.c, m, est), +m.padrao.dur + 2); } }).catch(() => {});     // v0.154.0: com a notícia, não com o exemplo
     desenharLaminasArteB(id, d.c, d.capa).catch(() => {});
   }
 }
@@ -1412,7 +1510,8 @@ async function desenharLaminasArteB(id, c, capa){
     feitas.push(r);
   }
   if(avisos) avisos.innerHTML = feitas.map((r, i) => r.erro ? `<div class="aviso erro">Lâmina ${i + 1}: ${h(r.erro)}</div>`
-    : r.cortes?.length ? `<div class="aviso ${r.cortes.includes("identificacao") || est ? "erro" : "alerta"}">${h(msgCortePeca(i + 1, r.cortes))}${est ? " No molde, a autorização trava: troque de molde ou volte ao Padrão do Radar." : ""}</div>` : "").join("");
+    : r.cortes?.length ? `<div class="aviso ${r.cortes.includes("identificacao") || est ? "erro" : "alerta"}">${h(msgCortePeca(i + 1, r.cortes))}${est ? " No molde, a autorização trava: troque de molde ou volte ao Padrão do Radar." : ""}</div>` : "").join("")
+    + (est ? arteProblemas(c, est).map(t => `<div class="aviso erro arte-problema">${h(t)}</div>`).join("") : "");          // v0.154.0
 }
 /* uma escolha no bloco Arte: refaz só o bloco (sem recarregar a tela) */
 function redesenharArteB(id){
@@ -1444,6 +1543,7 @@ document.addEventListener("input", ev => {
   const atual = textosDaArte(d.c), x = (E.arteTextos ||= {})[id] ||= {titulo:atual.titulo, apoio:atual.apoio, cartoes:atual.cartoes.map(k => ({...k})),
     base:arteBase(d.c)};                                                       // v0.153.1: a marca do texto de quando foi ajustado
   if(t.dataset.campo === "titulo" || t.dataset.campo === "apoio") x[t.dataset.campo] = t.value;
+  else if(t.dataset.campo.startsWith("m:")) (x.campos ||= {})[t.dataset.campo.slice(2)] = t.value;      // v0.154.0: um campo do molde
   else { const i = Number(t.dataset.i), k = (x.cartoes ||= [])[i] ||= {...(atual.cartoes[i] || {})};       // o cartão novo (a IA refez o kit com mais cartões)
     k[t.dataset.campo === "ctitulo" ? "titulo" : "texto"] = t.value; }
   const puxar = $(`#arte-textos-${id} [data-acao=arte-puxar]`); if(puxar) puxar.disabled = false;
@@ -1492,7 +1592,7 @@ async function previaMoldesDesenhar(){
   const est = estiloRedeDe(id), carrossel = (E.formatoRede || {})[id] === "carrossel" && cartoesDoKit(P.c).length >= 2;
   const box = $("#moldes-previa-laminas"), avisos = $("#moldes-previa-avisos");
   storyLogos().then(() => { for(const cv of caixa.querySelectorAll("[data-previa-mini]")){ const m = SM.M[cv.dataset.previaMini];
-    desenharStory(cv, {molde:m.id, d:{...m.padrao, paleta:est?.paleta || m.padrao.paleta, tel:STORY_FONE.tel, end1:STORY_FONE.end1, end2:STORY_FONE.end2, legal:true}, fotos:{}}, +m.padrao.dur + 2); } }).catch(() => {});
+    desenharStory(cv, arteMini(P.c, m, est), +m.padrao.dur + 2); } }).catch(() => {});                 // v0.154.0: com a notícia
   if(!est && !carrossel){         // o padrão da foto única: a própria imagem da publicação
     box.innerHTML = `<figure><img class="peca-arte" src="${h(P.capa)}" alt="A imagem da publicação (a mesma do site)"><figcaption class="sub">A imagem da publicação (a mesma do site)</figcaption></figure>`;
     return;
@@ -1512,7 +1612,8 @@ async function previaMoldesDesenhar(){
     feitas.push(r);
   }
   avisos.innerHTML = feitas.map((r, i) => r.erro ? `<div class="aviso erro">Lâmina ${i + 1}: ${h(r.erro)}</div>`
-    : r.cortes.length ? `<div class="aviso ${r.cortes.includes("identificacao") || est ? "erro" : "alerta"}">${h(msgCortePeca(i + 1, r.cortes))}${est ? " No molde, a autorização trava: troque de molde ou volte ao Padrão do Radar." : ""}</div>` : "").join("");
+    : r.cortes.length ? `<div class="aviso ${r.cortes.includes("identificacao") || est ? "erro" : "alerta"}">${h(msgCortePeca(i + 1, r.cortes))}${est ? " No molde, a autorização trava: troque de molde ou volte ao Padrão do Radar." : ""}</div>` : "").join("")
+    + (est ? arteProblemas(P.c, est).map(t => `<div class="aviso erro arte-problema">${h(t)}</div>`).join("") : "");             // v0.154.0
 }
 function previaMoldesFechar(){ $("#moldes-previa")?.remove(); PREVIA_MOLDES.c = null; PREVIA_MOLDES.vez++; }
 STORY.acoes["moldes-previa"] = async el => {

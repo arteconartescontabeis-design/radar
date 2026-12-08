@@ -241,3 +241,61 @@ def test_textos_da_arte_sem_marca_e_quem_so_le_v1531(pagina, pauta):
     pagina.evaluate(f"() => {{ E.arteTextos[{c}].base = 'marca-velha'; }}")
     html = pagina.evaluate(f"() => {{ const d = E.conteudoDados[{c}]; return blocoTextosArte(d.c, estiloRedeDe({c}), false, false); }}")
     assert "arte-desatualizada" in html and "arte-manter" not in html and "arte-puxar" not in html
+
+
+# ------------------------------------------------------------------ v0.154.0: o molde preenchido com a própria notícia
+def test_molde_vem_preenchido_com_a_noticia_e_os_campos_sao_ajustaveis_v154(pagina, pauta):
+    """Os moldes não mostram mais só o título: os itens do Checklist vêm dos cartões do kit, o rótulo da categoria, a fonte do crédito; a
+    galeria desenha cada molde com a notícia (não com o exemplo do molde); os campos aparecem nos Textos da arte, ajustáveis e gravados."""
+    c = _assunto_com_arte(pagina, pauta)
+    pauta.execute("update radar_conteudos set fonte_credito = 'Receita Federal' where id = %s", (c,))
+    _reabrir(pagina, c)
+    itens_kit = "Quem é afetado\nO que fazer\nOnde ler mais"
+    # a amostra da galeria: o Checklist com os itens da notícia (antes: os itens de exemplo do molde)
+    mini = pagina.evaluate(f"() => arteMini(E.conteudoDados[{c}].c, SM.M.checklist, null).d")
+    assert mini["itens"] == itens_kit and mini["titulo"] == "Informativo de teste"
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="checklist"]')
+    pagina.wait_for_selector(f"#arte-campos-{c} #arte-m-itens-{c}", state="attached")
+    assert pagina.input_value(f"#arte-m-itens-{c}") == itens_kit
+    lam = pagina.evaluate(f"() => {{ const d = E.conteudoDados[{c}]; return laminasDaNoticia(d.c, d.capa, estiloRedeDe({c}))[0]; }}")
+    assert lam["itens"] == itens_kit.split("\n") and lam["estilo"]["d"]["itens"] == itens_kit
+    # Radar Notícias: o rótulo (a categoria do site, ou "Radar Notícias") e a fonte
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="noticias"]')
+    pagina.wait_for_selector(f"#arte-m-nota-{c}", state="attached")
+    assert pagina.input_value(f"#arte-m-nota-{c}") == "Fonte: Receita Federal"
+    assert pagina.input_value(f"#arte-m-eyebrow-{c}") != ""
+    # ajustar um campo do molde: vai à lâmina e ao banco
+    pagina.evaluate(f"() => {{ document.querySelector('#arte-textos-{c}').open = true; }}")
+    pagina.fill(f"#arte-m-eyebrow-{c}", "Prazo da Receita")
+    arte = _arte_no_banco(pauta, c, lambda a: a.get("textos", {}).get("campos", {}).get("eyebrow") == "Prazo da Receita")
+    assert arte["textos"]["campos"]["eyebrow"] == "Prazo da Receita", arte
+    assert pagina.evaluate(f"() => {{ const d = E.conteudoDados[{c}]; return laminasDaNoticia(d.c, d.capa, estiloRedeDe({c}))[0].estilo.d.eyebrow; }}") == "Prazo da Receita"
+    assert pagina.locator(f"#arte-avisos-{c} .arte-problema").count() == 0
+
+
+def test_numero_fora_do_texto_aprovado_trava_e_dados_sem_numeros_avisam_v154(pagina, pauta):
+    """Número escrito na arte que não está no texto aprovado aparece em vermelho e trava a autorização; o 31/01 do texto passa. Os Dados e
+    indicadores sem números no texto pedem os números (ou outro molde)."""
+    c = _assunto_com_arte(pagina, pauta)
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="checklist"]')
+    pagina.wait_for_selector(f"#arte-m-itens-{c}", state="attached")
+    pagina.evaluate(f"() => {{ document.querySelector('#arte-textos-{c}').open = true; }}")
+    pagina.fill(f"#arte-m-itens-{c}", "Prazo até 31/01\nMulta de 20%")
+    pagina.wait_for_selector(f"#arte-avisos-{c} .arte-problema")
+    aviso = pagina.inner_text(f"#arte-avisos-{c} .arte-problema")
+    assert "20" in aviso and "31/01" not in aviso
+    probs = pagina.evaluate(f"() => arteProblemas(E.conteudoDados[{c}].c, estiloRedeDe({c}))")
+    assert len(probs) == 1 and "Número que não está no texto aprovado: 20" in probs[0]
+    pagina.fill(f"#arte-m-itens-{c}", "Prazo até 31/01\nConfira a opção")
+    pagina.wait_for_function(f"() => !document.querySelector('#arte-avisos-{c} .arte-problema')")
+    # Dados e indicadores: o texto de teste não tem linha "rótulo: número" — os itens ficam vazios e a arte pede os números
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="dados"]')
+    pagina.wait_for_selector(f"#arte-m-itens-{c}", state="attached")
+    pagina.evaluate(f"() => {{ delete E.arteTextos[{c}]; redesenharArteB({c}); }}")
+    pagina.wait_for_selector(f"#arte-avisos-{c} .arte-problema")
+    assert "Dados e indicadores" in pagina.inner_text(f"#arte-avisos-{c}")
+    # com linhas "rótulo: número" no texto, os Dados vêm preenchidos (e os números estão no texto)
+    auto = pagina.evaluate(f"""() => {{ const d = E.conteudoDados[{c}]; const c2 = {{...d.c, corpo:d.c.corpo + '\\n\\n- 2026: 10%\\n- 2027: 25%'}};
+      E.conteudoDados[{c}] = {{...d, c:c2}}; return arteCamposAuto(c2, SM.M.dados); }}""")
+    assert auto["itens"] == "2026 · 10\n2027 · 25" and auto["unidade"] == "%"
+    assert pagina.evaluate(f"() => arteProblemas(E.conteudoDados[{c}].c, estiloRedeDe({c}))") == []

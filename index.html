@@ -565,22 +565,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.153.1"></script>
-<script src="radar-video.js?v=0.153.1"></script>
-<script src="radar-stories.js?v=0.153.1"></script>
-<script src="radar-setor.js?v=0.153.1"></script>
-<script src="radar-respostas.js?v=0.153.1"></script>
+<script src="radar-pauta.js?v=0.154.0"></script>
+<script src="radar-video.js?v=0.154.0"></script>
+<script src="radar-stories.js?v=0.154.0"></script>
+<script src="radar-setor.js?v=0.154.0"></script>
+<script src="radar-respostas.js?v=0.154.0"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.153.1";
+const VERSAO = "0.154.0";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.154.0", "08/12/2026", [
+    "<b>Os moldes da Arte agora vêm preenchidos com a notícia</b>. Antes, na Arte da notícia (bloco 3), o molde levava só o título: os itens do Checklist e da Lista, as barras dos Dados e indicadores, o rótulo, as palavras em destaque e a fonte ficavam vazios, e trocar de molde parecia mudar só o fundo. Agora cada molde recebe a notícia nas partes dele: o <b>rótulo</b> (a categoria do site), as <b>palavras em destaque</b> (o ano e as siglas do título), os <b>itens</b> (os cartões do kit; sem kit, os tópicos do texto), a <b>fonte</b> (o crédito da notícia), as colunas do Comparativo e, nos <b>Dados e indicadores</b>, as linhas “rótulo: número” do texto. A <b>galeria mostra cada molde já com a sua notícia</b> (não mais o exemplo do molde). Tudo é ajustável em <b>Textos da arte → No molde …</b> e fica gravado na notícia. <b>Número que não está no texto aprovado</b> aparece em vermelho e trava a autorização (o mesmo para os Dados e indicadores sem números). O reel da Arte também leva os campos do molde.",
+    "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge."]],
   ["0.153.1", "08/12/2026", [
     "<b>Aviso: textos da arte a conferir</b>. Os <b>Textos da arte</b> ajustados no bloco 3 (Arte) agora ficam gravados na notícia, e por isso podiam ficar velhos: se o texto aprovado mudasse depois do ajuste (uma data ou um valor, por exemplo) ou a IA refizesse os cartões do kit, a arte continuava com o texto antigo, sem aviso. Agora o Radar guarda de qual versão do texto os textos da arte foram ajustados. Se o texto ou o kit mudarem depois, o bloco Arte avisa (“O texto da notícia mudou depois que os textos da arte foram ajustados”), abre os Textos da arte e marca o resumo do bloco com “⚠ textos da arte a conferir”, até você <b>puxar de novo do texto aprovado</b> ou clicar em <b>“Conferi: manter os meus textos”</b>. Quem só lê vê o aviso, sem os botões.",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco (supõe a v0.153.0 com o sql/radar-arte-v0.153.0.sql já rodado) nem nas funções Edge."]],
@@ -3437,8 +3440,11 @@ function fotoDoMolde(c, capa){
 function laminasDaNoticia(c, capa, est = null){
   const tx = textosDaArte(c), titulo = tx.titulo;
   // v0.148.0: no molde, a capa e os cartões no mesmo estilo; a foto da notícia entra como foto de fundo do molde (com o aviso, se é da IA)
-  const estilo = est && typeof estiloDaNoticia === "function" ? estiloDaNoticia(est) : null;
-  const l = estilo ? [{modelo:"molde", estilo, imagem:fotoDoMolde(c, capa), avisoIA:imagemDaIA(c), titulo, texto:tx.apoio},
+  // v0.154.0: o molde vem preenchido com a notícia (os itens, o rótulo, o destaque, a fonte: arteCampos); os itens vão à parte (o que passa
+  // do que o molde mostra vira corte e trava, como na Agenda da semana)
+  const estilo = est && typeof estiloDaNoticia === "function" ? estiloDaNoticia(est, c) : null;
+  const itensMolde = estilo && SM.M[est.molde]?.campos.includes("itens") ? String(estilo.d.itens || "").split("\n").map(x => x.trim()).filter(Boolean) : null;
+  const l = estilo ? [{modelo:"molde", estilo, imagem:fotoDoMolde(c, capa), avisoIA:imagemDaIA(c), titulo, texto:tx.apoio, ...(itensMolde ? {itens:itensMolde} : {})},
       ...tx.cartoes.map(x => ({modelo:"molde", estilo, cartao:true, titulo:x.titulo, texto:x.texto}))]
     : [{modelo:"foto", imagem:capa, titulo, texto:""}, ...tx.cartoes.map(x => ({modelo:"texto", titulo:x.titulo, texto:x.texto}))];
   return l.map((x, i) => ({...x, selo:"", pessoas:[], pessoasJuntas:[], pagina:`${i + 1}/${l.length}`}));
@@ -5222,6 +5228,9 @@ const ACOES = {
       const corteTexto = cr.feitas.findIndex(x => (x.cortes || []).some(k => k !== "identificacao"));
       if(cr.lams[0]?.modelo === "molde" && corteTexto >= 0){ recado((typeof msgCortePeca === "function" ? msgCortePeca(corteTexto + 1, cr.feitas[corteTexto].cortes) : "O texto não coube na lâmina.") +
         " No molde, troque de molde ou volte ao Padrão do Radar.", true); return; }
+      // v0.154.0: número fora do texto aprovado (ou os Dados sem números) também trava a arte no molde
+      const probs = cr.lams[0]?.modelo === "molde" && typeof arteProblemas === "function" ? arteProblemas((E.conteudoDados || {})[idc]?.c || {id:idc}, estiloRedeDe(idc)) : [];
+      if(probs.length){ recado(probs[0], true); return; }
       const corteId = cr.feitas.findIndex(x => (x.cortes || []).includes("identificacao"));
       if(corteId >= 0){ recado(typeof msgCortePeca === "function" ? msgCortePeca(corteId + 1, ["identificacao"]) : "A identificação legal não coube na lâmina: encurte-a em Configurações → Assinatura.", true); return; }
     }

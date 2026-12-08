@@ -1,4 +1,10 @@
-# Radar Artecon — Relatório de testes (v0.153.1)
+# Radar Artecon — Relatório de testes (v0.154.0)
+
+**v0.154.0 — Os moldes da Arte preenchidos com a notícia (só tela)**
+(08/12/2026): `test_arte_banco.py` — a amostra da galeria desenha o Checklist com os itens da notícia (os cartões do kit), não com o
+exemplo do molde; a lâmina leva os itens (à parte, para o corte do que não cabe) e o Radar Notícias leva o rótulo e a fonte do crédito;
+ajustar um campo do molde vai à lâmina e ao banco; número fora do texto aprovado aparece em vermelho e trava (o 31/01 do texto passa);
+os Dados e indicadores sem números pedem os números, e com linhas “rótulo: número” no texto vêm preenchidos com a unidade.
 
 **v0.153.1 — Aviso de Textos da arte desatualizados (só tela)**
 (08/12/2026): `test_arte_banco.py` — os textos da arte ajustados levam a marca do texto (gravada no banco); recarregar sem mudança não
