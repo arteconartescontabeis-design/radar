@@ -1,4 +1,10 @@
-# Radar Artecon — Relatório de testes (v0.157.0)
+# Radar Artecon — Relatório de testes (v0.158.0)
+
+**v0.158.0 — 12 animações do texto e os itens digitados (só tela)**
+(08/12/2026): `test_arte_banco.py` — a Animação do texto tem as 12 opções na ordem; no Foto + cartão, cada animação nova muda o meio
+da entrada e termina no mesmo quadro parado da Palavra por palavra (a Marca-texto deixa a marca no destaque); no Checklist, pouco antes
+do fim da entrada ainda falta letra dos itens (digitados) e no “Tudo junto, suave” a entrada acaba antes; as opções do reel na Arte
+trazem as 12. `test_reel_pauta_b.py`: 12 amostras de animação no Reel da Pauta.
 
 **v0.157.0 — 16 moldes novos, 40 no total (só tela)**
 (08/12/2026): `test_arte_banco.py` — cada um dos 16 moldes novos desenha sem erro e sem corte com o exemplo, muda entre o começo e o

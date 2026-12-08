@@ -445,3 +445,33 @@ def test_os_16_moldes_novos_animam_cabem_e_vao_para_a_noticia_v157(pagina, pauta
     pagina.wait_for_function(f"() => {{ const i = document.querySelector('#arte-laminas-{c} img.peca-arte'); return i && !i.dataset.pendente; }}")
     assert "Plantão (telejornal)" in pagina.inner_text(f"#arte-previa-nome-{c}")
     assert pagina.locator(f"#arte-avisos-{c} .aviso.erro").count() == 0, pagina.inner_text(f"#arte-avisos-{c}")
+
+
+def test_as_12_animacoes_do_texto_e_os_itens_digitados_v158(pagina, pauta):
+    """v0.158.0: a Animação do texto tem 12 opções — as 5 de antes, 3 dos vídeos de modelo (Faixa que varre, Pulo, Linha por linha
+    subindo) e 4 da pesquisa (Marca-texto, Desfoque para nítido, Letra por letra, Embaralhar). Cada uma muda o meio da entrada e termina
+    no mesmo quadro parado da Palavra por palavra (a Marca-texto acrescenta a marca no destaque). Os itens, o botão e o contato são
+    digitados, como nos vídeos: perto do fim da entrada ainda falta letra; no “Tudo junto, suave” aparecem inteiros."""
+    c = _assunto_com_arte(pagina, pauta)
+    res = pagina.evaluate("""() => { const out = {}; const m = SM.M.cartao, cv = document.createElement("canvas"); cv.width = 216; cv.height = 384;
+        const cx = cv.getContext("2d"), base = {...m.padrao, destaque:"defasada", tel:"(48) 0000-0000", end1:"Rua de Teste, 1", end2:"Cidade · SC"};
+        const px = (a, t) => { desenharStory(cv, {molde:"cartao", d:{...base, anim:a}}, t); return cx.getImageData(0, 0, 216, 384).data; };
+        const dif = (x, y) => { let n = 0; for(let i = 0; i < x.length; i += 4) if(Math.abs(x[i]-y[i]) + Math.abs(x[i+1]-y[i+1]) + Math.abs(x[i+2]-y[i+2]) > 60) n++; return n; };
+        const fim = px("palavra", 9), meio = px("palavra", 0.9);
+        for(const a of ["faixa", "pulo", "subir", "marca", "desfoque", "letra", "embaralhar"]) out[a] = {fim:dif(px(a, 9), fim), meio:dif(px(a, 0.9), meio)};
+        // os itens digitados: o Checklist, um pouco antes do fim da entrada, ainda está escrevendo; no "junto", não
+        const ck = SM.M.checklist, d = {...ck.padrao, contato:false}, c2 = document.createElement("canvas"); c2.width = 216; c2.height = 384;
+        const q = (a, t) => { const R = desenharStory(c2, {molde:"checklist", d:{...d, anim:a}}, t); return [R, c2.getContext("2d").getImageData(0, 0, 216, 384).data]; };
+        const [R] = q("palavra", 20), [, f1] = q("palavra", 20), [, quase] = q("palavra", R.fim - 0.15);
+        out.digita = dif(quase, f1); const [Rj] = q("junto", 20); out.junto = Rj.fim < R.fim;
+        return {out, nomes:Object.keys(SM.ANIM)}; }""")
+    assert res["nomes"] == ["palavra", "maquina", "deslizar", "cortina", "junto", "faixa", "pulo", "subir", "marca", "desfoque", "letra", "embaralhar"]
+    o = res["out"]
+    assert all(v["meio"] > 40 for k, v in o.items() if isinstance(v, dict) and k != "marca"), o   # cada uma tem a sua entrada (a marca vem depois)
+    assert all(v["fim"] <= 40 for k, v in o.items() if isinstance(v, dict) and k != "marca"), o   # e termina no texto parado
+    assert o["marca"]["fim"] > 40                                                               # a marca fica no destaque
+    assert o["digita"] > 0 and o["junto"] is True, o
+    # as opções do reel na Arte trazem as 12
+    pagina.check(f"#arte-b-{c} .arte-formato[value=reel]")
+    pagina.wait_for_selector(f"#arte-reel-{c}")
+    assert pagina.locator(f"#arte-reel-{c} select[id*=anim] option").count() == 12

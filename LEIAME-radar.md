@@ -1,4 +1,4 @@
-# Radar Artecon — v0.157.0
+# Radar Artecon — v0.158.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,9 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.158.0 **traz 12 animações do texto (eram 5)** — a faixa que varre, o pulo e a linha por linha subindo, como nos vídeos de
+modelo, e a marca-texto, o desfoque, a letra por letra e o embaralhar — e digita os itens, o botão e o contato. Só a tela.
 
 A v0.157.0 **traz 16 moldes novos (40 no total)**: 4 iguais aos vídeos de modelo (selo girando, cartão escuro com a equipe,
 foto com lista de ícones, número gigante) e 12 da pesquisa (telejornal, notificações, busca, linha do tempo, calendário, cupom, rosca,
@@ -3386,6 +3389,12 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.157.0 para a v0.158.0** (**só a tela**). Supõe a v0.157.0 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: num assunto com imagem, bloco 3 (Arte), formato Reel — a Animação do texto tem 12 opções; escolha a Faixa que varre e veja
+   a prévia; num molde com itens (o Checklist animado), os itens aparecem digitados.
 
 **Da v0.156.0 para a v0.157.0** (**só a tela**). Supõe a v0.156.0 instalada:
 
