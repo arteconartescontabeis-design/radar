@@ -56,9 +56,9 @@ def test_reel_modelo_b_secoes_resumos_e_galerias_v152(pagina, pauta):
     assert pagina.text_content("#reel-resumo-3") == "Música corporativa · Voz feminina"
     assert pagina.evaluate("() => [...document.querySelectorAll('.reel-bola')].map(b => b.textContent)") == ["✓", "✓", "✓", "✓"]
     assert pagina.text_content("#reel-pv-nome") == "Reel animado · Marinho Artecon · cada cena no tempo da fala"
-    # as galerias: 1 Reel animado + 18 moldes da notícia (sem os 6 que pedem um dado próprio), 5 animações, 5 cores, 3 fundos, 3 escureceres
+    # as galerias: 1 Reel animado + 30 moldes da notícia (sem os 10 que pedem um dado próprio), 5 animações, 5 cores, 3 fundos, 3 escureceres
     estilos = pagina.evaluate("() => [...document.querySelectorAll('#reel-galeria-estilo [data-acao=reel-escolher]')].map(b => b.dataset.valor)")
-    assert estilos[0] == "reelanim" and len(estilos) == 19 and not {"prazo", "mito", "atualizacao", "convite", "pergunta", "numero"} & set(estilos)
+    assert estilos[0] == "reelanim" and len(estilos) == 31 and not {"prazo", "mito", "atualizacao", "convite", "pergunta", "numero", "numerogrande", "calendario", "rosca", "chat"} & set(estilos)
     assert pagina.locator("#reel-galeria-anim canvas[data-reel-anim]").count() == 5 and pagina.locator("#reel-galeria-paleta canvas").count() == 5
     pagina.wait_for_function("() => [...document.querySelectorAll('#reel-animado canvas[data-reel-mini]')].every(c => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for(let i = 3; i < x.length; i += 400) if(x[i]) return true; return false; })")
     assert pagina.locator("#reel-galeria-estilo [aria-pressed=true]").get_attribute("data-valor") == "reelanim"

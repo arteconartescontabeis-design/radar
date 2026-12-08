@@ -1,4 +1,11 @@
-# Radar Artecon — Relatório de testes (v0.156.0)
+# Radar Artecon — Relatório de testes (v0.157.0)
+
+**v0.157.0 — 16 moldes novos, 40 no total (só tela)**
+(08/12/2026): `test_arte_banco.py` — cada um dos 16 moldes novos desenha sem erro e sem corte com o exemplo, muda entre o começo e o
+fim da entrada, deixa textos, logo e botão na zona segura e mostra a identificação legal; os grupos da galeria têm os 40 moldes, cada
+um uma vez; na notícia entram os 12 que não pedem dado próprio (o calendário, a rosca, o número gigante e a conversa não) e o
+Plantão (telejornal) vira a lâmina da prévia sem aviso vermelho. Contagens atualizadas em `test_radar_telas.py` (40 na Pauta, 30 na
+notícia, o título longo nos 30 moldes da notícia, normal e em maiúsculas) e em `test_reel_pauta_b.py` (31 estilos do reel).
 
 **v0.156.0 — A Arte animada e o post do feed em vídeo (só tela)**
 (08/12/2026): `test_arte_banco.py` — com um molde, a capa da prévia ganha o canvas animado por cima (a lâmina pronta continua lá); três

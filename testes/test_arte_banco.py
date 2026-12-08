@@ -414,3 +414,34 @@ def test_post_do_feed_baixa_em_video_4x5_v156(pagina, pauta):
     pagina.check(f"input[name=arte-formato-{c}][value=carrossel]")
     pagina.wait_for_selector(f"#arte-previa-{c}")
     assert pagina.locator(f"#arte-previa-{c} .arte-video-feed").count() == 0
+
+
+NOVOS_157 = ["selo", "cartaopreto", "fotoicones", "numerogrande", "telejornal", "notificacoes", "busca", "linhatempo",
+             "calendario", "cupom", "rosca", "istoouaquilo", "chat", "carimbo", "cinetica", "postit"]
+
+
+def test_os_16_moldes_novos_animam_cabem_e_vao_para_a_noticia_v157(pagina, pauta):
+    """v0.157.0: os 4 moldes dos vídeos de referência e os 12 da pesquisa. Cada um tem a entrada animada (o quadro do início é outro que o
+    do fim), desenha sem erro e sem corte, deixa textos, logo e botão na zona segura e mostra a identificação legal; a galeria da Pauta
+    tem os 40 moldes em grupos, cada um uma vez. Na notícia entram os que não pedem dado próprio (o calendário, a rosca, o número gigante e
+    a conversa ficam na Pauta e nos Stories) e o molde novo vira a lâmina da prévia."""
+    c = _assunto_com_arte(pagina, pauta)
+    res = pagina.evaluate("""ids => { const out = {}; for(const id of ids){ const m = SM.M[id];
+        const d = {...m.padrao, tel:"(48) 0000-0000", end1:"Rua de Teste, 1", end2:"Cidade · SC"};
+        const cv = document.createElement("canvas"); cv.width = 270; cv.height = 480;
+        const q = t => { const R = desenharStory(cv, {molde:id, d}, t); return [R, cv.toDataURL("image/jpeg", .7)]; };
+        const [, ini] = q(0.3), [R, fim] = q(+d.dur + 3);
+        out[id] = {anima: ini !== fim, erro: R.erro || "", cortes: R.cortes.join(","), legal: !!R.temLegal,
+                   fora: R.boxes.filter(b => b.y < SM.ZT - 0.5 || b.y + b.h > SM.ZB + 0.5).map(b => b.name).join(",")}; }
+        return out; }""", NOVOS_157)
+    ruins = {k: v for k, v in res.items() if not v["anima"] or v["erro"] or v["cortes"] or v["fora"] or not v["legal"]}
+    assert len(res) == 16 and not ruins, ruins
+    grupos = pagina.evaluate("() => STORY_GRUPOS.flatMap(g => g[1])")
+    assert sorted(grupos) == sorted(pagina.evaluate("() => SM.MOLDES.map(m => m.id)")) and len(grupos) == 40
+    fora = {"numerogrande", "calendario", "rosca", "chat"}
+    galeria = pagina.locator(f"#arte-galeria-{c} [data-acao=arte-molde]").evaluate_all("bs => bs.map(b => b.dataset.molde)")
+    assert set(NOVOS_157) - fora <= set(galeria) and not fora & set(galeria)
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="telejornal"]')
+    pagina.wait_for_function(f"() => {{ const i = document.querySelector('#arte-laminas-{c} img.peca-arte'); return i && !i.dataset.pendente; }}")
+    assert "Plantão (telejornal)" in pagina.inner_text(f"#arte-previa-nome-{c}")
+    assert pagina.locator(f"#arte-avisos-{c} .aviso.erro").count() == 0, pagina.inner_text(f"#arte-avisos-{c}")

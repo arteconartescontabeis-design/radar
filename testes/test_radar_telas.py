@@ -403,14 +403,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.156.0"
+    assert pagina.inner_text(".versao") == "v0.157.0"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.156.0" and data == "08/12/2026" and len(itens) == 2
+    assert topo == pagina.evaluate("VERSAO") == "0.157.0" and data == "08/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2478,7 +2478,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.156.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.157.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3407,7 +3407,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.156.0" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.157.0" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -14441,9 +14441,9 @@ def test_pauta_story_animado_24_moldes_conferencias_e_download_v146(pagina, paut
     abrir_peca(pagina, pid, "2026-12-16")
     pagina.wait_for_selector("#story-estudio #story-confs li")
     assert "baixe o vídeo para postar pelo celular" in pagina.inner_text("#peca-story-aviso")
-    assert pagina.locator("#story-galeria [data-acao=story-molde]").count() == 24
+    assert pagina.locator("#story-galeria [data-acao=story-molde]").count() == 40                   # v0.157.0: 24 + 16
     assert pagina.get_attribute("[data-molde=vocesabia]", "aria-pressed") == "true"                      # educativo → "Você sabia?"
-    assert pagina.evaluate("STORY_MOTOR.MOLDES.length") == 24
+    assert pagina.evaluate("STORY_MOTOR.MOLDES.length") == 40
     confs = lambda: pagina.inner_text("#story-confs")
     erros = lambda: pagina.locator("#story-confs li.err b").all_inner_texts()
     assert "Campos" in erros()                                                                          # título vazio
@@ -14975,7 +14975,7 @@ def test_noticia_no_molde_foto_unica_e_carrossel_no_passo_3_v148(pagina, limpo):
     pagina.wait_for_function(LAMINAS_REDE_PRONTAS)
     assert pagina.locator("#rede-laminas img.peca-arte").count() == 1 and pagina.inner_text("#rede-laminas-avisos").strip() == ""
     assert pagina.is_hidden("#rede-imagem") and "Foto única no molde Radar Notícias" in pagina.inner_text(".rede-molde-aviso")
-    assert pagina.locator("#rede-estilo-galeria [data-acao=rede-estilo-molde]").count() == 18
+    assert pagina.locator("#rede-estilo-galeria [data-acao=rede-estilo-molde]").count() == 30
     assert pagina.locator("[data-acao=rede-estilo-molde][data-molde=prazo], [data-acao=rede-estilo-molde][data-molde=mito]").count() == 0
     assert pagina.evaluate("() => !!document.querySelector('[data-rede-mini=alerta]')")
     primeira = pagina.get_attribute("#rede-laminas img.peca-arte", "src")
@@ -15052,7 +15052,7 @@ def test_previsualizar_nos_moldes_antes_de_publicar_v1481(pagina, limpo):
     pagina.wait_for_function(pronta)
     # começa no molde (Radar Notícias), foto única: uma lâmina 1080 × 1350
     assert pagina.input_value("#moldes-previa-tipo") == "molde" and "Foto única no molde Radar Notícias" in pagina.inner_text("#moldes-previa-legenda")
-    assert pagina.locator("#moldes-previa [data-acao=moldes-previa-molde]").count() == 18
+    assert pagina.locator("#moldes-previa [data-acao=moldes-previa-molde]").count() == 30
     assert pagina.evaluate("() => document.querySelector('#moldes-previa-laminas img').naturalWidth") == 1080
     um = pagina.get_attribute("#moldes-previa-laminas img.peca-arte", "src")
     pagina.select_option("#moldes-previa-paleta", "claro")
@@ -15111,7 +15111,7 @@ def test_titulo_longo_da_noticia_cabe_nos_moldes_v1482(pagina, limpo):
           const r = await desenharPeca(lams[0]).catch(e => ({erro:e.message, cortes:[]}));
           out[id + (caps ? '/caps' : '')] = r.erro || r.cortes.join(','); }
         return out; }""", "CNPJ técnico: quais profissionais terão de fazer novo cadastro da Receita e o que muda")
-    assert len(res) == 36 and not any(res.values()), {k: v for k, v in res.items() if v}
+    assert len(res) == 60 and not any(res.values()), {k: v for k, v in res.items() if v}
     assert pagina.evaluate("() => storyMoldeNaNoticia('numero')") is False
 
 
@@ -15151,8 +15151,8 @@ def test_assunto_no_modelo_b_blocos_previa_e_arte_v149(pagina, limpo):
     pagina.click(f"{blocos}[data-bloco=arte] > summary")
     pagina.wait_for_selector(f"#arte-galeria-{c}")
     assert pagina.locator(f"{blocos}[open]").count() == 1 and pagina.locator(f"{blocos}[data-bloco=arte][open]").count() == 1
-    assert pagina.locator(f"#arte-galeria-{c} [data-acao=arte-molde]").count() == 19                  # o Padrão do Radar + 18 moldes
-    assert pagina.locator(f"#arte-galeria-{c} canvas[data-arte-mini]").count() == 18
+    assert pagina.locator(f"#arte-galeria-{c} [data-acao=arte-molde]").count() == 31                  # o Padrão do Radar + 30 moldes (v0.157.0)
+    assert pagina.locator(f"#arte-galeria-{c} canvas[data-arte-mini]").count() == 30
     pronta = f"() => {{ const i = [...document.querySelectorAll('#arte-laminas-{c} img.peca-arte')]; return i.length && i.every(x => !x.dataset.pendente && x.complete && x.naturalWidth); }}"
     pagina.wait_for_function(pronta)
     assert pagina.locator(f"#arte-laminas-{c} img.peca-arte").count() == 1                            # foto única

@@ -1,4 +1,4 @@
-# Radar Artecon — v0.156.0
+# Radar Artecon — v0.157.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,10 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.157.0 **traz 16 moldes novos (40 no total)**: 4 iguais aos vídeos de modelo (selo girando, cartão escuro com a equipe,
+foto com lista de ícones, número gigante) e 12 da pesquisa (telejornal, notificações, busca, linha do tempo, calendário, cupom, rosca,
+isto ou aquilo, chat, carimbo, tipografia cinética, post-its). Só a tela.
 
 A v0.156.0 **faz a Arte se mexer, como nos modelos**: a capa na prévia e as miniaturas da galeria tocam a entrada animada do molde
 (a imagem que vai ao ar continua o quadro final); e a Foto única num molde também baixa como vídeo 4:5. Só a tela.
@@ -3382,6 +3386,12 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.156.0 para a v0.157.0** (**só a tela**). Supõe a v0.156.0 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: num assunto com imagem, bloco 3 (Arte), a galeria tem os moldes novos (por exemplo, o Plantão (telejornal) e os Post-its na
+   parede) se mexendo; na Pauta, a peça de Story mostra os 40 moldes.
 
 **Da v0.155.0 para a v0.156.0** (**só a tela**). Supõe a v0.155.0 instalada:
 

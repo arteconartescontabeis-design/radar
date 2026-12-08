@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.156.0";
+const STORY_VERSAO = "0.157.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -111,7 +111,7 @@ const STORY_MOTOR = (() => {
 
   /* ---------------- moldes ---------------- */
   const MOLDES=[
-   {id:"pessoa",nome:"Pessoa em destaque",grupo:"ref",ref:"2ª parcela do 13º",uso:"Prazo ou orientação curta com uma pessoa da equipe ao centro.",
+   {id:"pessoa",nome:"Pessoa em destaque",grupo:"ref",uso:"Prazo ou orientação curta com uma pessoa da equipe ao centro.",
     campos:["titulo","destaque","apoio","pessoa","contato","zoom"],
     padrao:{paleta:"claro",anim:"palavra",dur:5,caps:true,legal:true,titulo:"2ª parcela do 13º salário e encargos",destaque:"",apoio:"Atenção ao prazo de dezembro e ao impacto no caixa da empresa.",pessoa:"pessoa1",contato:true,zoom:true,cta:"nenhum"},
     ia:[{titulo:"13º salário: a 2ª parcela vence em 18/12",destaque:"18/12",apoio:"O dia 20 cai num domingo: programe o caixa para antecipar o pagamento."},{titulo:"Dezembro pede caixa para o 13º",destaque:"13º",apoio:"Parcela, encargos e férias coletivas chegam juntos no fim do ano."}],
@@ -126,7 +126,7 @@ const STORY_MOTOR = (() => {
      const e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.3,name:"Título"});
      drawText(R,A,{color:P.sec,start:e,step:0.05,name:"Apoio"});
      contato(R,90,1400,1.4,!P.escuro);logo(R,770,1408,220,1.5);legal(R,1552,P.sec);}},
-   {id:"dupla",nome:"Dupla com chamada",grupo:"ref",ref:"Encerramento do ano na empresa",uso:"O Story que acompanha um post do feed, com “Leia no feed”.",
+   {id:"dupla",nome:"Dupla com chamada",grupo:"ref",uso:"O Story que acompanha um post do feed, com “Leia no feed”.",
     campos:["titulo","destaque","apoio","pessoa","cta"],
     padrao:{paleta:"marinho",anim:"palavra",dur:5,caps:true,legal:true,titulo:"Encerramento do ano na empresa",destaque:"do ano na empresa",apoio:"O que revisar antes da virada para começar o próximo ciclo com clareza.",pessoa:"duplaA",cta:"Leia no feed"},
     ia:[{titulo:"Fechamento contábil sem correria",destaque:"sem correria",apoio:"Documentos, estoque e contas a receber: o que separar ainda em dezembro."},{titulo:"Sua empresa pronta para 2027",destaque:"para 2027",apoio:"Os pontos que valem uma conversa com a contabilidade antes de janeiro."}],
@@ -142,7 +142,7 @@ const STORY_MOTOR = (() => {
      const e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.25,name:"Título",step:0.11});
      drawText(R,A,{color:P.sec,start:e,step:0.05,name:"Apoio"});
      cta(R,560,1430,430,96,1.6);legal(R,1552,P.sec);}},
-   {id:"lista",nome:"Lista",grupo:"ref",ref:"Férias coletivas no fim de ano",uso:"Até 3 pontos curtos: o que a lei exige, o que separar, o que muda.",
+   {id:"lista",nome:"Lista",grupo:"ref",uso:"Até 3 pontos curtos: o que a lei exige, o que separar, o que muda.",
     campos:["titulo","destaque","apoio","itens","pessoa","contato"],
     padrao:{paleta:"eletrico",anim:"palavra",dur:5,caps:true,legal:true,titulo:"Férias coletivas no fim de ano",destaque:"",apoio:"O que a lei exige antes de paralisar a operação da sua empresa:",itens:"Comunicação prévia ao órgão trabalhista e ao sindicato\nPagamento antecipado com acréscimo de um terço\nRegras para quem tem menos de um ano de casa",pessoa:"duplaB",contato:true},
     ia:[{titulo:"Antes de fechar para as férias",apoio:"Três cuidados para não ter surpresa na folha de janeiro:",itens:"Aviso com 15 dias de antecedência\nFérias e terço pagos antes do início\nProporcionais para os mais novos"}],
@@ -157,7 +157,7 @@ const STORY_MOTOR = (() => {
      e=drawText(R,A,{color:P.sec,start:e,step:0.05,name:"Apoio"});
      chips(R,its,yChips,e,3);
      contato(R,90,1418,1.5,true);logo(R,770,1425,220,1.6,"cor");legal(R,1552,"#3A4863");}},
-   {id:"cartao",nome:"Foto + cartão",grupo:"ref",ref:"Não comece 2027 com a tabela defasada",uso:"Foto da equipe em destaque e um cartão com a mensagem embaixo.",
+   {id:"cartao",nome:"Foto + cartão",grupo:"ref",uso:"Foto da equipe em destaque e um cartão com a mensagem embaixo.",
     campos:["titulo","destaque","apoio","pilula","zoom"],
     padrao:{paleta:"eletrico",anim:"palavra",dur:5,caps:true,legal:true,titulo:"Não comece 2027 com a tabela de preços defasada",destaque:"",apoio:"O enquadramento tributário escolhido agora define sua margem no próximo ano.",pilula:"Impacto real dos tributos na formação de preço",zoom:true},
     ia:[{titulo:"Preço de 2027 se calcula agora",apoio:"CBS, regime e margem: revise antes de enviar propostas.",pilula:"Formação de preço com a reforma"}],
@@ -182,7 +182,7 @@ const STORY_MOTOR = (() => {
        const n=R.A==="junto"?999:Math.floor((R.t-e)/0.014);setFont(cx,600,25);cx.fillStyle="#0B1B3F";cx.textBaseline="middle";cx.fillText(d.pilula.slice(0,Math.max(0,n)),x+156,py+33,cw-260);cx.textBaseline="top";cx.globalAlpha=1;R.fim=Math.max(R.fim||0,e+d.pilula.length*0.014);}
       if(R.d.legal!==false){setFont(cx,500,21);const tw=cx.measureText(C.legal).width;cx.globalAlpha=E(R,1.6,0.6);cx.fillStyle="#B9C5E2";cx.fillText(C.legal,(W-tw)/2,py+64+22);cx.globalAlpha=1;R.boxes.push({name:"Identificação legal",x:(W-tw)/2,y:py+86,w:tw,h:26});R.temLegal=true;}}
      else R.boxes.push({name:"Título",x:x+50,y:y+64,w:cw-100,h:L.h});}},
-   {id:"data",nome:"Data comemorativa",grupo:"ref",ref:"Expediente de final de ano",uso:"Avisos institucionais: recesso, horário especial, feriados.",
+   {id:"data",nome:"Data comemorativa",grupo:"ref",uso:"Avisos institucionais: recesso, horário especial, feriados.",
     campos:["titulo","destaque","apoio","saudacao","cta","efeito"],
     padrao:{paleta:"claro",anim:"palavra",dur:5,caps:false,legal:true,titulo:"Expediente de final de ano",destaque:"",apoio:"Confira os dias de atendimento e recesso da Artecon.",saudacao:"Boas festas!",cta:"Leia no feed",efeito:true},
     ia:[{titulo:"Horário especial de fim de ano",apoio:"Veja quando a equipe atende entre o Natal e o Ano-Novo.",saudacao:"Feliz Natal!"}],
@@ -199,7 +199,7 @@ const STORY_MOTOR = (() => {
      if(d.cta&&d.cta!=="nenhum"){const ec=E(R,e,0.5);setFont(cx,600,34);cx.globalAlpha=ec;cx.fillStyle=P.texto;cx.fillText(d.cta+".",90,y);cx.globalAlpha=1;R.boxes.push({name:"Botão",x:90,y,w:400,h:40});y+=72;}
      if(d.saudacao){const es=E(R,e+0.25,0.7);setFont(cx,400,120,"Cookie");cx.save();cx.globalAlpha=es;cx.fillStyle=P.texto;cx.translate(90,y+(1-es)*24);cx.rotate(-0.05);cx.fillText(d.saudacao,0,0);cx.restore();R.boxes.push({name:"Saudação",x:90,y,w:cx.measureText(d.saudacao).width,h:130});y+=150;R.fim=Math.max(R.fim||0,e+0.95);}
      const lh=logo(R,90,y,200,e+0.4);legal(R,y+lh+18,P.sec,"left");}},
-   {id:"festiva",nome:"Equipe festiva",grupo:"ref",ref:"Boas Festas",uso:"Datas especiais com a foto do grupo: Natal, aniversário do escritório.",
+   {id:"festiva",nome:"Equipe festiva",grupo:"ref",uso:"Datas especiais com a foto do grupo: Natal, aniversário do escritório.",
     campos:["titulo","apoio","efeito","zoom"],
     padrao:{paleta:"festivo",anim:"palavra",dur:5,caps:false,legal:true,titulo:"Boas Festas",apoio:"Gratidão pela confiança construída ao longo do ano.",efeito:true,zoom:true},
     ia:[{titulo:"Feliz 2027",apoio:"Obrigado por mais um ano de parceria. Seguimos juntos."}],
@@ -538,6 +538,367 @@ const STORY_MOTOR = (() => {
      cta(R,90,1430,470,96,R.fim+0.2);logo(R,790,1440,190,1.6);legal(R,1552,P.sec);}}
   ];
   MAIS.forEach(m=>{MOLDES.push(m);M[m.id]=m;});
+
+  /* ---------------- v0.157.0: moldes novos — 4 dos vídeos de referência do escritório e 4 da pesquisa (layouts genéricos) ----------------
+     Todos com a entrada em etapas (a caixa, o título, os itens, o botão, a logo, o contato), a identificação legal e as caixas na zona
+     segura (250 a 1580). Nenhum desenha número, órgão ou aplicativo que não esteja nos campos. */
+  const backOut=x=>{x=Math.max(0,Math.min(1,x));const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2);};
+  function textoArco(cx,txt,x,y,r,a0,px,cor){setFont(cx,800,px);cx.fillStyle=cor;cx.textBaseline="middle";cx.textAlign="center";const s=(" "+txt+" ·").toLocaleUpperCase("pt-BR");const passo=Math.PI*2/s.length;
+    for(let i=0;i<s.length;i++){const a=a0+i*passo;cx.save();cx.translate(x+Math.cos(a)*r,y+Math.sin(a)*r);cx.rotate(a+Math.PI/2);cx.fillText(s[i],0,0);cx.restore();}cx.textAlign="left";cx.textBaseline="top";}
+  function desenho(cx,tipo,x,y,s,cor){cx.save();cx.strokeStyle=cor;cx.fillStyle=cor;cx.lineWidth=Math.max(3,s*0.12);cx.lineCap="round";cx.lineJoin="round";cx.beginPath();
+    if(tipo==="check"){cx.moveTo(x-s*.45,y);cx.lineTo(x-s*.1,y+s*.35);cx.lineTo(x+s*.5,y-s*.35);cx.stroke();}
+    else if(tipo==="doc"){rr(cx,x-s*.38,y-s*.5,s*.76,s,s*.1);cx.stroke();cx.beginPath();for(const k of [-.2,.05,.3]){cx.moveTo(x-s*.2,y+s*k);cx.lineTo(x+s*.2,y+s*k);}cx.stroke();}
+    else if(tipo==="cal"){rr(cx,x-s*.48,y-s*.4,s*.96,s*.86,s*.1);cx.stroke();cx.beginPath();cx.moveTo(x-s*.48,y-s*.12);cx.lineTo(x+s*.48,y-s*.12);cx.moveTo(x-s*.25,y-s*.55);cx.lineTo(x-s*.25,y-s*.3);cx.moveTo(x+s*.25,y-s*.55);cx.lineTo(x+s*.25,y-s*.3);cx.stroke();}
+    else if(tipo==="moeda"){cx.arc(x,y,s*.45,0,Math.PI*2);cx.stroke();setFont(cx,900,s*.5);cx.textAlign="center";cx.textBaseline="middle";cx.fillText("$",x,y+s*.03);cx.textAlign="left";cx.textBaseline="top";}
+    else if(tipo==="sino"){cx.moveTo(x-s*.4,y+s*.25);cx.quadraticCurveTo(x-s*.38,y-s*.5,x,y-s*.5);cx.quadraticCurveTo(x+s*.38,y-s*.5,x+s*.4,y+s*.25);cx.closePath();cx.fill();cx.beginPath();cx.arc(x,y+s*.36,s*.11,0,Math.PI*2);cx.fill();}
+    else if(tipo==="lupa"){cx.arc(x-s*.08,y-s*.08,s*.3,0,Math.PI*2);cx.moveTo(x+s*.14,y+s*.14);cx.lineTo(x+s*.42,y+s*.42);cx.stroke();}
+    else if(tipo==="escudo"){cx.moveTo(x,y-s*.55);cx.lineTo(x+s*.45,y-s*.38);cx.quadraticCurveTo(x+s*.45,y+s*.3,x,y+s*.55);cx.quadraticCurveTo(x-s*.45,y+s*.3,x-s*.45,y-s*.38);cx.closePath();cx.fill();}
+    else if(tipo==="seta"){cx.moveTo(x-s*.35,y);cx.lineTo(x+s*.35,y);cx.moveTo(x+s*.1,y-s*.25);cx.lineTo(x+s*.35,y);cx.lineTo(x+s*.1,y+s*.25);cx.stroke();}
+    cx.restore();}
+  const DESENHOS=["doc","cal","moeda","check"];
+  function itemFitL(cx,txt,o,maxPx,minPx,maxL,maxH){return fit(cx,txt,{weight:600,lh:1.2,...o},maxPx,minPx,maxL,maxH);}
+  const MAIS2=[
+   {id:"selo",nome:"Selo girando",grupo:"novo",uso:"Orientação com um cartão, a foto de fundo e um selo circular que gira com o tema escrito em volta.",
+    campos:["titulo","destaque","apoio","pilula","pessoa","contato","cta"],
+    padrao:{paleta:"eletrico",anim:"palavra",dur:5,caps:true,legal:true,titulo:"Pró-labore não é saldo de caixa",destaque:"saldo de caixa",apoio:"O erro que confunde as finanças dos sócios.",pilula:"Retirada com segurança",pessoa:"pessoa1",contato:true,cta:"Entenda a diferença"},
+    ia:[{titulo:"Distribuir lucro tem regra",destaque:"tem regra",apoio:"Antes de transferir, confira o resultado apurado na contabilidade.",pilula:"Lucro com segurança"}],
+    draw(R){const {cx,d,P,t}=R;
+     cx.fillStyle=P.bg1;cx.fillRect(0,0,W,H);cx.globalAlpha=E(R,0,0.6);cover(cx,IMG.escritorio,0,0,W,H,zoomOf(R));cx.globalAlpha=1;band(cx,0,H,rgba(P.bg1,0.5),rgba(P.bg1,0.88));
+     const temP=d.pessoa!=="nenhuma"&&!!IMG[d.pessoa];person(R,d.pessoa,800,1600,840,0.45);
+     const x=70,y=290,cw=temP?620:940,tc=P.chipTxt,hc=P.escuro?P.bg1:"#0B1B3F",temCta=d.cta&&d.cta!=="nenhum";
+     const L=fit(cx,d.titulo,{x:x+44,y:y+44,w:cw-88,align:"left",weight:900,caps:d.caps,lh:1.04},78,46,4,340);
+     const A=fit(cx,d.apoio,{x:x+44,y:y+44+L.h+16,w:cw-88,align:"left",weight:500,lh:1.25},32,24,3,130);
+     const ch=44+L.h+16+A.h+(temCta?118:0)+40,ec=E(R,0,0.5);
+     if(ec>0){cx.globalAlpha=Math.min(1,ec*1.5);cx.fillStyle=P.chip;rr(cx,x,y,cw*(0.55+0.45*ec),ch*(0.4+0.6*ec),40);cx.fill();cx.globalAlpha=1;}
+     let e=drawText(R,L,{color:tc,hi:d.destaque,hiColor:hc,start:0.35,name:"Título"});e=drawText(R,A,{color:rgba(tc,0.86),start:e,step:0.04,name:"Apoio"});
+     if(temCta){const by=y+ch-40-84,bw=Math.min(cw-88,520),eb=E(R,e,0.45);if(eb>0){cx.globalAlpha=eb;const bx=x+44-(1-eb)*80;cx.fillStyle=rgba("#020814",0.82);rr(cx,bx,by,bw,84,20);cx.fill();
+       cx.fillStyle=P.chip;cx.beginPath();cx.arc(bx+44,by+42,26,0,Math.PI*2);cx.fill();desenho(cx,"seta",bx+44,by+42,34,"#FFFFFF");setFont(cx,700,28);cx.fillStyle="#FFFFFF";cx.textBaseline="middle";cx.fillText(d.cta,bx+86,by+43,bw-104);cx.textBaseline="top";cx.globalAlpha=1;}
+       R.boxes.push({name:"Botão",x:x+44,y:by,w:bw,h:84});R.fim=Math.max(R.fim,e+0.45);}
+     const sx=temP?270:780,sy=1215,r=150,es=E(R,0.9,0.7);
+     if(es>0){cx.save();cx.globalAlpha=es;cx.translate(sx,sy);cx.scale(0.6+0.4*backOut(es),0.6+0.4*backOut(es));cx.translate(-sx,-sy);
+       cx.strokeStyle=rgba(P.texto,0.35);cx.lineWidth=3;cx.beginPath();cx.arc(sx,sy,r,0,Math.PI*2);cx.stroke();if(d.pilula)textoArco(cx,d.pilula,sx,sy,r-30,-Math.PI/2+t*0.45,30,P.texto);else{cx.setLineDash([4,22]);cx.lineWidth=8;cx.lineCap="round";cx.beginPath();cx.arc(sx,sy,r-30,t*0.45,t*0.45+Math.PI*2);cx.stroke();cx.setLineDash([]);}
+       cx.fillStyle=P.chip;cx.beginPath();cx.arc(sx,sy,78,0,Math.PI*2);cx.fill();desenho(cx,"escudo",sx,sy,96,"#FFFFFF");desenho(cx,"check",sx,sy+2,40,P.chip);cx.restore();}
+     R.boxes.push({name:"Pílula",x:sx-r,y:sy-r,w:2*r,h:2*r});R.fim=Math.max(R.fim,1.6);
+     contato(R,90,1400,1.5,false);logo(R,790,1440,200,1.6);legal(R,1552,P.sec);}},
+   {id:"cartaopreto",nome:"Cartão escuro + equipe",grupo:"novo",uso:"Chamada forte num cartão escuro, a foto da equipe embaixo e até 3 tópicos por cima da foto.",
+    campos:["titulo","destaque","apoio","itens","contato"],
+    padrao:{paleta:"eletrico",anim:"palavra",dur:6,caps:true,legal:true,titulo:"Chega de contabilidade de papel",destaque:"Chega de",apoio:"Sua empresa precisa de agilidade digital.",itens:"Relatórios na palma da sua mão\nMenos burocracia, mais estratégia",contato:true},
+    ia:[{titulo:"Chega de nota fiscal na gaveta",destaque:"Chega de",apoio:"Documentos digitais, enviados no mesmo dia.",itens:"Envio pelo celular\nConferência pela contabilidade"}],
+    draw(R){const {cx,d,P}=R;
+     band(cx,0,H,P.bg2,P.bg1);
+     ["doc","check","cal"].forEach((k,i)=>{const e=E(R,0.05+i*0.1,0.35);if(e<=0)return;const s=64*backOut(e),xx=430+i*90;cx.globalAlpha=Math.min(1,e*1.5);cx.fillStyle=i?P.chip:"#FFFFFF";rr(cx,xx+32-s/2,292+32-s/2,s,s,14);cx.fill();desenho(cx,k,xx+32,324,s*0.6,i?"#FFFFFF":P.chip);cx.globalAlpha=1;});
+     const L=fit(cx,d.titulo,{x:130,y:410,w:820,align:"center",weight:900,caps:d.caps,lh:1.0},96,54,3,280);
+     const A=fit(cx,d.apoio,{x:150,y:410+L.h+14,w:780,align:"center",weight:700,lh:1.2},32,24,2,84);
+     const ch=50+L.h+14+A.h+40,ec=E(R,0.25,0.5);
+     if(ec>0){cx.globalAlpha=ec;cx.fillStyle="#04060D";rr(cx,90,380-(1-ec)*40,900,ch,36);cx.fill();cx.globalAlpha=1;}
+     let e=drawText(R,L,{color:"#FFFFFF",hi:d.destaque,hiColor:P.escuro?P.destaque:"#8FA8FF",start:0.45,name:"Título"});e=drawText(R,A,{color:"#D7DEF5",start:e,step:0.04,name:"Apoio"});
+     const fy=380+ch+28,fh=Math.max(260,1360-fy),ef=E(R,0.6,0.8);
+     if(ef>0){cx.save();cx.globalAlpha=ef;rr(cx,90,fy,900,fh,34);cx.clip();if(IMG.fotoGrupo)cover(cx,IMG.fotoGrupo,90,fy,900,fh,1.06-0.06*ef,0.5,0.35);else{cx.fillStyle=rgba("#FFFFFF",0.14);cx.fillRect(90,fy,900,fh);}cx.restore();cx.globalAlpha=1;}
+     const its=linhas(d.itens).slice(0,3);let yy=fy+28;
+     its.forEach((it,i)=>{const s=e+0.1+i*0.3,ei=E(R,s,0.4);const I=itemFitL(cx,it,{x:200,y:yy+16,w:400,align:"left"},28,22,2,70);const hh=I.h+32;
+      if(ei>0){cx.globalAlpha=ei;const dx=-(1-ei)*60;cx.fillStyle=rgba("#FFFFFF",0.93);rr(cx,120+dx,yy,500,hh,16);cx.fill();cx.fillStyle=P.chip;cx.beginPath();cx.arc(160+dx,yy+hh/2,22,0,Math.PI*2);cx.fill();desenho(cx,"seta",160+dx,yy+hh/2,28,"#FFFFFF");
+       setFont(cx,600,I.px);cx.fillStyle="#0B1B3F";cx.textBaseline="top";I.words.forEach(w=>cx.fillText(w.txt,w.x+dx,w.y));cx.globalAlpha=1;}
+      R.boxes.push({name:"Itens",x:120,y:yy,w:500,h:hh});if(I.cut||I.wide)R.cortes.push("Itens");yy+=hh+12;R.fim=Math.max(R.fim,s+0.4);});
+     contato(R,90,1395,1.7,!P.escuro);logo(R,790,1435,200,1.8);legal(R,1552,P.sec);}},
+   {id:"fotoicones",nome:"Foto + lista com ícones",grupo:"novo",uso:"A foto em cima, a faixa com o título e até 3 pontos com ícones; bom para prazos e condições.",
+    campos:["titulo","apoio","itens","nota"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:6,caps:true,legal:true,titulo:"Reta final da transação fiscal",apoio:"Últimos dias para regularizar débitos federais.",itens:"Descontos em juros e multas\nPrazos diferenciados para adesão\nAdesão só até o fim do prazo",nota:"artecon.cnt.br"},
+    ia:[{titulo:"Parcelamento com desconto",apoio:"Condições especiais para regularizar débitos.",itens:"Entrada reduzida\nJuros e multas menores\nAdesão pelo portal"}],
+    draw(R){const {cx,d,P}=R;const claro="#EEF1F6",tinta="#0B1B3F";
+     cx.fillStyle=claro;cx.fillRect(0,0,W,H);
+     const ef=E(R,0,0.7);cx.globalAlpha=ef;if(IMG.fotoGrupo)cover(cx,IMG.fotoGrupo,0,0,W,780,1.08-0.08*ef,0.5,0.3);else band(cx,0,780,P.bg2,P.bg1);cx.globalAlpha=1;
+     const L=fit(cx,d.titulo,{x:90,y:740,w:900,align:"left",weight:900,caps:d.caps,lh:1.02},80,48,2,170);
+     const A=fit(cx,d.apoio,{x:90,y:740+L.h+12,w:900,align:"left",weight:500,lh:1.2},32,24,2,80);
+     const by=700,bh=40+L.h+12+A.h+36,eb=E(R,0.25,0.45);cx.fillStyle=P.bg1;cx.fillRect(0,by,W*eb,bh);
+     let e=drawText(R,L,{color:"#FFFFFF",start:0.45,name:"Título"});e=drawText(R,A,{color:P.sec,start:e,step:0.04,name:"Apoio"});
+     const its=linhas(d.itens).slice(0,3);let yy=by+bh+50;
+     its.forEach((it,i)=>{const s=e+0.1+i*0.3,ei=E(R,s,0.45);const I=itemFitL(cx,it,{x:200,y:0,w:520,align:"left"},34,26,2,90);const hh=Math.max(90,I.h+20);
+      if(ei>0){const k=backOut(ei);cx.globalAlpha=Math.min(1,ei*1.5);cx.fillStyle=P.bg1;cx.beginPath();cx.arc(135,yy+hh/2,40*k,0,Math.PI*2);cx.fill();desenho(cx,DESENHOS[i%4],135,yy+hh/2,44*k,"#FFFFFF");
+       setFont(cx,600,I.px);cx.fillStyle=tinta;cx.textBaseline="top";const oy=yy+(hh-I.h)/2;I.words.forEach(w=>cx.fillText(w.txt,w.x+(1-ei)*40,oy+(w.y)));cx.globalAlpha=1;}
+      R.boxes.push({name:"Itens",x:90,y:yy,w:640,h:hh});if(I.cut||I.wide)R.cortes.push("Itens");yy+=hh+22;R.fim=Math.max(R.fim,s+0.45);});
+     const ex=820,ey=by+bh+60,ep=E(R,e+0.3,1);if(ep>0){cx.save();cx.strokeStyle=P.bg1;cx.lineWidth=7;cx.lineJoin="round";cx.globalAlpha=0.85;rr(cx,ex,ey,170,230,18);cx.stroke();cx.fillStyle=P.chip;rr(cx,ex+50,ey-16,70,30,10);cx.fill();
+       [0,1,2].forEach(j=>{const f=Math.max(0,Math.min(1,ep*3-j));if(f<=0)return;cx.strokeStyle=P.chip;cx.lineWidth=7;cx.beginPath();cx.moveTo(ex+30,ey+70+j*55);cx.lineTo(ex+30+110*f,ey+70+j*55);cx.stroke();});cx.restore();}
+     logo(R,90,1440,200,1.6,"cor");
+     if(d.nota){const en=E(R,1.7,0.4);setFont(cx,700,28);cx.globalAlpha=en;cx.fillStyle=tinta;const tw=Math.min(cx.measureText(d.nota).width,520);cx.fillText(d.nota,990-tw,1478,520);cx.globalAlpha=1;R.boxes.push({name:"Nota",x:990-tw,y:1478,w:tw,h:32});}
+     legal(R,1552,"#3A4863");}},
+   {id:"numerogrande",nome:"Número gigante",grupo:"novo",uso:"Uma pergunta, o título e um número enorme que conta até o valor; o número precisa estar no texto.",
+    campos:["eyebrow","titulo","numero","apoio","pessoa","cta"],
+    padrao:{paleta:"claro",anim:"palavra",dur:5,caps:true,legal:true,eyebrow:"Sua empresa está pagando imposto demais?",titulo:"Como reduzir seus custos de forma",numero:"100%",apoio:"legal",pessoa:"duplaA",cta:"Leia a legenda"},
+    ia:[{eyebrow:"Você sabe quanto paga de imposto?",titulo:"A carga sobre a folha pode passar de",numero:"30%",apoio:"do salário"}],
+    draw(R){const {cx,d,P}=R;
+     band(cx,0,H,P.bg1,P.bg2);cx.strokeStyle=rgba(P.texto,0.05);cx.lineWidth=2;for(let i=-H;i<W;i+=90){cx.beginPath();cx.moveTo(i,0);cx.lineTo(i+H*0.6,H);cx.stroke();}
+     person(R,d.pessoa,760,1600,780,0.6);band(cx,1380,1600,rgba(P.bg2,0),P.bg2);cx.fillStyle=P.bg2;cx.fillRect(0,1600,W,H-1600);
+     const Y=fit(cx,d.eyebrow,{x:90,y:300,w:900,align:"left",weight:500,lh:1.15},40,30,2,96);let e=drawText(R,Y,{color:P.sec,start:0.1,step:0.05,name:"Rótulo"});
+     const L=fit(cx,d.titulo,{x:90,y:300+Y.h+16,w:900,align:"left",weight:800,caps:d.caps,lh:1.05},64,42,2,140);e=drawText(R,L,{color:P.texto,start:e,name:"Título"});
+     const ny=300+Y.h+16+L.h+6;let px=360;setFont(cx,900,px);while(cx.measureText(d.numero||"").width>940&&px>120){px-=10;setFont(cx,900,px);}
+     const m=/^([^\d]*)([\d.,]+)(.*)$/.exec(d.numero||""),en=E(R,e,0.9);let shown=d.numero||"";
+     if(m){const alvo=parseFloat(m[2].replace(/\./g,"").replace(",","."));if(!isNaN(alvo)){const casas=(m[2].split(",")[1]||"").length,v=alvo*en;shown=m[1]+(casas?v.toFixed(casas).replace(".",","):Math.round(v).toLocaleString("pt-BR"))+m[3];}}
+     cx.globalAlpha=Math.min(1,en*2);cx.fillStyle=P.destaque;cx.textBaseline="top";cx.save();const sc=0.85+0.15*backOut(en);cx.translate(82,ny);cx.scale(sc,sc);cx.fillText(shown,0,0);cx.restore();cx.globalAlpha=1;
+     R.boxes.push({name:"Número",x:82,y:ny,w:Math.min(940,cx.measureText(d.numero||"").width),h:px*0.85});R.fim=Math.max(R.fim,e+0.9);
+     const A=fit(cx,d.apoio,{x:90,y:ny+px*0.86+4,w:900,align:"left",weight:900,caps:true,lh:1.0},110,56,2,230);drawText(R,A,{color:P.texto,start:e+0.6,name:"Apoio"});
+     cta(R,560,1440,430,92,1.8);logo(R,90,1440,200,1.6);legal(R,1552,P.sec);}},
+   {id:"telejornal",nome:"Plantão (telejornal)",grupo:"novo",uso:"Mudança urgente como no telejornal: a tarja do plantão, a manchete e uma faixa de texto correndo embaixo.",
+    campos:["eyebrow","titulo","destaque","apoio","nota"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:6,caps:false,legal:true,eyebrow:"Plantão fiscal",titulo:"Prazo de entrega da declaração foi prorrogado",destaque:"prorrogado",apoio:"Confira o novo calendário · Veja quem precisa entregar · Fale com a sua contabilidade",nota:"Fonte: Receita Federal"},
+    ia:[{eyebrow:"Plantão fiscal",titulo:"Nova regra para emissão de notas fiscais",destaque:"Nova regra",apoio:"O que muda na emissão · Quem é afetado · Quando começa a valer"}],
+    draw(R){const {cx,d,P,t}=R;
+     cx.fillStyle=P.bg1;cx.fillRect(0,0,W,H);cx.globalAlpha=E(R,0,0.5);cover(cx,IMG.escritorio,0,0,W,H,zoomOf(R));cx.globalAlpha=1;band(cx,0,H,rgba(P.bg1,0.35),rgba(P.bg1,0.92));
+     logo(R,790,280,200,0.1);
+     const tag=(d.eyebrow||"").toLocaleUpperCase("pt-BR");setFont(cx,900,34);try{cx.letterSpacing="3px";}catch(_){}const tw=Math.min(cx.measureText(tag).width,760)+150,et=E(R,0.15,0.35);
+     cx.fillStyle="#BC151B";cx.fillRect(0,880,tw*et,78);if(et>0.6){cx.globalAlpha=(et-0.6)/0.4;cx.fillStyle="#FFFFFF";cx.textBaseline="middle";cx.fillText(tag,100,920,760);const pul=0.5+0.5*Math.sin(t*6);cx.globalAlpha*=0.5+0.5*pul;cx.beginPath();cx.arc(60,919,12,0,Math.PI*2);cx.fill();cx.textBaseline="top";cx.globalAlpha=1;}
+     try{cx.letterSpacing="0px";}catch(_){}R.boxes.push({name:"Rótulo",x:0,y:880,w:tw,h:78});
+     const L=fit(cx,d.titulo,{x:90,y:1000,w:880,align:"left",weight:800,caps:d.caps,lh:1.08},66,44,3,230);const bh=L.h+64,eb=E(R,0.4,0.45);
+     cx.save();cx.beginPath();cx.rect(0,958+bh*(1-eb),W-50,bh*eb);cx.clip();cx.fillStyle="#FFFFFF";cx.fillRect(0,958,W-50,bh);cx.restore();
+     cx.fillStyle="#00AEEF";cx.fillRect(0,958,(W-50)*eb*0.3,8);cx.fillStyle="#FFD700";cx.fillRect((W-50)*eb*0.3,958,(W-50)*eb*0.1,8);
+     const e=drawText(R,L,{color:"#0B1B3F",hi:d.destaque,hiColor:"#BC151B",start:0.65,name:"Título"});
+     const ty=958+bh,eT=E(R,e,0.35);cx.fillStyle=P.bg1;cx.fillRect(0,ty,(W-50)*eT,72);
+     if(eT>0.5){const txt=(d.apoio||"")+"     ·     ";setFont(cx,600,30);const lw=cx.measureText(txt).width;const off=t>R.dur?0:((t-e)*150)%lw;cx.save();cx.beginPath();cx.rect(0,ty,W-50,72);cx.clip();cx.fillStyle="#FFFFFF";cx.textBaseline="middle";cx.globalAlpha=Math.min(1,(eT-0.5)*2);
+      for(let x=90-off;x<W;x+=lw)cx.fillText(txt,x,ty+37);cx.restore();cx.textBaseline="top";cx.globalAlpha=1;}
+     R.boxes.push({name:"Apoio",x:0,y:ty,w:W-50,h:72});R.fim=Math.max(R.fim,e+0.4);
+     if(d.nota){const en=E(R,e+0.3,0.4);setFont(cx,600,26);cx.globalAlpha=en;cx.fillStyle=P.sec;cx.fillText(d.nota,90,ty+96,900);cx.globalAlpha=1;R.boxes.push({name:"Nota",x:90,y:ty+96,w:900,h:30});}
+     legal(R,1552,P.sec);}},
+   {id:"notificacoes",nome:"Lembretes no celular",grupo:"novo",uso:"Obrigações e prazos como notificações que chegam uma a uma (até 4); rótulo genérico, sem órgão nem aplicativo.",
+    campos:["eyebrow","titulo","itens","cta"],
+    padrao:{paleta:"eletrico",anim:"palavra",dur:6,caps:false,legal:true,eyebrow:"Lembrete fiscal",titulo:"Obrigações desta semana",itens:"DAS do Simples Nacional\nDCTFWeb e eSocial em dia\nNotas fiscais enviadas à contabilidade",cta:"Fale com a gente"},
+    ia:[{eyebrow:"Lembrete fiscal",titulo:"Antes de fechar o mês",itens:"Folha de pagamento conferida\nGuias pagas até o vencimento\nExtratos enviados"}],
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);cx.fillStyle=rgba(P.destaque,0.12);cx.beginPath();cx.arc(200,1300,380,0,Math.PI*2);cx.fill();cx.beginPath();cx.arc(940,420,260,0,Math.PI*2);cx.fill();
+     const es=E(R,0,0.45);if(es>0){cx.save();cx.globalAlpha=es;cx.translate(540,360);cx.rotate(Math.sin(t*7)*0.25*Math.max(0,1-t/1.6));cx.fillStyle=P.chip;cx.beginPath();cx.arc(0,0,74*backOut(es),0,Math.PI*2);cx.fill();desenho(cx,"sino",0,0,76,P.chipTxt);cx.restore();}
+     const L=fit(cx,d.titulo,{x:90,y:470,w:900,align:"center",weight:800,caps:d.caps,lh:1.06},72,46,2,160);let e=drawText(R,L,{color:P.texto,start:0.3,name:"Título"});
+     const its=linhas(d.itens).slice(0,4),rot=(d.eyebrow||"Lembrete").toLocaleUpperCase("pt-BR");let yy=470+L.h+50;const claro=!P.escuro;
+     its.forEach((it,i)=>{const I=itemFitL(cx,it,{x:230,y:0,w:700,align:"left"},32,24,2,84);const hh=Math.max(128,I.h+70),s=e+0.05+i*0.28,ei=E(R,s,0.5);
+      if(ei>0){const dy=-(1-backOut(ei))*160,pul=i===its.length-1?1+0.03*Math.max(0,Math.sin((t-s-0.5)*6))*Math.max(0,1-(t-s-0.5)):1;cx.save();cx.globalAlpha=Math.min(1,ei*1.6);cx.translate(540,yy+hh/2);cx.scale(pul,pul);cx.translate(-540,-(yy+hh/2));
+       cx.shadowColor="rgba(0,0,0,.18)";cx.shadowBlur=24;cx.shadowOffsetY=6;cx.fillStyle=claro?"#FFFFFF":rgba("#FFFFFF",0.94);rr(cx,90,yy+dy,900,hh,32);cx.fill();cx.shadowColor="transparent";cx.shadowBlur=0;cx.shadowOffsetY=0;
+       cx.fillStyle=P.chip;rr(cx,122,yy+dy+28,76,76,20);cx.fill();desenho(cx,"sino",160,yy+dy+66,42,"#FFFFFF");
+       setFont(cx,800,21);cx.fillStyle="#6B7590";cx.textBaseline="top";try{cx.letterSpacing="2px";}catch(_){}cx.fillText(rot,230,yy+dy+26,560);try{cx.letterSpacing="0px";}catch(_){}setFont(cx,500,21);const ag="agora";cx.fillText(ag,960-cx.measureText(ag).width,yy+dy+26);
+       setFont(cx,600,I.px);cx.fillStyle="#0B1B3F";I.words.forEach(w=>cx.fillText(w.txt,w.x,yy+dy+58+w.y));cx.restore();}
+      R.boxes.push({name:"Itens",x:90,y:yy,w:900,h:hh});if(I.cut||I.wide)R.cortes.push("Itens");yy+=hh+20;R.fim=Math.max(R.fim,s+0.5);});
+     cta(R,90,1440,430,92,R.fim+0.1);logo(R,790,1448,190,R.fim);legal(R,1552,P.sec);}},
+   {id:"busca",nome:"Barra de busca",grupo:"novo",uso:"A dúvida do cliente digitada numa barra de pesquisa e a resposta da contabilidade num cartão que sobe.",
+    campos:["titulo","eyebrow","apoio","cta"],
+    padrao:{paleta:"claro",anim:"palavra",dur:6,caps:false,legal:true,titulo:"MEI pode ter funcionário?",eyebrow:"Resposta da contabilidade",apoio:"Pode, com limite: um empregado, com salário mínimo ou o piso da categoria, e os encargos em dia.",cta:"Envie sua dúvida"},
+    ia:[{titulo:"Quem paga o IBS?",eyebrow:"Resposta da contabilidade",apoio:"O consumidor final, embutido no preço; a empresa recolhe e abate o que já pagou nas compras."}],
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);logo(R,90,280,190,0.05);
+     const R2={...R,A:R.A==="junto"?"junto":"maquina"};const L=fit(cx,d.titulo,{x:150,y:0,w:700,align:"left",weight:600,lh:1.2},44,30,3,170);const bh=Math.max(124,L.h+64),by=470;
+     const eb=E(R,0.1,0.45),bw=900*(0.3+0.7*eb);if(eb>0){cx.globalAlpha=Math.min(1,eb*1.5);cx.shadowColor="rgba(1,31,72,.18)";cx.shadowBlur=30;cx.shadowOffsetY=8;cx.fillStyle="#FFFFFF";rr(cx,540-bw/2,by,bw,bh,bh/2>62?40:bh/2);cx.fill();cx.shadowColor="transparent";cx.shadowBlur=0;cx.shadowOffsetY=0;cx.globalAlpha=1;}
+     const L2=fit(cx,d.titulo,{x:150,y:by+32,w:700,align:"left",weight:600,lh:1.2},44,30,3,170);const e=drawText(R2,L2,{color:"#0B1B3F",start:0.55,name:"Título"});R.fim=Math.max(R.fim||0,R2.fim);
+     if(t<e+0.8||Math.floor(t*2.2)%2===0){const lw=L2.words[L2.words.length-1];if(lw&&t>=0.55){setFont(cx,600,L2.px);const n=Math.floor((t-0.55)/0.028);let cxp=lw.x+cx.measureText(lw.txt).width+6,cyp=lw.y;
+       if(n<L2.chars){const w=L2.words.find(w=>n>=w.ci&&n<w.ci+w.txt.length+1)||lw;cxp=w.x+cx.measureText(w.txt.slice(0,Math.max(0,n-w.ci))).width+4;cyp=w.y;}cx.fillStyle=P.chip;cx.fillRect(cxp,cyp+4,4,L2.px);}}
+     const ek=E(R,e+0.1,0.3),pul=ek>0&&ek<1?1+0.25*Math.sin(ek*Math.PI):1;if(eb>0){cx.save();cx.globalAlpha=Math.min(1,eb*1.5);cx.fillStyle=P.chip;cx.beginPath();cx.arc(540+bw/2-62,by+bh/2,40*pul,0,Math.PI*2);cx.fill();desenho(cx,"lupa",540+bw/2-62,by+bh/2,44,"#FFFFFF");cx.restore();}
+     const cy=by+bh+56,A=fit(cx,d.apoio,{x:140,y:cy+92,w:800,align:"left",weight:500,lh:1.3},40,28,6,330),ch=92+A.h+50,ec=E(R,e+0.35,0.5);
+     if(ec>0){cx.globalAlpha=ec;const dy=(1-ec)*80;cx.shadowColor="rgba(1,31,72,.15)";cx.shadowBlur=30;cx.shadowOffsetY=10;cx.fillStyle=P.escuro?rgba("#FFFFFF",0.1):"#FFFFFF";rr(cx,90,cy+dy,900,ch,32);cx.fill();cx.shadowColor="transparent";cx.shadowBlur=0;cx.shadowOffsetY=0;
+      cx.fillStyle=P.destaque;rr(cx,90,cy+dy+40,10,ch-80,5);cx.fill();setFont(cx,800,24);try{cx.letterSpacing="3px";}catch(_){}cx.fillText((d.eyebrow||"").toLocaleUpperCase("pt-BR"),140,cy+dy+40,800);try{cx.letterSpacing="0px";}catch(_){}cx.globalAlpha=1;}
+     R.boxes.push({name:"Rótulo",x:140,y:cy+40,w:800,h:30});if(ec>0){cx.save();cx.translate(0,(1-ec)*80);drawText(R,A,{color:P.texto,start:e+0.6,step:0.03,name:"Apoio"});cx.restore();}else R.fim=Math.max(R.fim,e+0.6+A.words.length*0.03+0.25);
+     cta(R,90,1440,430,92,R.fim+0.1);legal(R,1552,P.sec);}},
+   {id:"linhatempo",nome:"Linha do tempo",grupo:"novo",uso:"Etapas ou marcos em ordem (até 6), com a linha desenhada e cada marco acendendo; escreva “marco: o que acontece”.",
+    campos:["titulo","destaque","itens","nota"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:7,caps:false,legal:true,titulo:"A transição da Reforma Tributária",destaque:"Reforma Tributária",itens:"Primeiro: CBS e IBS em fase de teste\nDepois: CBS no lugar de PIS e Cofins\nAos poucos: ICMS e ISS diminuem\nNo fim: o modelo novo completo",nota:"Fonte: Lei Complementar"},
+    ia:[{titulo:"Abrir empresa, passo a passo",itens:"Consulta: nome e atividade\nRegistro: contrato e CNPJ\nInscrições: estado e município\nPronto: alvará e primeira nota"}],
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);logo(R,790,280,190,0.05);
+     const L=fit(cx,d.titulo,{x:90,y:330,w:900,align:"left",weight:800,caps:d.caps,lh:1.06},78,48,3,250);const e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.2,name:"Título"});
+     const its=linhas(d.itens).slice(0,6),n=Math.max(1,its.length),y0=330+L.h+70,y1=1450,step=Math.min(230,(y1-y0)/n),pl=E(R,e,0.35+0.25*n);
+     cx.strokeStyle=rgba(P.texto,0.18);cx.lineWidth=6;cx.beginPath();cx.moveTo(150,y0);cx.lineTo(150,y0+step*(n-0.5));cx.stroke();
+     cx.strokeStyle=P.destaque;cx.lineWidth=6;cx.beginPath();cx.moveTo(150,y0);cx.lineTo(150,y0+step*(n-0.5)*pl);cx.stroke();
+     its.forEach((it,i)=>{const p=i/n,ny=y0+step*i+18,on=Math.max(0,Math.min(1,(pl-p)*n*1.5));const k=it.indexOf(":"),marco=k>0&&k<30?it.slice(0,k).trim():"",resto=k>0&&k<30?it.slice(k+1).trim():it;
+      if(on>0){cx.fillStyle=P.destaque;cx.beginPath();cx.arc(150,ny,18*backOut(on),0,Math.PI*2);cx.fill();cx.fillStyle=P.bg1;cx.beginPath();cx.arc(150,ny,7*on,0,Math.PI*2);cx.fill();}
+      const mh=marco?54:0;const I=itemFitL(cx,resto,{x:210,y:ny-20+mh,w:780,align:"left",weight:500},38,26,2,Math.max(40,step-mh-14));
+      if(on>0){cx.globalAlpha=on;const dx=(1-on)*50;if(marco){setFont(cx,900,44);cx.fillStyle=P.destaque;cx.textBaseline="top";cx.fillText(marco,210+dx,ny-24,780);}setFont(cx,500,I.px);cx.fillStyle=P.texto;I.words.forEach(w=>cx.fillText(w.txt,w.x+dx,w.y));cx.globalAlpha=1;}
+      R.boxes.push({name:"Itens",x:210,y:ny-22,w:780,h:mh+I.h});if(I.cut||I.wide)R.cortes.push("Itens");});R.fim=Math.max(R.fim,e+0.35+0.25*n+0.2);
+     if(d.nota){const en=E(R,R.fim,0.4);setFont(cx,600,26);cx.globalAlpha=en;cx.fillStyle=P.sec;cx.fillText(d.nota,90,1490,900);cx.globalAlpha=1;R.boxes.push({name:"Nota",x:90,y:1490,w:900,h:30});}
+     legal(R,1552,P.sec);}}
+  ];
+  MAIS2.forEach(m=>{MOLDES.push(m);M[m.id]=m;});
+  /* mais 8 da pesquisa: calendário, cupom, rosca, isto ou aquilo, conversa, carimbo, tipografia cinética e post-it */
+  const MESES=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"],MESES_NOME=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+  // o ano do calendário: o que bate com o dia da semana escrito (perto de hoje) ou, sem ele, a próxima vez que a data chega
+  function anoDaData(dia,mi,sem){const hoje=new Date(),y0=hoje.getFullYear(),nomes=["dom","seg","ter","qua","qui","sex","s"];const s=String(sem||"").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[̀-ͯ]/g,"");
+    const k=s?nomes.findIndex(n=>s.startsWith(n)):-1;if(k>=0){const ok=[y0,y0+1,y0-1].find(y=>new Date(y,mi,dia).getDay()===k);if(ok!==undefined)return ok;}
+    return new Date(y0,mi,dia)<new Date(y0,hoje.getMonth(),hoje.getDate()-45)?y0+1:y0;}
+  function larguraReal(cx,L){setFont(cx,L.weight,L.px,L.fam,L.italic);let m=0;L.words.forEach(w=>{m=Math.max(m,w.x+cx.measureText(w.txt).width-L.x);});return m;}
+  function contar(txt,e){const m=/^([^\d]*)([\d.,]+)(.*)$/.exec(txt||"");if(!m)return {txt:txt||"",v:NaN};const alvo=parseFloat(m[2].replace(/\./g,"").replace(",","."));if(isNaN(alvo))return {txt,v:NaN};
+    const casas=(m[2].split(",")[1]||"").length,v=alvo*e;return {txt:m[1]+(casas?v.toFixed(casas).replace(".",","):Math.round(v).toLocaleString("pt-BR"))+m[3],v:alvo};}
+  const MONO="\"Courier New\", monospace";
+  const MAIS3=[
+   {id:"calendario",nome:"Calendário circulado",grupo:"novo",uso:"O mês inteiro, os dias entrando e a data circulada à mão; para vencimentos e datas que não podem passar.",
+    campos:["eyebrow","titulo","destaque","dia","mes","semana","apoio","cta"],
+    padrao:{paleta:"claro",anim:"palavra",dur:6,caps:false,legal:true,eyebrow:"Anote na agenda",titulo:"Vencimento do DAS do Simples Nacional",destaque:"DAS",dia:"20",mes:"JAN",semana:"",apoio:"Pague em dia e evite multa e juros sobre a guia.",cta:"Fale com a gente"},
+    ia:[{eyebrow:"Anote na agenda",titulo:"Último dia para enviar os documentos do mês",dia:"5",mes:"FEV",apoio:"Com tudo enviado, a folha e as guias saem no prazo."}],
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);const tinta=P.escuro?P.texto:"#0B1B3F";
+     const ey=(d.eyebrow||"").toLocaleUpperCase("pt-BR"),ee=E(R,0.05,0.4);if(ey){setFont(cx,800,26);try{cx.letterSpacing="3px";}catch(_){}const tw=Math.min(cx.measureText(ey).width,700);cx.globalAlpha=ee;cx.fillStyle=P.chip;rr(cx,90,280,tw+56,56,28);cx.fill();cx.fillStyle=P.chipTxt;cx.textBaseline="middle";cx.fillText(ey,118,309,700);cx.textBaseline="top";try{cx.letterSpacing="0px";}catch(_){}cx.globalAlpha=1;R.boxes.push({name:"Rótulo",x:90,y:280,w:tw+56,h:56});}
+     const L=fit(cx,d.titulo,{x:90,y:364,w:900,align:"left",weight:800,caps:d.caps,lh:1.06},70,46,2,156);let e=drawText(R,L,{color:tinta,hi:d.destaque,hiColor:P.destaque,start:0.2,name:"Título"});
+     const mi=MESES.indexOf(String(d.mes||"").toLocaleUpperCase("pt-BR").slice(0,3)),dia=parseInt(d.dia,10),y=364+L.h+44;
+     const ec=E(R,0.3,0.5);cx.globalAlpha=ec;cx.shadowColor="rgba(1,31,72,.16)";cx.shadowBlur=30;cx.shadowOffsetY=10;cx.fillStyle="#FFFFFF";
+     if(mi<0||!(dia>=1&&dia<=31)){rr(cx,90,y,900,420,36);cx.fill();cx.shadowColor="transparent";cx.shadowBlur=0;cx.shadowOffsetY=0;setFont(cx,900,200);cx.fillStyle=P.chip;cx.textAlign="center";cx.fillText(`${d.dia||""} ${d.mes||""}`.trim(),540,y+100,820);cx.textAlign="left";cx.globalAlpha=1;R.boxes.push({name:"Data",x:90,y,w:900,h:420});}
+     else{const ano=anoDaData(dia,mi,d.semana),ini=new Date(ano,mi,1).getDay(),nd=new Date(ano,mi+1,0).getDate(),linhasN=Math.ceil((ini+nd)/7),ch=96+56+linhasN*84+26;
+      rr(cx,90,y,900,ch,36);cx.fill();cx.shadowColor="transparent";cx.shadowBlur=0;cx.shadowOffsetY=0;cx.fillStyle=P.chip;cx.save();rr(cx,90,y,900,ch,36);cx.clip();cx.fillRect(90,y,900,90);cx.restore();
+      setFont(cx,900,44);cx.fillStyle=P.chipTxt;cx.textAlign="center";cx.textBaseline="middle";cx.fillText(MESES_NOME[mi].toLocaleUpperCase("pt-BR"),540,y+47);
+      setFont(cx,800,26);cx.fillStyle="#6B7590";["D","S","T","Q","Q","S","S"].forEach((s,i)=>cx.fillText(s,90+64+i*128.6,y+96+28));
+      for(let k=1;k<=nd;k++){const pos=ini+k-1,col=pos%7,row=Math.floor(pos/7),ek=E(R,0.45+k*0.018,0.25);if(ek<=0)continue;cx.globalAlpha=ec*ek;setFont(cx,k===dia?900:600,34);cx.fillStyle=k===dia?P.chip:"#1E2A47";cx.fillText(String(k),90+64+col*128.6,y+96+56+row*84+42+(1-ek)*14);}
+      cx.textAlign="left";cx.textBaseline="top";cx.globalAlpha=1;R.boxes.push({name:"Data",x:90,y,w:900,h:ch});
+      const pos=ini+dia-1,ox=90+64+(pos%7)*128.6,oy=y+96+56+Math.floor(pos/7)*84+42,eo=E(R,1.1,0.7);
+      if(eo>0){cx.save();cx.strokeStyle="#D7263D";cx.lineWidth=7;cx.lineCap="round";cx.beginPath();for(let i=0;i<=60*eo;i++){const a=-2.2+i/60*Math.PI*2.15,rr2=1+0.06*Math.sin(i*0.35);const px=ox+Math.cos(a)*62*rr2,py=oy+Math.sin(a)*46*rr2;i?cx.lineTo(px,py):cx.moveTo(px,py);}cx.stroke();cx.restore();}
+      R.fim=Math.max(R.fim,1.8);e=Math.max(e,1.8);
+      const A=fit(cx,d.apoio,{x:90,y:y+ch+34,w:900,align:"left",weight:500,lh:1.25},36,26,2,96);drawText(R,A,{color:P.escuro?P.sec:"#3A4863",start:e,step:0.04,name:"Apoio"});}
+     cta(R,90,1440,430,92,R.fim+0.1);logo(R,790,1448,190,1.6);legal(R,1552,P.sec);}},
+   {id:"cupom",nome:"Cupom fiscal",grupo:"novo",uso:"Um comprovante impresso linha a linha: os itens (com “ · valor” só se o valor estiver no texto) e a conclusão embaixo.",
+    campos:["eyebrow","titulo","itens","apoio","nota"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:6,caps:false,legal:true,eyebrow:"Comprovante do mês",titulo:"O que a contabilidade entrega todo mês",itens:"Folha de pagamento\nGuias de impostos\nObrigações acessórias\nBalancete mensal",apoio:"Tudo conferido e no prazo",nota:"artecon.cnt.br"},
+    ia:[{eyebrow:"Comprovante da abertura",titulo:"Abrir empresa com a contabilidade",itens:"Escolha do regime\nRegistro e CNPJ\nInscrições e alvará",apoio:"Empresa pronta para emitir nota"}],
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);cx.fillStyle=rgba(P.texto,0.04);for(let i=0;i<14;i++){cx.fillRect(0,i*140,W,2);}
+     const L=fit(cx,d.titulo,{x:90,y:290,w:900,align:"center",weight:800,caps:d.caps,lh:1.06},64,42,2,140);let e=drawText(R,L,{color:P.texto,start:0.15,name:"Título"});
+     const its=linhas(d.itens).slice(0,5),x=130,w=820,y0=290+L.h+50,pad=56;
+     const rows=[];let yy=y0+pad;const add=(h,f)=>{rows.push({y:yy,h,f});yy+=h;};
+     const ey=(d.eyebrow||"").toLocaleUpperCase("pt-BR");if(ey)add(74,(a)=>{setFont(cx,800,36,MONO);cx.fillStyle="#111";cx.textAlign="center";cx.fillText(ey,540,a,w-2*pad);cx.textAlign="left";});
+     add(34,(a)=>{cx.strokeStyle="#9AA3B5";cx.lineWidth=3;cx.setLineDash([10,8]);cx.beginPath();cx.moveTo(x+pad,a+16);cx.lineTo(x+w-pad,a+16);cx.stroke();cx.setLineDash([]);});
+     its.forEach((it,i)=>{const k=it.lastIndexOf(" · "),txt=k>0?it.slice(0,k):it,val=k>0?it.slice(k+3):"";setFont(cx,700,38,MONO);const vw=val?cx.measureText(val).width:40;let px=38;while(px>24&&cx.measureText(txt).width>w-2*pad-vw-40){px-=2;setFont(cx,700,px,MONO);}
+      if(cx.measureText(txt).width>w-2*pad-vw-40)R.cortes.push("Itens");
+      add(80,(a)=>{setFont(cx,700,px,MONO);cx.fillStyle="#111";cx.fillText(txt,x+pad,a+18,w-2*pad-vw-40);const tw=Math.min(cx.measureText(txt).width,w-2*pad-vw-40);cx.fillStyle="#9AA3B5";for(let dx=x+pad+tw+12;dx<x+w-pad-vw-14;dx+=14)cx.fillRect(dx,a+48,4,4);
+       if(val){setFont(cx,800,38,MONO);cx.fillStyle="#111";cx.fillText(val,x+w-pad-vw,a+18);}else desenho(cx,"check",x+w-pad-20,a+38,42,"#1F8A4C");});});
+     add(34,(a)=>{cx.strokeStyle="#9AA3B5";cx.lineWidth=3;cx.setLineDash([10,8]);cx.beginPath();cx.moveTo(x+pad,a+16);cx.lineTo(x+w-pad,a+16);cx.stroke();cx.setLineDash([]);});
+     let A=null;if(d.apoio){const ap=(d.apoio||"").toLocaleUpperCase("pt-BR"),oA={x:x+pad,y:0,w:w-2*pad,align:"center",weight:900,lh:1.2,fam:MONO};for(let px=40;px>=24;px-=2){A=layout(cx,ap,{...oA,px});if(A.nl<=3&&!A.wide)break;}if(A.nl>3)A=layout(cx,ap,{...oA,px:24,maxLines:3});if(A.cut||A.wide)R.cortes.push("Apoio");
+      add(A.h+34,(a)=>{setFont(cx,900,A.px,MONO);cx.fillStyle="#111";A.words.forEach(wd=>cx.fillText(wd.txt,wd.x,a+10+wd.y));});}
+     add(150,(a)=>{let bx=x+pad+40;const fim=x+w-pad-40;let s=7;cx.fillStyle="#111";while(bx<fim){s=(s*37+11)%101;const bw=2+s%4*2;cx.fillRect(bx,a+24,bw,104);bx+=bw+3+(s>>3)%4;}});
+     const hTot=yy-y0+pad,pr=E(R,e-0.2,0.5+0.28*rows.length),hv=hTot*pr;
+     if(pr>0){cx.save();cx.shadowColor="rgba(0,0,0,.25)";cx.shadowBlur=30;cx.shadowOffsetY=10;cx.fillStyle="#FBFBF7";cx.beginPath();cx.moveTo(x,y0);cx.lineTo(x+w,y0);cx.lineTo(x+w,y0+hv);
+       const dente=24;for(let dx=x+w;dx>x;dx-=dente){cx.lineTo(dx-dente/2,y0+hv-14);cx.lineTo(dx-dente,y0+hv);}cx.closePath();cx.fill();cx.restore();
+       cx.fillStyle="#2B3448";cx.fillRect(x-24,y0-14,w+48,22);
+       cx.save();cx.beginPath();cx.rect(x,y0,w,Math.max(0,hv-14));cx.clip();cx.textBaseline="top";rows.forEach(r=>{if(r.y+r.h*0.6<y0+hv)r.f(r.y);});cx.restore();}
+     R.boxes.push({name:"Itens",x,y:y0,w,h:hTot});R.fim=Math.max(R.fim,e-0.2+0.5+0.28*rows.length);
+     logo(R,90,1448,190,R.fim);
+     if(d.nota){const en=E(R,R.fim,0.4);setFont(cx,700,28);cx.globalAlpha=en;cx.fillStyle=P.sec;const tw=Math.min(cx.measureText(d.nota).width,520);cx.fillText(d.nota,990-tw,1478,520);cx.globalAlpha=1;R.boxes.push({name:"Nota",x:990-tw,y:1478,w:tw,h:32});}
+     legal(R,1552,P.sec);}},
+   {id:"rosca",nome:"Rosca de percentual",grupo:"novo",uso:"Um percentual num anel que se completa e conta até o valor; o número precisa estar no texto conferido.",
+    campos:["eyebrow","titulo","numero","apoio","nota","cta"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:5,caps:false,legal:true,eyebrow:"Você sabia?",titulo:"Alíquota de referência estimada do IVA dual",numero:"28%",apoio:"A soma da CBS com o IBS, segundo estimativa do governo federal.",nota:"Fonte: Ministério da Fazenda",cta:"Leia na legenda"},
+    ia:[{eyebrow:"Você sabia?",titulo:"Parte do preço que vira imposto",numero:"40%",apoio:"Em alguns produtos, a carga tributária passa disso.",nota:"Fonte: indique a fonte oficial"}],
+    draw(R){const {cx,d,P}=R;
+     band(cx,0,H,P.bg1,P.bg2);
+     const Y=fit(cx,(d.eyebrow||"").toLocaleUpperCase("pt-BR"),{x:90,y:290,w:900,align:"center",weight:800,lh:1.1},30,24,1,40);let e=drawText(R,Y,{color:P.destaque,start:0.05,step:0.05,name:"Rótulo"});
+     const L=fit(cx,d.titulo,{x:90,y:290+Y.h+18,w:900,align:"center",weight:800,caps:d.caps,lh:1.06},64,42,3,210);e=drawText(R,L,{color:P.texto,start:e,name:"Título"});
+     const r=270,cy=290+Y.h+18+L.h+60+r+40,eg=E(R,e,1.1),c=contar(d.numero,eg),pct=/%/.test(d.numero||"")?Math.max(0,Math.min(1,c.v/100)):1;
+     cx.lineCap="round";cx.lineWidth=84;cx.strokeStyle=rgba(P.texto,0.12);cx.beginPath();cx.arc(540,cy,r,0,Math.PI*2);cx.stroke();
+     if(eg>0&&pct>0){const g=cx.createLinearGradient(310,cy-r,770,cy+r);g.addColorStop(0,P.destaque);g.addColorStop(1,P.chip);cx.strokeStyle=g;cx.beginPath();cx.arc(540,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*pct*eg*0.9999);cx.stroke();}
+     let px=150;setFont(cx,900,px);while(cx.measureText(d.numero||"").width>r*1.5&&px>60){px-=6;setFont(cx,900,px);}
+     cx.globalAlpha=Math.min(1,E(R,e,0.4));cx.fillStyle=P.texto;cx.textAlign="center";cx.textBaseline="middle";cx.fillText(c.txt,540,cy+4);cx.textAlign="left";cx.textBaseline="top";cx.globalAlpha=1;
+     R.boxes.push({name:"Número",x:540-r-42,y:cy-r-42,w:2*r+84,h:2*r+84});R.fim=Math.max(R.fim,e+1.1);
+     const A=fit(cx,d.apoio,{x:90,y:cy+r+80,w:900,align:"center",weight:500,lh:1.25},36,26,2,96);e=drawText(R,A,{color:P.sec,start:e+0.7,step:0.04,name:"Apoio"});
+     if(d.nota){const ny=cy+r+80+A.h+16;setFont(cx,600,26);cx.globalAlpha=E(R,e,0.4);cx.fillStyle=P.sec;cx.textAlign="center";cx.fillText(d.nota,540,ny,900);cx.textAlign="left";cx.globalAlpha=1;R.boxes.push({name:"Nota",x:90,y:ny,w:900,h:30});}
+     cta(R,90,1448,430,88,R.fim+0.1);logo(R,790,1452,190,1.6);legal(R,1552,P.sec);}},
+   {id:"istoouaquilo",nome:"Isto ou aquilo",grupo:"novo",uso:"Duas opções lado a lado; a da direita é a recomendada (acende com o visto) e a linha de apoio explica por quê.",
+    campos:["titulo","destaque","antes","depois","apoio","nota"],
+    padrao:{paleta:"eletrico",anim:"palavra",dur:5,caps:true,legal:true,titulo:"Planilha ou contabilidade integrada?",destaque:"contabilidade integrada",antes:"Controle na planilha",depois:"Contabilidade integrada",apoio:"Com os lançamentos integrados, os relatórios saem no prazo e sem retrabalho.",nota:""},
+    ia:[{titulo:"Nota no papel ou nota eletrônica?",antes:"Nota no papel",depois:"Nota eletrônica",apoio:"A nota eletrônica chega à contabilidade no mesmo dia e evita erro de digitação."}],
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);
+     const L=fit(cx,d.titulo,{x:90,y:300,w:900,align:"center",weight:900,caps:d.caps,lh:1.04},76,46,3,250);let e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.15,name:"Título"});
+     const y=300+L.h+70,ch=540,cw=430,lados=[[80,d.antes,-1],[570,d.depois,1]];const ev=E(R,e+0.9,0.5);
+     lados.forEach(([x,txt,lado],i)=>{const ei=E(R,e+i*0.25,0.5);if(ei<=0)return;const bom=lado>0,sc=bom?1+0.05*ev:1-0.04*ev;cx.save();cx.globalAlpha=Math.min(1,ei*1.5)*(bom?1:1-0.45*ev);cx.translate(x+cw/2,y+ch/2);cx.scale(sc,sc);cx.translate(-(x+cw/2),-(y+ch/2)+(1-ei)*60);
+      cx.fillStyle=bom&&ev>0?P.chip:rgba("#FFFFFF",P.escuro?0.12:0.9);rr(cx,x,y,cw,ch,34);cx.fill();if(bom&&ev>0){cx.strokeStyle=rgba("#FFFFFF",0.85*ev);cx.lineWidth=6;rr(cx,x,y,cw,ch,34);cx.stroke();}
+      const T=fit(cx,txt||"",{x:x+36,y:y+190,w:cw-72,align:"center",weight:800,lh:1.1},58,34,4,300);setFont(cx,800,T.px);cx.fillStyle=bom&&ev>0?P.chipTxt:P.escuro?P.texto:"#0B1B3F";cx.textBaseline="top";const oy=(300-T.h)/2;T.words.forEach(w=>cx.fillText(w.txt,w.x,w.y+oy));
+      if(T.cut||T.wide)R.cortes.push(bom?"Coluna da direita":"Coluna da esquerda");
+      const ix=x+cw/2,iy=y+104;if(ev>0){cx.globalAlpha*=1;cx.fillStyle=bom?"#FFFFFF":"#D7263D";cx.beginPath();cx.arc(ix,iy,44*backOut(ev),0,Math.PI*2);cx.fill();if(bom)desenho(cx,"check",ix,iy,46*ev,P.chip);else{cx.strokeStyle="#FFFFFF";cx.lineWidth=8;cx.lineCap="round";cx.beginPath();cx.moveTo(ix-16*ev,iy-16*ev);cx.lineTo(ix+16*ev,iy+16*ev);cx.moveTo(ix+16*ev,iy-16*ev);cx.lineTo(ix-16*ev,iy+16*ev);cx.stroke();}}
+      cx.restore();R.boxes.push({name:bom?"Coluna da direita":"Coluna da esquerda",x,y,w:cw,h:ch});});
+     const eo=E(R,e+0.3,0.4);if(eo>0){cx.save();cx.globalAlpha=eo*(1-ev*0.6);cx.fillStyle=P.destaque;cx.beginPath();cx.arc(545,y+ch/2,54*backOut(eo),0,Math.PI*2);cx.fill();setFont(cx,900,36);cx.fillStyle=P.bg1;cx.textAlign="center";cx.textBaseline="middle";cx.fillText("OU",545,y+ch/2+2);cx.restore();cx.textAlign="left";cx.textBaseline="top";}
+     R.fim=Math.max(R.fim,e+1.4);
+     const A=fit(cx,d.apoio,{x:90,y:y+ch+50,w:900,align:"center",weight:500,lh:1.25},38,28,3,150);e=drawText(R,A,{color:P.sec,start:e+1.3,step:0.04,name:"Apoio"});
+     if(d.nota){const ny=y+ch+50+A.h+16;setFont(cx,600,26);cx.globalAlpha=E(R,e,0.4);cx.fillStyle=P.sec;cx.textAlign="center";cx.fillText(d.nota,540,ny,900);cx.textAlign="left";cx.globalAlpha=1;R.boxes.push({name:"Nota",x:90,y:ny,w:900,h:30});}
+     logo(R,445,1440,190,R.fim);legal(R,1552,P.sec);}},
+   {id:"chat",nome:"Conversa no chat",grupo:"novo",uso:"A dúvida do cliente num balão, os três pontinhos de digitando e a resposta da contabilidade (até 2 balões extras).",
+    campos:["eyebrow","titulo","apoio","itens","cta"],
+    padrao:{paleta:"claro",anim:"palavra",dur:7,caps:false,legal:true,eyebrow:"Sua contabilidade",titulo:"Posso pagar conta pessoal com o dinheiro da empresa?",apoio:"Não é o ideal: misturar as contas atrapalha o controle e pode trazer problema com o Fisco.",itens:"Separe as contas da empresa e a sua\nRetire o pró-labore e os lucros do jeito certo",cta:"Mande sua dúvida"},
+    ia:[{eyebrow:"Sua contabilidade",titulo:"Preciso emitir nota para pessoa física?",apoio:"Na maioria dos casos, sim: a nota registra a venda e protege a empresa.",itens:"Confira as regras do seu município"}],
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);const px0=70,pw=940,py0=280,ph=1130,ep=E(R,0,0.45);
+     cx.globalAlpha=ep;cx.shadowColor="rgba(1,31,72,.2)";cx.shadowBlur=40;cx.shadowOffsetY=12;cx.fillStyle="#EEF2F8";rr(cx,px0,py0+(1-ep)*60,pw,ph,44);cx.fill();cx.shadowColor="transparent";cx.shadowBlur=0;cx.shadowOffsetY=0;
+     cx.save();rr(cx,px0,py0+(1-ep)*60,pw,ph,44);cx.clip();cx.fillStyle=P.chip;cx.fillRect(px0,py0+(1-ep)*60,pw,130);cx.restore();
+     cx.fillStyle="#FFFFFF";cx.beginPath();cx.arc(px0+82,py0+65+(1-ep)*60,40,0,Math.PI*2);cx.fill();desenho(cx,"doc",px0+82,py0+65+(1-ep)*60,40,P.chip);
+     setFont(cx,800,34);cx.fillStyle=P.chipTxt;cx.textBaseline="top";cx.fillText(d.eyebrow||"",px0+144,py0+34+(1-ep)*60,700);setFont(cx,500,24);cx.globalAlpha=ep*0.85;cx.fillText("online",px0+144,py0+78+(1-ep)*60);cx.globalAlpha=1;
+     R.boxes.push({name:"Rótulo",x:px0,y:py0,w:pw,h:130});
+     let y=py0+170;const balao=(txt,dir,start,nome,peso)=>{const L=fit(cx,txt,{x:0,y:0,w:600,align:"left",weight:peso||500,lh:1.25},38,28,6,330);const lw=larguraReal(cx,L),bw=lw+64,bh=L.h+44,bx=dir>0?px0+pw-40-bw:px0+40;
+       const eb=E(R,start,0.4);if(eb>0){cx.save();cx.globalAlpha=Math.min(1,eb*1.6);const ox=dir>0?bx+bw:bx,oy=y+bh;cx.translate(ox,oy);cx.scale(0.7+0.3*backOut(eb),0.7+0.3*backOut(eb));cx.translate(-ox,-oy);
+        cx.fillStyle=dir>0?P.chip:"#FFFFFF";rr(cx,bx,y,bw,bh,30);cx.fill();cx.beginPath();if(dir>0){cx.moveTo(bx+bw-30,y+bh);cx.lineTo(bx+bw+14,y+bh+10);cx.lineTo(bx+bw-6,y+bh-26);}else{cx.moveTo(bx+30,y+bh);cx.lineTo(bx-14,y+bh+10);cx.lineTo(bx+6,y+bh-26);}cx.fill();
+        setFont(cx,peso||500,L.px);cx.fillStyle=dir>0?P.chipTxt:"#0B1B3F";L.words.forEach(w=>cx.fillText(w.txt,bx+32+w.x,y+22+w.y));
+        if(dir>0){cx.strokeStyle=rgba(P.chipTxt,0.8);cx.lineWidth=3;cx.lineCap="round";[0,10].forEach(o=>{cx.beginPath();cx.moveTo(bx+bw-58+o,y+bh-20);cx.lineTo(bx+bw-52+o,y+bh-14);cx.lineTo(bx+bw-42+o,y+bh-26);cx.stroke();});}cx.restore();}
+       if(L.cut||L.wide)R.cortes.push(nome);R.boxes.push({name:nome,x:bx,y,w:bw,h:bh});y+=bh+34;R.fim=Math.max(R.fim,start+0.4);return start+0.4;};
+     let e=balao(d.titulo,1,0.4,"Título",600);
+     const td=e+0.1,tf=td+1.0;if(t>=td&&(t<tf||R.A==="junto")&&R.A!=="junto"){cx.fillStyle="#FFFFFF";rr(cx,px0+40,y,150,74,30);cx.fill();for(let i=0;i<3;i++){const b=Math.sin((t-td)*8-i*0.8);cx.fillStyle=rgba("#0B1B3F",0.35+0.3*Math.max(0,b));cx.beginPath();cx.arc(px0+80+i*35,y+37-6*Math.max(0,b),10,0,Math.PI*2);cx.fill();}}
+     e=balao(d.apoio,-1,R.A==="junto"?e:tf,"Apoio");linhas(d.itens).slice(0,2).forEach((it,i)=>{e=balao(it,-1,e+0.25,"Itens");});
+     if(y>py0+ph-20)R.cortes.push("Itens");
+     cta(R,90,1446,430,88,R.fim+0.1);logo(R,790,1450,190,1.6);legal(R,1552,P.sec);}},
+   {id:"carimbo",nome:"Documento com carimbo",grupo:"novo",uso:"Uma folha com os pontos marcados um a um e o carimbo batendo no fim; bom para “confira antes de assinar”.",
+    campos:["eyebrow","titulo","itens","pilula","nota"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:6,caps:false,legal:true,eyebrow:"Antes de assinar",titulo:"Contrato social: o que conferir",itens:"Atividades da empresa (CNAE)\nCapital social e participação\nQuem administra e assina\nRegras de saída de sócio",pilula:"Conferido",nota:"artecon.cnt.br"},
+    ia:[{eyebrow:"Antes de enviar",titulo:"Declaração conferida pela contabilidade",itens:"Rendimentos informados\nDespesas com comprovante\nBens e dívidas atualizados",pilula:"Conferido"}],
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg1,P.bg2);const its=linhas(d.itens).slice(0,4),x=130,w=820,y0=290,h=1100,ed=E(R,0,0.5);
+     const est=E(R,0,1)>0?Math.max(0,(t-(0.9+its.length*0.35)))*1:0,bate=est>0&&est<0.25?Math.sin(est*40)*6*(1-est*4):0;
+     cx.save();cx.translate(540,y0+h/2+(1-ed)*100);cx.rotate(-0.025);cx.translate(-540+bate,-(y0+h/2));cx.globalAlpha=ed;
+     cx.shadowColor="rgba(0,0,0,.3)";cx.shadowBlur=40;cx.shadowOffsetY=14;cx.fillStyle="#FDFDFB";cx.fillRect(x,y0,w,h);cx.shadowColor="transparent";cx.shadowBlur=0;cx.shadowOffsetY=0;
+     cx.fillStyle=P.chip;cx.fillRect(x,y0,w,14);
+     setFont(cx,800,24);try{cx.letterSpacing="3px";}catch(_){}cx.fillStyle="#6B7590";cx.textBaseline="top";cx.fillText((d.eyebrow||"").toLocaleUpperCase("pt-BR"),x+60,y0+60,w-120);try{cx.letterSpacing="0px";}catch(_){}
+     const L=fit(cx,d.titulo,{x:x+60,y:y0+104,w:w-120,align:"left",weight:800,caps:d.caps,lh:1.08},66,42,3,220);cx.restore();
+     cx.save();cx.translate(540,y0+h/2+(1-ed)*100);cx.rotate(-0.025);cx.translate(-540+bate,-(y0+h/2));
+     let e=drawText(R,L,{color:"#0B1B3F",start:0.3,name:"Título"});let yy=y0+104+L.h+50;
+     its.forEach((it,i)=>{const s=e+i*0.35,ei=E(R,s,0.35);const I=itemFitL(cx,it,{x:x+130,y:0,w:w-190,align:"left"},40,28,2,100);const hh=Math.max(92,I.h+34);
+      cx.strokeStyle="#9AA3B5";cx.lineWidth=4;cx.strokeRect(x+60,yy+hh/2-24,48,48);if(ei>0)desenho(cx,"check",x+84,yy+hh/2,44*ei,"#1F8A4C");
+      cx.globalAlpha=ed*Math.min(1,0.25+ei);setFont(cx,600,I.px);cx.fillStyle="#1E2A47";const oy=yy+(hh-I.h)/2;I.words.forEach(w2=>cx.fillText(w2.txt,w2.x,oy+w2.y));cx.globalAlpha=1;
+      R.boxes.push({name:"Itens",x:x+60,y:yy,w:w-120,h:hh});if(I.cut||I.wide)R.cortes.push("Itens");yy+=hh+18;R.fim=Math.max(R.fim,s+0.35);});
+     cx.fillStyle="#E3E7EF";for(let k=0;k<3;k++){if(yy+40+k*44>y0+h-260)break;cx.fillRect(x+60,yy+30+k*44,(w-120)*(k===2?0.6:1),14);}
+     cx.restore();
+     const s0=0.9+its.length*0.35,es=E(R,s0,0.3);const sx=700,sy=y0+h-200,txt=(d.pilula||"").toLocaleUpperCase("pt-BR");
+     if(es>0){cx.save();cx.translate(sx,sy);cx.rotate(-0.22);const k=2.2-1.2*es;cx.scale(k,k);cx.globalAlpha=Math.min(1,es*1.4)*0.9;cx.strokeStyle="#C0262D";cx.fillStyle="#C0262D";
+      setFont(cx,900,54);const tw=Math.max(260,Math.min(cx.measureText(txt).width,520)+70);cx.lineWidth=8;rr(cx,-tw/2,-62,tw,124,18);cx.stroke();cx.lineWidth=3;rr(cx,-tw/2+12,-50,tw-24,100,12);cx.stroke();
+      cx.textAlign="center";cx.textBaseline="middle";if(txt)cx.fillText(txt,0,4,520);else desenho(cx,"check",0,0,70,"#C0262D");cx.restore();cx.textAlign="left";cx.textBaseline="top";}
+     R.boxes.push({name:"Pílula",x:sx-300,y:sy-140,w:600,h:280});R.fim=Math.max(R.fim,s0+0.3);
+     logo(R,90,1450,190,R.fim);
+     if(d.nota){const en=E(R,R.fim,0.4);setFont(cx,700,28);cx.globalAlpha=en;cx.fillStyle=P.sec;const tw=Math.min(cx.measureText(d.nota).width,520);cx.fillText(d.nota,990-tw,1478,520);cx.globalAlpha=1;R.boxes.push({name:"Nota",x:990-tw,y:1478,w:tw,h:32});}
+     legal(R,1552,P.sec);}},
+   {id:"cinetica",nome:"Tipografia cinética",grupo:"novo",uso:"O título entra palavra por palavra, enorme e em ritmo, e depois se monta inteiro com o destaque; sem foto.",
+    campos:["titulo","destaque","apoio","cta"],
+    padrao:{paleta:"eletrico",anim:"palavra",dur:6,caps:true,legal:true,titulo:"Imposto não se paga duas vezes",destaque:"duas vezes",apoio:"Na Reforma, o crédito do que a empresa já pagou abate o imposto da venda.",cta:"Entenda na legenda"},
+    ia:[{titulo:"Nota fiscal é proteção",destaque:"proteção",apoio:"Ela registra a venda e evita autuação."}],
+    draw(R){const {cx,d,P,t}=R;
+     const pal=(d.titulo||"").trim().split(/\s+/).filter(Boolean),por=Math.max(1,Math.ceil(pal.length/8)),blocos=[];for(let i=0;i<pal.length;i+=por)blocos.push(pal.slice(i,i+por).join(" "));
+     const passo=0.36,t1=0.15+blocos.length*passo,junto=R.A==="junto",fase1=!junto&&t<t1;
+     const hs=(()=>{const L0=layout(cx,d.titulo||"",{x:0,y:0,w:99999,align:"left",weight:900,px:10,lh:1});return hiSet(L0,d.destaque);})();
+     const fundo=fase1?Math.floor((t-0.15)/passo)%2:0;band(cx,0,H,fundo?P.bg2:P.bg1,fundo?P.bg1:P.bg2);
+     cx.strokeStyle=rgba(P.texto,0.06);cx.lineWidth=40;for(let i=0;i<5;i++){const o=((Math.min(t,R.dur)*120)+i*420)%(H+800)-400;cx.beginPath();cx.moveTo(-100,o);cx.lineTo(W+100,o-500);cx.stroke();}
+     if(fase1){const i=Math.max(0,Math.floor((t-0.15)/passo)),b=blocos[i]||"",lt=(t-0.15-i*passo)/passo;let k0=0;for(let j=0;j<i;j++)k0+=blocos[j].split(" ").length;const quente=b.split(" ").some((_,j)=>hs.has(k0+j));
+      let px=240;const txt=d.caps?b.toLocaleUpperCase("pt-BR"):b;setFont(cx,900,px);while(cx.measureText(txt).width>920&&px>90){px-=8;setFont(cx,900,px);}
+      const sc=0.7+0.3*backOut(Math.min(1,lt*3)),rot=(i%2?1:-1)*0.04*(1-Math.min(1,lt*3));cx.save();cx.translate(540,900);cx.rotate(rot);cx.scale(sc,sc);cx.fillStyle=quente?P.destaque:P.texto;cx.textAlign="center";cx.textBaseline="middle";cx.fillText(txt,0,0,960);cx.restore();cx.textAlign="left";cx.textBaseline="top";
+      R.boxes.push({name:"Título",x:60,y:900-px*0.6,w:960,h:px*1.2});}
+     const L=fit(cx,d.titulo,{x:90,y:380,w:900,align:"left",weight:900,caps:d.caps,lh:1.0},130,64,5,620);
+     const ef=junto?E(R,0,0.6):E(R,t1,0.45);if(ef>0){cx.save();cx.globalAlpha=Math.min(1,ef*1.4);const sc=1.08-0.08*ef;cx.translate(540,380+L.h/2);cx.scale(sc,sc);cx.translate(-540,-(380+L.h/2));
+       setFont(cx,L.weight,L.px);cx.textBaseline="top";L.words.forEach(w=>{cx.fillStyle=hs.has(w.k)?P.destaque:P.texto;cx.fillText(w.txt,w.x,w.y);});cx.restore();}
+     R.boxes.push({name:"Título",x:L.x,y:L.y,w:L.w,h:L.h});if(L.cut||L.wide)R.cortes.push("Título");
+     const e=(junto?0:t1)+0.5;R.fim=Math.max(R.fim,e);cx.fillStyle=P.destaque;cx.fillRect(90,380+L.h+30,260*E(R,e,0.4),12);
+     const A=fit(cx,d.apoio,{x:90,y:380+L.h+80,w:900,align:"left",weight:500,lh:1.25},38,28,3,150);const e2=drawText(R,A,{color:P.sec,start:e+0.1,step:0.04,name:"Apoio"});
+     cta(R,90,1446,460,92,e2);logo(R,790,1452,190,e2);legal(R,1552,P.sec);}},
+   {id:"postit",nome:"Post-its na parede",grupo:"novo",uso:"Até 4 lembretes em post-its coloridos que caem e grudam na parede, com o título em cima.",
+    campos:["titulo","destaque","itens","nota","cta"],
+    padrao:{paleta:"marinho",anim:"palavra",dur:6,caps:false,legal:true,titulo:"Lembretes para fechar o ano",destaque:"fechar o ano",itens:"Conferir o estoque\nRevisar o pró-labore\nSeparar os recibos\nPlanejar o regime do ano que vem",nota:"",cta:"Fale com a gente"},
+    ia:[{titulo:"Antes de contratar",itens:"Registro desde o primeiro dia\nExame admissional\nContrato assinado"}],
+    draw(R){const {cx,d,P,t}=R;
+     band(cx,0,H,P.bg2,P.bg1);cx.fillStyle=rgba(P.texto,0.05);for(let i=0;i<24;i++)for(let j=0;j<40;j++){if((i+j)%3)continue;cx.fillRect(i*48+12,j*48+12,4,4);}
+     const L=fit(cx,d.titulo,{x:90,y:300,w:900,align:"center",weight:800,caps:d.caps,lh:1.06},70,46,2,156);let e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.15,name:"Título"});
+     const its=linhas(d.itens).slice(0,4),n=its.length,cores=["#FFE77A","#FFB8C9","#A8E0FF","#B9F2A1"],tam=n===1?560:400,top=300+L.h+60;
+     const pos=n===1?[[540,top+tam/2+20]]:n===2?[[300,top+tam/2+40],[780,top+tam/2+80]]:n===3?[[300,top+tam/2+10],[780,top+tam/2+50],[540,top+tam*1.5+70]]:[[300,top+tam/2+10],[780,top+tam/2+40],[300,top+tam*1.5+50],[780,top+tam*1.5+80]];
+     its.forEach((it,i)=>{const [px,py]=pos[i],s=e+i*0.3,ei=E(R,s,0.5);const ang=[-0.05,0.04,0.03,-0.04][i];
+      const T=fit(cx,it,{x:px-tam/2+44,y:0,w:tam-88,align:"center",weight:700,lh:1.18},n===1?56:42,26,5,tam-130);
+      if(T.cut||T.wide)R.cortes.push("Itens");R.boxes.push({name:"Itens",x:px-tam/2,y:py-tam/2,w:tam,h:tam});R.fim=Math.max(R.fim,s+0.5);
+      if(ei<=0)return;cx.save();cx.globalAlpha=Math.min(1,ei*2);cx.translate(px,py-(1-backOut(ei))*120);cx.rotate(ang*(0.4+0.6*ei)+(1-ei)*0.25);const k=1.15-0.15*ei;cx.scale(k,k);
+      cx.shadowColor="rgba(0,0,0,.28)";cx.shadowBlur=26;cx.shadowOffsetY=14;cx.fillStyle=cores[i];cx.fillRect(-tam/2,-tam/2,tam,tam);cx.shadowColor="transparent";cx.shadowBlur=0;cx.shadowOffsetY=0;
+      cx.fillStyle="rgba(0,0,0,.06)";cx.fillRect(-tam/2,-tam/2,tam,40);
+      cx.fillStyle=P.chip;cx.beginPath();cx.arc(0,-tam/2+22,16,0,Math.PI*2);cx.fill();cx.fillStyle="rgba(255,255,255,.6)";cx.beginPath();cx.arc(-5,-tam/2+17,5,0,Math.PI*2);cx.fill();
+      setFont(cx,700,T.px);cx.fillStyle="#2A2A2A";cx.textBaseline="top";const oy=-T.h/2+18;T.words.forEach(w=>cx.fillText(w.txt,w.x-px,oy+w.y));cx.restore();});
+     if(d.nota){const en=E(R,R.fim,0.4);setFont(cx,600,26);cx.globalAlpha=en;cx.fillStyle=P.sec;cx.fillText(d.nota,90,1400,900);cx.globalAlpha=1;R.boxes.push({name:"Nota",x:90,y:1400,w:900,h:30});}
+     cta(R,90,1446,430,88,R.fim+0.1);logo(R,790,1450,190,1.6);legal(R,1552,P.sec);}}
+  ];
+  MAIS3.forEach(m=>{MOLDES.push(m);M[m.id]=m;});
   // "especialista" não pode aparecer na peça (não há título registrado): o molde passa a se chamar Palavra da equipe
   M.especialista.nome="Palavra da equipe";M.especialista.uso="Uma orientação curta assinada por alguém da equipe, com nome e categoria (contador, técnico) e o registro.";
 
@@ -586,12 +947,12 @@ const STORY_MOTOR = (() => {
 
 /* ================================================================== a tela: o Story animado na peça da Pauta (formato "story") */
 const SM = STORY_MOTOR;
-// os 24 moldes em 5 grupos (a galeria da peça)
-const STORY_GRUPOS = [["Prazos e agenda", ["prazo", "checklist", "data"]],
-  ["Notícias", ["noticias", "alerta", "atualizacao", "numero", "dados", "comparativo", "resumo"]],
-  ["Orientação e dúvidas", ["pergunta", "mito", "vocesabia", "lista", "preparada"]],
-  ["Pessoas e institucional", ["pessoa", "dupla", "cartao", "especialista", "festiva", "bastidores", "autoridade"]],
-  ["Comercial e eventos", ["solucoes", "convite"]]];
+// os 40 moldes em 5 grupos (a galeria da peça)
+const STORY_GRUPOS = [["Prazos e agenda", ["prazo", "checklist", "data", "notificacoes", "linhatempo", "calendario"]],
+  ["Notícias", ["noticias", "alerta", "atualizacao", "numero", "dados", "comparativo", "resumo", "telejornal", "numerogrande", "rosca", "cinetica"]],
+  ["Orientação e dúvidas", ["pergunta", "mito", "vocesabia", "lista", "preparada", "busca", "selo", "fotoicones", "istoouaquilo", "chat", "carimbo"]],
+  ["Pessoas e institucional", ["pessoa", "dupla", "cartao", "especialista", "festiva", "bastidores", "autoridade", "cartaopreto"]],
+  ["Comercial e eventos", ["solucoes", "convite", "cupom", "postit"]]];
 // os campos dos moldes (rótulo, tipo e dica); os exemplos do molde aparecem como "Ex.: …" no campo vazio
 const STORY_CAMPOS = {
   eyebrow:{rot:"Rótulo (acima do título)", tipo:"texto", max:40}, titulo:{rot:"Título", tipo:"area", max:140},
@@ -835,7 +1196,7 @@ function blocoStory(p, ed, travada){
   const st = storyDe(p), des = travada ? " disabled" : "", novo = !(p.story && typeof p.story === "object" && Object.keys(p.story).length);
   return `<section class="story-estudio" id="story-estudio" data-peca="${p.id}">
     <h3>Story animado</h3>
-    <p class="sub">Escolha um dos 24 moldes, escreva os textos e confira: a prévia mostra o Story como sai (1080 × 1920), com as faixas que o Instagram cobre marcadas.
+    <p class="sub">Escolha um dos ${SM.MOLDES.length} moldes, escreva os textos e confira: a prévia mostra o Story como sai (1080 × 1920), com as faixas que o Instagram cobre marcadas.
       Salve a peça e baixe o vídeo para postar nos Stories do Instagram e do Facebook pelo celular (a publicação automática dos Stories vem numa próxima versão).</p>
     <textarea name="story" id="story-dados" hidden${novo ? ' data-novo="1"' : ""}${des}>${h(JSON.stringify(st))}</textarea>
     <div class="story-grade">
@@ -845,7 +1206,7 @@ function blocoStory(p, ed, travada){
           <button class="btn peq sec" type="button" data-acao="story-tocar">▶ Com som</button>
           <label class="sub" style="margin:0"><input type="checkbox" id="story-ver-zonas"> Ver as faixas do Instagram</label></div></div>
       <div>
-        <details id="story-moldes"${p.story && Object.keys(p.story).length ? "" : " open"}><summary><b>Molde: <span id="story-molde-nome">${h(SM.M[st.molde].nome)}</span></b> (trocar: 24 moldes)</summary>
+        <details id="story-moldes"${p.story && Object.keys(p.story).length ? "" : " open"}><summary><b>Molde: <span id="story-molde-nome">${h(SM.M[st.molde].nome)}</span></b> (trocar: ${SM.MOLDES.length} moldes)</summary>
           <div class="story-filtro" role="group" aria-label="Grupos de moldes"><button class="chip" type="button" data-acao="story-grupo" data-grupo="" aria-pressed="true">Todos (24)</button>
             ${STORY_GRUPOS.map(([n, ids]) => `<button class="chip" type="button" data-acao="story-grupo" data-grupo="${h(n)}" aria-pressed="false">${h(n)} (${ids.length})</button>`).join("")}</div>
           <div class="story-galeria" id="story-galeria">${STORY_GRUPOS.flatMap(([n, ids]) => ids.map(id => `<button type="button" data-acao="story-molde" data-molde="${id}" data-grupo="${h(n)}"
@@ -1019,7 +1380,7 @@ const storyNoFeed = p => STORY_FEED_FORMATOS.includes(p.formato) && !["noticia",
    no apoio); o que passa do que o molde mostra vai para os cortes (a aprovação trava), nunca some calado. */
 const storyFeedComFoto = formato => ["foto", "carrossel_fotos"].includes(formato);
 const storyTemFoto = m => storyUsaFundo(m) || storyUsaPessoa(m);
-const STORY_ITENS_MAX = {lista:3, checklist:6, comparativo:3, solucoes:3, resumo:5, dados:6, preparada:4, autoridade:4, convite:4};
+const STORY_ITENS_MAX = {lista:3, checklist:6, comparativo:3, solucoes:3, resumo:5, dados:6, preparada:4, autoridade:4, convite:4, cartaopreto:3, fotoicones:3, notificacoes:4, linhatempo:6, cupom:5, chat:2, carimbo:4, postit:4};
 const storyFeedLigado = p => !!(p.story && typeof p.story === "object" && SM.M[p.story.molde]);
 // o molde sugerido no feed pelo tipo da peça (só moldes sem foto de pessoa); os textos de exemplo do molde não vão ao ar sem querer
 const STORY_FEED_SUGERIDO = {educativo:"vocesabia", comercial:"solucoes", captacao:"solucoes", bastidor:"bastidores", agenda:"resumo"};
@@ -1037,15 +1398,15 @@ function blocoEstiloArte(p, travada){
   const nFoto = Object.values(SM.M).filter(m => m.id !== "reelanim" && storyTemFoto(m)).length;
   return `<section class="story-estudio" id="story-estudio" data-feed="1" data-peca="${p.id}"${opc.comFoto ? ' data-com-foto="1"' : ""}${opc.agenda ? ' data-agenda="1"' : ""}>
     <h3>Estilo da arte</h3>
-    <p class="sub">O padrão do Radar ou um dos 24 moldes dos Stories, parado, em 1080 × 1350. A Chamada da arte e a Linha de apoio são o título e o apoio do molde${["carrossel", "carrossel_fotos"].includes(p.formato) ? "; os cartões saem no mesmo estilo" : ""}.
+    <p class="sub">O padrão do Radar ou um dos ${SM.MOLDES.length} moldes dos Stories, parado, em 1080 × 1350. A Chamada da arte e a Linha de apoio são o título e o apoio do molde${["carrossel", "carrossel_fotos"].includes(p.formato) ? "; os cartões saem no mesmo estilo" : ""}.
       A identificação legal vai na faixa branca de toda lâmina. A prévia é a da Arte, abaixo: o que aparece lá é o que se aprova e o que a agenda publica.</p>
     ${opc.comFoto ? `<p class="sub" id="estilo-com-foto">A foto da peça entra no lugar da foto do molde (de fundo ou da pessoa, em moldura), sem mexer no rosto; a linha das pessoas vai logo acima da faixa legal. Aparecem só os ${nFoto} moldes com lugar para foto.</p>` : ""}
     ${opc.agenda ? `<p class="sub" id="estilo-agenda">Agenda da semana: as Informações conferidas vão nos itens do molde (um por linha; no molde sem itens, no apoio). O que não couber trava a aprovação, como no padrão.</p>` : ""}
     <textarea name="story" id="story-dados" hidden${des}>${ligado ? h(JSON.stringify({...st, feed:true})) : ""}</textarea>
     <div><label for="estilo-tipo">Estilo</label><select id="estilo-tipo"${des}><option value=""${ligado ? "" : " selected"}>Padrão do Radar</option>
-      <option value="molde"${ligado ? " selected" : ""}>Um dos 24 moldes</option></select></div>
+      <option value="molde"${ligado ? " selected" : ""}>Um dos ${SM.MOLDES.length} moldes</option></select></div>
     <div id="estilo-corpo"${ligado ? "" : " hidden"}>
-      <details id="story-moldes"${ligado ? "" : " open"}><summary><b>Molde: <span id="story-molde-nome">${h(SM.M[st.molde].nome)}</span></b> (trocar: 24 moldes)</summary>
+      <details id="story-moldes"${ligado ? "" : " open"}><summary><b>Molde: <span id="story-molde-nome">${h(SM.M[st.molde].nome)}</span></b> (trocar: ${SM.MOLDES.length} moldes)</summary>
         <div class="story-filtro" role="group" aria-label="Grupos de moldes"><button class="chip" type="button" data-acao="story-grupo" data-grupo="" aria-pressed="true">Todos (24)</button>
           ${STORY_GRUPOS.map(([n, ids]) => `<button class="chip" type="button" data-acao="story-grupo" data-grupo="${h(n)}" aria-pressed="false">${h(n)} (${ids.length})</button>`).join("")}</div>
         <div class="story-galeria" id="story-galeria">${STORY_GRUPOS.flatMap(([n, ids]) => ids.map(id => `<button type="button" data-acao="story-molde" data-molde="${id}" data-grupo="${h(n)}"
@@ -1159,7 +1520,7 @@ async function storyLaminaPreparar(l, larg, alt, topo = 0){
 /* Os moldes que pedem um dado próprio que a notícia não tem (a data e os dias que faltam, o veredito, o antes e o agora, a data do
    convite, a resposta) ficam de fora da notícia: sem ele, a lâmina sairia com "Faltam 0 dias", o carimbo "Mito" ou caixas vazias.
    Continuam na Pauta e nos Stories, onde esses campos são preenchidos. */
-const STORY_NOTICIA_FORA = ["prazo", "mito", "atualizacao", "convite", "pergunta", "numero"];      // v0.148.2: e o Número em destaque (sem o número, só o “%”)
+const STORY_NOTICIA_FORA = ["prazo", "mito", "atualizacao", "convite", "pergunta", "numero", "numerogrande", "calendario", "rosca", "chat"];      // v0.148.2: e o Número em destaque (sem o número, só o “%”)
 const storyMoldeNaNoticia = id => !!SM.M[id] && id !== "reelanim" && !STORY_NOTICIA_FORA.includes(id);
 const estiloRedeDe = id => {
   const x = (typeof E === "object" && E.estiloRede || {})[id], m = x && storyMoldeNaNoticia(x.molde) ? SM.M[x.molde] : null;
