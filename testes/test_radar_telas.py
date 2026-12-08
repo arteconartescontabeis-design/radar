@@ -14917,9 +14917,9 @@ def test_estilo_da_arte_na_agenda_na_foto_e_no_carrossel_de_fotos_v148(pagina, p
     pagina.select_option("#estilo-tipo", "molde")
     pagina.wait_for_selector("#estilo-corpo:not([hidden])")
     assert json.loads(pagina.input_value("#story-dados"))["molde"] == "pessoa"
-    assert pagina.locator("#story-galeria [data-acao=story-molde]:not([hidden])").count() == 13
+    assert pagina.locator("#story-galeria [data-acao=story-molde]:not([hidden])").count() == 18   # v0.157.0: +5 com foto
     pagina.click("[data-acao=story-grupo][data-grupo='']")            # o filtro dos grupos não traz de volta os moldes sem foto
-    assert pagina.locator("#story-galeria [data-acao=story-molde]:not([hidden])").count() == 13
+    assert pagina.locator("#story-galeria [data-acao=story-molde]:not([hidden])").count() == 18
     assert pagina.locator("#story-campos [data-story-foto=fundo]").count() == 0
     pagina.wait_for_function(ARTES_PRONTAS)
     assert pagina.inner_text("#peca-artes-avisos").strip() == ""
