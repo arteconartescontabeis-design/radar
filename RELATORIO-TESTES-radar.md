@@ -1,4 +1,10 @@
-# Radar Artecon — Relatório de testes (v0.158.0)
+# Radar Artecon — Relatório de testes (v0.159.0)
+
+**v0.159.0 — A Animação do texto na Foto única e no Carrossel da notícia (só tela)**
+(09/12/2026): `test_arte_banco.py` — com um molde na Foto única, a Animação do texto aparece com as 12 opções e começa na do molde;
+escolher a Faixa que varre muda o nome do que vai, o estilo da lâmina (a capa e o vídeo) e o das miniaturas e é gravada no banco
+(radar_conteudos.arte.estilo.anim); trocar de molde mantém a animação; recarregar a mantém; o Reel começa com ela; no Padrão do Radar
+não há animação a escolher.
 
 **v0.158.0 — 12 animações do texto e os itens digitados (só tela)**
 (08/12/2026): `test_arte_banco.py` — a Animação do texto tem as 12 opções na ordem; no Foto + cartão, cada animação nova muda o meio

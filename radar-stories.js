@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.158.0";
+const STORY_VERSAO = "0.159.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -1550,13 +1550,14 @@ const STORY_NOTICIA_FORA = ["prazo", "mito", "atualizacao", "convite", "pergunta
 const storyMoldeNaNoticia = id => !!SM.M[id] && id !== "reelanim" && !STORY_NOTICIA_FORA.includes(id);
 const estiloRedeDe = id => {
   const x = (typeof E === "object" && E.estiloRede || {})[id], m = x && storyMoldeNaNoticia(x.molde) ? SM.M[x.molde] : null;
-  return m ? {molde:m.id, paleta:SM.PAL[x.paleta] ? x.paleta : m.padrao.paleta, caps:!!x.caps} : null;     // v0.150.0: + o título em maiúsculas
+  return m ? {molde:m.id, paleta:SM.PAL[x.paleta] ? x.paleta : m.padrao.paleta, caps:!!x.caps,             // v0.150.0: + o título em maiúsculas
+    ...(SM.ANIM[x.anim] ? {anim:x.anim} : {})} : null;                                                 // v0.159.0: + a animação do texto (sem ela, a do molde)
 };
 /* O estilo no formato da lâmina (storyLamina). v0.154.0: com a notícia (c), os campos próprios do molde (o rótulo, as palavras em destaque, os
    itens, a fonte, as colunas…) vêm preenchidos com ela (arteCampos); sem a notícia (o reel da Pauta), vazios como antes. */
 const estiloDaNoticia = (est, c = null) => {
   const m = SM.M[est.molde], campos = c ? arteCampos(c, m) : {};
-  return {molde:est.molde, d:storyDados(m, {...campos, paleta:est.paleta, cta:"nenhum", caps:!!est.caps}, true), fotos:{pessoa:null, fundo:null}};
+  return {molde:est.molde, d:storyDados(m, {...campos, paleta:est.paleta, cta:"nenhum", caps:!!est.caps, ...(SM.ANIM[est.anim] ? {anim:est.anim} : {})}, true), fotos:{pessoa:null, fundo:null}};
 };
 /* ---------------------------------------------------------------- v0.154.0: o molde preenchido com a própria notícia */
 /* Antes só o título (e o apoio, se escrito) iam ao molde: os itens do Checklist, as barras dos Dados, o rótulo, o destaque e a fonte ficavam
@@ -1694,7 +1695,10 @@ function blocoArteB(c, imagem, ed){
       ${moldes.map(m => `<button type="button" data-acao="arte-molde" data-id="${id}" data-molde="${m}" aria-pressed="${est?.molde === m}"><canvas width="180" height="320" data-arte-mini="${m}" aria-hidden="true"></canvas>${h(SM.M[m].nome)}</button>`).join("")}
     </div>
     ${est ? `<div class="arte-cores"><label for="arte-paleta-${id}">Cores</label><select id="arte-paleta-${id}" class="arte-paleta" data-id="${id}">${Object.entries(SM.PAL).map(([k, p]) =>
-      `<option value="${k}"${k === est.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>` : ""}
+      `<option value="${k}"${k === est.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>
+    <div class="arte-cores"><label for="arte-anim-${id}">Animação do texto</label><select id="arte-anim-${id}" class="arte-anim" data-id="${id}">${Object.entries(SM.ANIM).map(([k, n]) =>
+      `<option value="${k}"${k === (est.anim || SM.M[est.molde].padrao.anim) ? " selected" : ""}>${h(n)}</option>`).join("")}</select></div>
+    <p class="sub arte-anim-nota">A animação aparece na prévia, nas miniaturas e no vídeo 4:5; o post publicado pelo Radar leva o quadro final.</p>` : ""}
     ${blocoTextosArte(c, est, formato === "carrossel", ed)}`}
     </div>${arteLadoB(c, imagem, formato, est)}</div></div>`;
 }
@@ -1709,7 +1713,8 @@ function arteNomeB(c){
   const canal = arteCanal(), formato = arteFormatoDe(c), est = estiloRedeDe(c.id);
   if(canal === "site") return "Site · a imagem da publicação, sem molde";
   if(formato === "reel"){ const cfg = reelArteCfg(c); return `${ARTE_CANAIS[canal]} · Molde ${SM.M[cfg.molde].nome} · Reel de ${cfg.dur} s`; }
-  return `${ARTE_CANAIS[canal]} · ${est ? "Molde " + SM.M[est.molde].nome : "Padrão do Radar"} · ${formato === "carrossel" ? `carrossel de ${cartoesDoKit(c).length + 1}` : "foto única"}`;
+  return `${ARTE_CANAIS[canal]} · ${est ? "Molde " + SM.M[est.molde].nome : "Padrão do Radar"} · ${formato === "carrossel" ? `carrossel de ${cartoesDoKit(c).length + 1}` : "foto única"}`
+    + (est ? ` · ${SM.ANIM[est.anim || SM.M[est.molde].padrao.anim]}` : "");                                // v0.159.0: e a animação do texto
 }
 const arteSomB = c => { const cfg = reelArteCfg(c); return `${STORY_MUSICAS[cfg.musica] === "Sem música" ? "Sem música" : "Música: " + STORY_MUSICAS[cfg.musica].toLowerCase()} · ${STORY_VOZES[cfg.voz]} · ${SM.ANIM[cfg.anim] || ""}`; };
 function arteLadoB(c, imagem, formato, est){
@@ -1775,7 +1780,7 @@ function reelArteCfg(c){
   const x = (E.reelArte || {})[c.id] || {}, base = estiloRedeDe(c.id);
   const m = SM.M[storyMoldeNaNoticia(x.molde) ? x.molde : base?.molde || ESTILO_REDE_INICIAL(c)];
   const dur = Math.min(15, Math.max(4, Math.round(Number(x.dur) || m.padrao.dur)));
-  return {molde:m.id, paleta:SM.PAL[x.paleta] ? x.paleta : base?.paleta || m.padrao.paleta, anim:SM.ANIM[x.anim] ? x.anim : m.padrao.anim, dur,
+  return {molde:m.id, paleta:SM.PAL[x.paleta] ? x.paleta : base?.paleta || m.padrao.paleta, anim:SM.ANIM[x.anim] ? x.anim : base?.anim || m.padrao.anim, dur,
     musica:STORY_MUSICAS[x.musica] ? x.musica : "calma", voz:STORY_VOZES[x.voz] ? x.voz : "nenhuma",
     zoom:m.campos.includes("zoom") ? (x.zoom ?? !!m.padrao.zoom) : false, efeito:m.campos.includes("efeito") ? (x.efeito ?? !!m.padrao.efeito) : false,
     caps:x.caps ?? !!base?.caps};
@@ -1916,7 +1921,7 @@ document.addEventListener("change", ev => {
 function arteMini(c, m, est){
   const tx = typeof textosDaArte === "function" ? textosDaArte(c) : {titulo:c.titulo || "", apoio:""};
   const d = storyDados(m, {...arteCampos(c, m), titulo:storyCortar(tx.titulo, STORY_CAMPOS.titulo.max), apoio:storyCortar(tx.apoio, STORY_CAMPOS.apoio.max),
-    paleta:est?.paleta || m.padrao.paleta, caps:!!est?.caps, cta:"nenhum"}, true);
+    paleta:est?.paleta || m.padrao.paleta, caps:!!est?.caps, cta:"nenhum", ...(SM.ANIM[est?.anim] ? {anim:est.anim} : {})}, true);
   if("pessoa" in d) d.pessoa = m.padrao.pessoa || d.pessoa;
   return {molde:m.id, d, fotos:{}};
 }
@@ -2087,7 +2092,7 @@ function redesenharArteB(id){
 }
 STORY.acoes["arte-molde"] = el => {
   const id = Number(el.dataset.id), m = SM.M[el.dataset.molde], atual = estiloRedeDe(id);
-  if(m && storyMoldeNaNoticia(m.id)) (E.estiloRede ||= {})[id] = {molde:m.id, paleta:atual?.paleta || m.padrao.paleta, caps:!!atual?.caps};
+  if(m && storyMoldeNaNoticia(m.id)) (E.estiloRede ||= {})[id] = {molde:m.id, paleta:atual?.paleta || m.padrao.paleta, caps:!!atual?.caps, ...(atual?.anim ? {anim:atual.anim} : {})};
   else if(E.estiloRede) delete E.estiloRede[id];
   arteVerRede(); redesenharArteB(id);
 };
@@ -2124,11 +2129,12 @@ document.addEventListener("input", ev => {
 });
 document.addEventListener("toggle", ev => { if(ev.target?.matches?.("details.arte-textos-b")) (E.arteTextosAberto ||= {})[ev.target.id.replace("arte-textos-", "")] = ev.target.open; }, true);
 document.addEventListener("change", ev => {
-  const t = ev.target; if(!t?.matches?.(".arte-formato, .arte-paleta, .arte-caps")) return;
+  const t = ev.target; if(!t?.matches?.(".arte-formato, .arte-paleta, .arte-caps, .arte-anim")) return;
   const id = Number(t.dataset.id);
   if(t.matches(".arte-caps")){ const est = estiloRedeDe(id), d = (E.conteudoDados || {})[id]; if(!est || !d) return;
     E.estiloRede[id] = {...est, caps:t.checked}; desenharLaminasArteB(id, d.c, d.capa).catch(() => {}); return; }
-  if(t.matches(".arte-formato")){ (E.formatoRede ||= {})[id] = t.value; arteVerRede(); }
+  if(t.matches(".arte-anim")){ const est = estiloRedeDe(id); if(est && SM.ANIM[t.value]) E.estiloRede[id] = {...est, anim:t.value}; }      // v0.159.0
+  else if(t.matches(".arte-formato")){ (E.formatoRede ||= {})[id] = t.value; arteVerRede(); }
   else { const est = estiloRedeDe(id); if(est) E.estiloRede[id] = {...est, paleta:t.value}; }
   redesenharArteB(id);
 });

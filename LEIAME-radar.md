@@ -1,4 +1,4 @@
-# Radar Artecon — v0.158.0
+# Radar Artecon — v0.159.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,9 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.159.0 **põe a Animação do texto também na Foto única e no Carrossel da notícia** (antes só o Reel tinha): a prévia, as
+miniaturas e o vídeo 4:5 seguem a escolha, gravada com a arte. Só a tela.
 
 A v0.158.0 **traz 12 animações do texto (eram 5)** — a faixa que varre, o pulo e a linha por linha subindo, como nos vídeos de
 modelo, e a marca-texto, o desfoque, a letra por letra e o embaralhar — e digita os itens, o botão e o contato. Só a tela.
@@ -3389,6 +3392,12 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.158.0 para a v0.159.0** (**só a tela**). Supõe a v0.158.0 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: num assunto com imagem, bloco 3 (Arte), Foto única num molde — ao lado das Cores, a Animação do texto; escolha o Pulo e
+   veja a capa da prévia e as miniaturas mudarem; recarregue: a escolha continua.
 
 **Da v0.157.0 para a v0.158.0** (**só a tela**). Supõe a v0.157.0 instalada:
 

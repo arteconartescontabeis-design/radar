@@ -475,3 +475,37 @@ def test_as_12_animacoes_do_texto_e_os_itens_digitados_v158(pagina, pauta):
     pagina.check(f"#arte-b-{c} .arte-formato[value=reel]")
     pagina.wait_for_selector(f"#arte-reel-{c}")
     assert pagina.locator(f"#arte-reel-{c} select[id*=anim] option").count() == 12
+
+
+def test_animacao_do_texto_na_foto_unica_e_no_carrossel_da_noticia_v159(pagina, pauta):
+    """v0.159.0: na notícia, a Animação do texto (as 12) também na Foto única e no Carrossel, ao lado das cores — antes só o Reel tinha a
+    escolha. Vale para a capa animada da prévia, as miniaturas e o vídeo 4:5; fica gravada com a arte (radar_conteudos.arte.estilo.anim),
+    volta depois de recarregar, passa de um molde para outro e é a animação inicial do Reel. Sem escolher, vale a do molde."""
+    c = _assunto_com_arte(pagina, pauta)
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="checklist"]')
+    pagina.wait_for_selector(f"#arte-anim-{c}")
+    assert pagina.locator(f"#arte-anim-{c} option").count() == 12
+    assert pagina.input_value(f"#arte-anim-{c}") == "palavra"                                   # a do molde
+    pagina.select_option(f"#arte-anim-{c}", "faixa")
+    pagina.wait_for_function(f"() => document.querySelector('#arte-previa-nome-{c}')?.textContent.includes('Faixa que varre')")
+    assert pagina.evaluate(f"() => estiloRedeDe({c}).anim") == "faixa"
+    assert pagina.evaluate(f"() => estiloDaNoticia(estiloRedeDe({c}), E.conteudoDados[{c}].c).d.anim") == "faixa"   # a lâmina, a capa e o vídeo
+    assert pagina.evaluate(f"() => arteMini(E.conteudoDados[{c}].c, SM.M.lista, estiloRedeDe({c})).d.anim") == "faixa"  # as miniaturas
+    arte = _arte_no_banco(pauta, c, lambda a: (a or {}).get("estilo", {}).get("anim") == "faixa")
+    assert arte["estilo"] == {"molde": "checklist", "paleta": pagina.evaluate(f"() => estiloRedeDe({c}).paleta"), "caps": False, "anim": "faixa"}
+    # outro molde mantém a animação; depois de recarregar, continua
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="lista"]')
+    pagina.wait_for_function(f"() => estiloRedeDe({c})?.molde === 'lista'")
+    assert pagina.input_value(f"#arte-anim-{c}") == "faixa"
+    _arte_no_banco(pauta, c, lambda a: (a or {}).get("estilo", {}).get("molde") == "lista")
+    _reabrir(pagina, c)
+    pagina.wait_for_selector(f"#arte-anim-{c}")
+    assert pagina.input_value(f"#arte-anim-{c}") == "faixa"
+    # o Reel começa com a animação escolhida
+    pagina.check(f"#arte-b-{c} .arte-formato[value=reel]")
+    pagina.wait_for_selector(f"#arte-reel-{c}")
+    assert pagina.input_value(f"#arte-reel-anim-{c}") == "faixa"
+    # no Padrão do Radar não há animação a escolher
+    pagina.check(f"#arte-b-{c} .arte-formato[value=foto]")
+    pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde=""]')
+    pagina.wait_for_selector(f"#arte-anim-{c}", state="detached")
