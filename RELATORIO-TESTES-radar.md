@@ -1,4 +1,16 @@
-# Radar Artecon — Relatório de testes (v0.159.0)
+# Radar Artecon — Relatório de testes (v0.160.0)
+
+**v0.160.0 — Correções da análise de 09/12: a animação na prévia, a imagem do vídeo no Reel e o bloco aberto na tela (só tela)**
+(09/12/2026): `test_ajustes_v160.py` — (1) a prévia da Arte repete só a entrada (o ciclo da capa menor que a duração do molde, o das
+miniaturas até 15 s), há o ▶ Ver a animação e, sem “reduzir movimento”, nenhum aviso; trocar a animação faz a capa nova mudar de quadro
+logo. Com “reduzir movimento”: o aviso, a capa parada no fim; escolher a Faixa que varre toca a entrada; passado o “uma vez”, o laço para
+no mesmo quadro final; o ▶ toca de novo. No Reel da Pauta, com “reduzir movimento”: o aviso na seção 2, a prévia parada, escolher o
+Pulo toca, depois para; o Repetir toca de novo. (2) Abrir pelo título os blocos Arte, Texto, Legendas e Fonte do assunto e as 4 seções
+do Reel deixa o bloco aberto com o topo na tela (até 60% da altura); fechar não rola. (3) No Reel da Pauta, seção 4: o vídeo HEVC
+(gerado na hora) mostra o aviso com o HEVC e o Corretor de vídeo, e “Usar este quadro” recusa; a foto PNG aparece no lugar do vídeo e
+vira a foto da pessoa (radar_imagens, 320 × 400); um arquivo que não é imagem avisa (HEIC); sem o vídeo corrigido, “Usar o vídeo
+enviado ao Corretor” explica; com ele (a função e o armazenamento simulados), pede a prévia uma vez, abre o vídeo e o quadro do segundo
+1 vira o fundo (360 × 640). `test_arte_banco.py`: com “reduzir movimento”, a capa fica no quadro final (o canvas existe, o laço não roda).
 
 **v0.159.0 — A Animação do texto na Foto única e no Carrossel da notícia (só tela)**
 (09/12/2026): `test_arte_banco.py` — com um molde na Foto única, a Animação do texto aparece com as 12 opções e começa na do molde;

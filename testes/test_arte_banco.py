@@ -388,7 +388,8 @@ def test_com_reduzir_movimento_a_arte_fica_parada_v156(pagina, pauta):
     pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="checklist"]')
     pagina.wait_for_function(f"() => {{ const i = document.querySelector('#arte-laminas-{c} img.peca-arte'); return i && !i.dataset.pendente; }}")
     pagina.wait_for_timeout(500)
-    assert pagina.locator(f"#arte-laminas-{c} canvas.arte-anim").count() == 0
+    # v0.160.0: o canvas fica (no quadro final, igual à lâmina), para o ▶ Ver a animação tocar; o laço não roda
+    pagina.wait_for_selector(f"#arte-laminas-{c} canvas.arte-anim", state="attached")
     assert pagina.evaluate("() => ARTE_ANIM.raf") == 0
 
 

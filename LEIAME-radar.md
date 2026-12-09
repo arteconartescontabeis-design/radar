@@ -1,4 +1,4 @@
-# Radar Artecon — v0.159.0
+# Radar Artecon — v0.160.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,11 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.160.0 **corrige os três pontos da análise de 09/12**: a animação escolhida aparece na prévia (a entrada repete a cada poucos
+segundos, o ▶ Ver a animação e, com “reduzir movimento” no computador, a escolha toca uma vez); o Reel da Pauta avisa quando o vídeo não
+abre (HEVC do iPhone), aceita uma foto no lugar e usa o vídeo do Corretor de vídeo; e abrir um bloco pelo título leva o bloco para a
+tela. Só a tela.
 
 A v0.159.0 **põe a Animação do texto também na Foto única e no Carrossel da notícia** (antes só o Reel tinha): a prévia, as
 miniaturas e o vídeo 4:5 seguem a escolha, gravada com a arte. Só a tela.
@@ -3392,6 +3397,15 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.159.0 para a v0.160.0** (**só a tela**). Supõe a v0.159.0 instalada:
+
+1. Publique o `index.html` com os demais `.js` (inclusive o `radar-stories.js`) e aperte **Ctrl+F5**. Não muda o banco nem as funções.
+2. Confira: (a) num assunto com imagem, bloco 3 (Arte), Foto única num molde — troque a Animação do texto e veja a capa da prévia
+   tocar a entrada em seguida; o ▶ Ver a animação toca de novo; (b) com o bloco 2 (Texto) aberto, clique no título do bloco 3 (Arte):
+   o bloco vem para a tela; (c) numa peça de Reel, seção 4 (Foto e conferências): escolha um vídeo .MOV do iPhone (aparece o aviso, se
+   o navegador não o ler), envie uma foto e use como foto da pessoa; com o vídeo pronto no Corretor, “Usar o vídeo enviado ao Corretor
+   de vídeo” abre o vídeo para tirar o quadro.
 
 **Da v0.158.0 para a v0.159.0** (**só a tela**). Supõe a v0.158.0 instalada:
 

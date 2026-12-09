@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.159.0";
+const STORY_VERSAO = "0.160.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -1092,6 +1092,15 @@ function storyLegal(){
   const crc = ident("crc"); const crcTxt = crc ? (typeof crcFormatado === "function" && crcFormatado(crc)) || crc : "";
   return [ident("empresa"), crcTxt].filter(Boolean).join(" · ");
 }
+/* v0.160.0: com "reduzir movimento" ligado no sistema (acessibilidade do Windows, do Mac ou do celular), as prévias ficam paradas no
+   quadro final — e quem escolhia a animação do texto não via diferença nenhuma. Agora, escolher a animação (ou ▶ Ver a animação / Repetir)
+   toca a entrada uma vez, mesmo assim; o resto continua parado. */
+let STORY_MOVER_ATE = 0;
+const storyReduzMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const storyParado = () => storyReduzMovimento() && performance.now() > STORY_MOVER_ATE;
+const storyMoverUmaVez = (seg = 10) => { STORY_MOVER_ATE = performance.now() + seg * 1000; };
+const storyNotaMovimento = () => storyReduzMovimento() ? `<p class="sub nota-movimento">O seu computador está com “reduzir movimento” ligado (acessibilidade):
+  as prévias ficam paradas no quadro final. Escolher a animação ou apertar ▶ toca a entrada uma vez.</p>` : "";
 function desenharStory(canvas, st, t){
   const m = SM.M[st.molde], cx = canvas.getContext("2d"), k = canvas.width / SM.W;
   cx.setTransform(k, 0, 0, k, 0, 0); cx.globalAlpha = 1; cx.shadowBlur = 0; cx.shadowColor = "transparent"; cx.textBaseline = "top"; cx.textAlign = "left";
@@ -1174,7 +1183,7 @@ function storyEstilo(){
   .story-filtro{display:flex;flex-wrap:wrap;gap:6px}
   .story-confs{list-style:none;padding:0;margin:8px 0}.story-confs li{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--linha);font-size:.88rem}
   .story-confs i{font-style:normal;font-weight:800;width:20px;text-align:center}.story-confs .ok i{color:#1E7B34}.story-confs .warn i{color:#A86A00}.story-confs .err i{color:var(--vermelho)}
-  #reel-video-ver:not([hidden]){display:block}#reel-quadro{max-width:100%;box-sizing:border-box;overflow:hidden}
+  #reel-video-ver:not([hidden]),#reel-foto-ver:not([hidden]){display:block}#reel-quadro{max-width:100%;box-sizing:border-box;overflow:hidden}
   #moldes-previa .story-galeria{display:flex;overflow-x:auto;gap:8px;padding-bottom:6px}#moldes-previa .story-galeria button{flex:0 0 92px}
   #moldes-previa .peca-artes img.peca-arte{max-width:min(100%,420px)}
   #rede-estilo{min-width:0;max-width:100%;box-sizing:border-box}#rede-estilo select{max-width:100%;width:100%;box-sizing:border-box}#rede-estilo details{min-width:0}
@@ -1263,7 +1272,7 @@ async function montarStory(p, ctx){
     if(!STORY_ATIVO || STORY_ATIVO.vez !== vez || !document.body.contains(cv)) return;
     const a = STORY_ATIVO, dur = +a.st.d.dur + 1.2; let t = (now - a.t0) / 1000;
     if(t > dur){ a.t0 = now; t = 0; }
-    desenharStory(cv, a.st, matchMedia("(prefers-reduced-motion: reduce)").matches ? +a.st.d.dur : t);
+    desenharStory(cv, a.st, storyParado() ? +a.st.d.dur : t);
     requestAnimationFrame(passo);
   };
   requestAnimationFrame(passo);
@@ -1298,6 +1307,7 @@ function storyLerCampo(el){
   const d = {...a.st.d, [k]:el.type === "checkbox" ? el.checked : el.value};
   a.st = {...a.st, d:storyDados(m, d, false)};
   if(k === "dur" || k === "anim") a.t0 = performance.now();
+  if(k === "anim") storyMoverUmaVez();                                       // v0.160.0
   storyAtualizar();
   const mini = document.querySelector(`[data-story-mini="${a.st.molde}"]`); if(mini) desenharStory(mini, a.st, +a.st.d.dur + 2);
 }
@@ -1330,7 +1340,7 @@ const STORY = {
       storyAtualizar(); },
     "story-grupo": el => { document.querySelectorAll("[data-acao=story-grupo]").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
       document.querySelectorAll("#story-galeria [data-acao=story-molde]").forEach(b => { b.hidden = !!b.dataset.semFoto || (!!el.dataset.grupo && b.dataset.grupo !== el.dataset.grupo); }); },
-    "story-repetir": () => { if(STORY_ATIVO) STORY_ATIVO.t0 = performance.now(); },
+    "story-repetir": () => { if(STORY_ATIVO){ storyMoverUmaVez(); STORY_ATIVO.t0 = performance.now(); } },
     "story-png": el => { const a = storyPodeBaixar(el), cv = document.createElement("canvas"); cv.width = SM.W; cv.height = SM.H;
       desenharStory(cv, a.st, +a.st.d.dur + 3);
       return new Promise(ok => cv.toBlob(b => { storyBaixar(b, storyNomeArquivo(a, "png")); recado("Imagem do Story baixada (1080 × 1920)."); ok(); }, "image/png")); },
@@ -1697,7 +1707,8 @@ function blocoArteB(c, imagem, ed){
     ${est ? `<div class="arte-cores"><label for="arte-paleta-${id}">Cores</label><select id="arte-paleta-${id}" class="arte-paleta" data-id="${id}">${Object.entries(SM.PAL).map(([k, p]) =>
       `<option value="${k}"${k === est.paleta ? " selected" : ""}>${h(p.nome)}</option>`).join("")}</select></div>
     <div class="arte-cores"><label for="arte-anim-${id}">Animação do texto</label><select id="arte-anim-${id}" class="arte-anim" data-id="${id}">${Object.entries(SM.ANIM).map(([k, n]) =>
-      `<option value="${k}"${k === (est.anim || SM.M[est.molde].padrao.anim) ? " selected" : ""}>${h(n)}</option>`).join("")}</select></div>
+      `<option value="${k}"${k === (est.anim || SM.M[est.molde].padrao.anim) ? " selected" : ""}>${h(n)}</option>`).join("")}</select>
+      <button class="btn peq sec" type="button" data-acao="arte-anim-ver" data-id="${id}">▶ Ver a animação</button></div>${storyNotaMovimento()}
     <p class="sub arte-anim-nota">A animação aparece na prévia, nas miniaturas e no vídeo 4:5; o post publicado pelo Radar leva o quadro final.</p>` : ""}
     ${blocoTextosArte(c, est, formato === "carrossel", ed)}`}
     </div>${arteLadoB(c, imagem, formato, est)}</div></div>`;
@@ -1816,7 +1827,7 @@ function blocoReelArte(c, imagem, ed){
       <div>
         <div class="grade">${sel("paleta", "Cores", Object.entries(SM.PAL).map(([k, p]) => [k, p.nome]), cfg.paleta)}
           ${sel("anim", "Animação do texto", Object.entries(SM.ANIM), cfg.anim)}
-          ${sel("dur", "Duração", durs, cfg.dur)}</div>
+          ${sel("dur", "Duração", durs, cfg.dur)}</div>${storyNotaMovimento()}
         <div class="grade">${sel("musica", "Música", Object.entries(STORY_MUSICAS), cfg.musica)}
           ${sel("voz", "Narração (lê o título e o apoio)", Object.entries(STORY_VOZES), cfg.voz)}</div>
         <div class="checks arte-reel-checks">${chk("caps", "Título em letras maiúsculas", cfg.caps)}
@@ -1872,7 +1883,7 @@ function reelArteAnimar(){
     if(!cv || !REEL_ARTE.st || (det && !det.open)){ REEL_ARTE.raf = 0; return; }
     if(!cv.offsetParent){ REEL_ARTE.raf = requestAnimationFrame(quadro); return; }        // v0.155.0: na aba Site o reel não aparece
     const dur = +REEL_ARTE.st.d.dur + 1.5, t = ((performance.now() - REEL_ARTE.t0) / 1000);
-    reelArteFundo(); desenharStory(cv, REEL_ARTE.st, matchMedia("(prefers-reduced-motion: reduce)").matches ? +REEL_ARTE.st.d.dur : t < 0 ? 0 : t % dur);
+    reelArteFundo(); desenharStory(cv, REEL_ARTE.st, storyParado() ? +REEL_ARTE.st.d.dur : t < 0 ? 0 : t % dur);
     REEL_ARTE.raf = requestAnimationFrame(quadro);
   };
   REEL_ARTE.raf = requestAnimationFrame(quadro);
@@ -1891,7 +1902,7 @@ function reelArteMudou(id, recomecar = true){
 Object.assign(STORY.acoes, {
   "arte-reel-molde": el => { const id = Number(el.dataset.id); if(!storyMoldeNaNoticia(el.dataset.molde)) return;
     const x = (E.reelArte ||= {})[id] ||= {}; x.molde = el.dataset.molde; delete x.anim; delete x.zoom; delete x.efeito; arteVerRede(); redesenharArteB(id); },
-  "arte-reel-repetir": () => { REEL_ARTE.t0 = performance.now(); },
+  "arte-reel-repetir": () => { storyMoverUmaVez(); REEL_ARTE.t0 = performance.now(); },
   "arte-reel-tocar": async el => { const id = Number(el.dataset.id), st = REEL_ARTE.id === id && REEL_ARTE.st; if(!st) return;
     if(!(await storyTocar(st.d, () => storySomDoStory(st, t => recado(t)), () => REEL_ARTE.id === id && !!REEL_ARTE.st, t0 => { REEL_ARTE.t0 = t0; })))
       recado("Escolha a música ou a narração para ouvir o reel com som.", "aviso"); },
@@ -1914,6 +1925,7 @@ document.addEventListener("change", ev => {
   const id = Number(t.dataset.id), x = (E.reelArte ||= {})[id] ||= {}, k = t.dataset.campo;
   x[k] = t.type === "checkbox" ? t.checked : k === "dur" ? Number(t.value) : t.value;
   if(!x.molde) x.molde = reelArteCfg((E.conteudoDados || {})[id]?.c || {id}).molde;
+  if(k === "anim") storyMoverUmaVez();                                       // v0.160.0
   reelArteMudou(id, ["anim", "dur", "zoom", "efeito"].includes(k));
 });
 /* v0.154.0: a amostra de um molde na galeria já com a notícia (o título da arte, o apoio e os campos do molde), como vai ao ar; as fotos
@@ -1991,7 +2003,10 @@ async function montarPreviaBArte(){
    quadros por segundo, só no que está à vista (bloco aberto, aba da rede, dentro da galeria e da tela); com "reduzir movimento" no
    sistema, tudo fica parado no quadro final. O ciclo: a entrada, o quadro final por 2 s, e de novo. */
 const ARTE_ANIM = {raf:0, capa:null, minis:[], t0:performance.now(), ultimo:0};
-const arteParado = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const arteParado = () => storyParado();
+/* v0.160.0: a prévia repete só a entrada (até o último elemento entrar, + 1 s), e não a duração inteira do vídeo: a troca da animação
+   aparece em seguida, a cada 3 a 5 s (antes, a entrada durava 1 s e o quadro ficava parado 6 a 8 s) */
+const arteEntrada = (R, dur) => R && !R.erro && R.fim > 0 ? Math.min(dur, R.fim + 1) : dur;
 const arteCiclo = (agora, t0, dur) => { const t = ((agora - t0) / 1000) % (dur + 2); return Math.min(t, dur + 1); };
 function arteVisivel(el){
   const det = el.closest("details"); if((det && !det.open) || !el.offsetParent) return false;
@@ -2006,6 +2021,7 @@ function arteAnimar(){
     if(ARTE_ANIM.capa && !ARTE_ANIM.capa.cv.isConnected) ARTE_ANIM.capa = null;
     ARTE_ANIM.minis = ARTE_ANIM.minis.filter(x => x.cv.isConnected);
     if(!ARTE_ANIM.capa && !ARTE_ANIM.minis.length) return;
+    if(arteParado()){ const c = ARTE_ANIM.capa; if(c) c.desenhar(c.dur + 2); for(const x of ARTE_ANIM.minis) x.desenhar(x.dur + 2); return; }   // v0.160.0: acabou o "uma vez"
     if(agora - ARTE_ANIM.ultimo >= 66){
       ARTE_ANIM.ultimo = agora;
       const c = ARTE_ANIM.capa; if(c && arteVisivel(c.cv)) c.desenhar(arteCiclo(agora, c.t0, c.dur));
@@ -2017,7 +2033,7 @@ function arteAnimar(){
 }
 /* uma miniatura: o quadro final na hora (como antes) e, depois, a animação no laço */
 function arteMiniRegistrar(cv, desenhar, dur){
-  desenhar(dur + 2);
+  const R = desenhar(dur + 2); dur = arteEntrada(R, dur);
   ARTE_ANIM.minis = ARTE_ANIM.minis.filter(x => x.cv !== cv && x.cv.isConnected); ARTE_ANIM.minis.push({cv, desenhar, dur});
   arteAnimar();
 }
@@ -2033,8 +2049,7 @@ async function arteMinisAnimadas(box, d, est){
   }
 }
 /* a capa da prévia: um canvas por cima do desenho do molde na lâmina (a faixa legal e a foto continuam as da lâmina pronta) */
-async function arteCapaAnimada(img, l, g, id, vez){
-  if(arteParado()) return;
+async function arteCapaAnimada(img, l, g, id, vez){          // v0.160.0: também com "reduzir movimento" (parada no fim; o ▶ toca)
   const larg = 432, k = larg / 1080, alt = Math.round(g.alt * k);
   const p = await storyLaminaPreparar(l, larg, alt, Math.round(g.topo * k));
   if(p.erro || ARTE_B.vez[id] !== vez || !img.isConnected) return;
@@ -2046,8 +2061,8 @@ async function arteCapaAnimada(img, l, g, id, vez){
     if(g.pagina){ x.setTransform(k, 0, 0, k, 0, 0); x.font = '700 28px "DM Sans", Arial, sans-serif'; x.textBaseline = "middle"; const w = x.measureText(g.pagina).width + 40;
       x.fillStyle = "rgba(1,31,72,.55)"; x.beginPath(); x.roundRect ? x.roundRect(1080 - 72 - w, 40, w, 56, 28) : x.rect(1080 - 72 - w, 40, w, 56); x.fill();
       x.fillStyle = "#fff"; x.fillText(g.pagina, 1080 - 72 - w + 20, 68); } };
-  desenhar(0);
-  ARTE_ANIM.capa = {cv, desenhar, dur:p.dur, t0:performance.now()};
+  desenhar(arteParado() ? p.final : 0);
+  ARTE_ANIM.capa = {cv, desenhar, dur:arteEntrada(p.quadro(p.final), p.dur), t0:performance.now()};
   arteAnimar();
 }
 /* v0.156.0: o post do feed também em vídeo — a foto única no molde, com a mesma entrada animada da prévia, em 1080 × 1350 (4:5), sem som.
@@ -2106,6 +2121,9 @@ STORY.acoes["arte-vista"] = el => {
   const nome = $(`#arte-previa-nome-${id}`); if(nome && d) nome.textContent = arteNomeB(d.c);
 };
 STORY.navegacao.push("arte-vista");
+/* v0.160.0: ▶ Ver a animação — a entrada de novo, do começo (na capa e nas miniaturas), mesmo com "reduzir movimento" */
+STORY.acoes["arte-anim-ver"] = () => { storyMoverUmaVez(); const agora = performance.now(); ARTE_ANIM.t0 = agora; if(ARTE_ANIM.capa) ARTE_ANIM.capa.t0 = agora; arteAnimar(); };
+STORY.navegacao.push("arte-anim-ver");
 STORY.acoes["arte-puxar"] = el => { const id = Number(el.dataset.id); if(E.arteTextos) delete E.arteTextos[id]; redesenharArteB(id); };
 /* v0.153.1: "Manter os meus textos" — conferidos depois que o texto (ou o kit) mudou: a marca passa a ser a do texto de agora */
 STORY.acoes["arte-manter"] = el => {
@@ -2133,7 +2151,7 @@ document.addEventListener("change", ev => {
   const id = Number(t.dataset.id);
   if(t.matches(".arte-caps")){ const est = estiloRedeDe(id), d = (E.conteudoDados || {})[id]; if(!est || !d) return;
     E.estiloRede[id] = {...est, caps:t.checked}; desenharLaminasArteB(id, d.c, d.capa).catch(() => {}); return; }
-  if(t.matches(".arte-anim")){ const est = estiloRedeDe(id); if(est && SM.ANIM[t.value]) E.estiloRede[id] = {...est, anim:t.value}; }      // v0.159.0
+  if(t.matches(".arte-anim")){ const est = estiloRedeDe(id); if(est && SM.ANIM[t.value]) E.estiloRede[id] = {...est, anim:t.value}; storyMoverUmaVez(); }      // v0.159.0 (v0.160.0: toca)
   else if(t.matches(".arte-formato")){ (E.formatoRede ||= {})[id] = t.value; arteVerRede(); }
   else { const est = estiloRedeDe(id); if(est) E.estiloRede[id] = {...est, paleta:t.value}; }
   redesenharArteB(id);
@@ -2525,7 +2543,7 @@ function blocoReelAnimado(p, travada, campos = {}){
       <p class="sub" id="reel-estilo-uso" style="margin:0"></p></div>
     <div class="reel-grupo"><p class="reel-rot">Animação do texto <span class="sub">(as amostras se mexem)</span></p>
       <div class="story-galeria reel-galeria" id="reel-galeria-anim">${Object.entries(SM.ANIM).map(([k, n]) =>
-        escolha("anim", k, n, `<canvas width="90" height="160" data-reel-anim="${k}" aria-hidden="true"></canvas>`)).join("")}</div></div>
+        escolha("anim", k, n, `<canvas width="90" height="160" data-reel-anim="${k}" aria-hidden="true"></canvas>`)).join("")}</div>${storyNotaMovimento()}</div>
     <div class="reel-grupo"><p class="reel-rot">Cores</p>${galeria("paleta", Object.entries(SM.PAL).map(([k, x]) => [k, x.nome, x.uso || ""]))}</div>
     <div class="reel-grupo" id="reel-grupo-fundo"><p class="reel-rot">Fundo das cenas</p>
       ${galeria("fundo", [["cor", "Só a cor", "O fundo na cor escolhida"], ["pessoa", "Quadro da pessoa", "O mesmo quadro da foto da pessoa, com zoom lento"],
@@ -2550,7 +2568,12 @@ function blocoReelAnimado(p, travada, campos = {}){
       <label for="reel-video-arquivo" style="margin:0">Escolha o vídeo da pessoa (do computador ou do celular), pause no momento certo e use o quadro: como foto da pessoa
         (numa moldura, no gancho e na cena da tarja) ou como fundo das cenas. Sem IA no rosto.</label>
       <input type="file" id="reel-video-arquivo" accept="video/*" style="max-width:100%;width:100%">
+      <div class="acoes" style="margin:0"><button class="btn peq sec" type="button" data-acao="reel-video-corretor">Usar o vídeo enviado ao Corretor de vídeo</button></div>
+      <label for="reel-foto-arquivo" style="margin:0">Ou envie uma foto (um print do vídeo tirado no celular, em JPG ou PNG)</label>
+      <input type="file" id="reel-foto-arquivo" accept="image/jpeg,image/png,image/webp" style="max-width:100%;width:100%">
+      <div class="aviso erro" id="reel-video-erro" role="alert" hidden></div>
       <video id="reel-video-ver" controls playsinline muted preload="metadata" hidden style="max-width:100%;max-height:340px;margin:8px 0;border-radius:8px"></video>
+      <img id="reel-foto-ver" alt="A foto escolhida" hidden style="max-width:100%;max-height:340px;margin:8px 0;border-radius:8px">
       <div class="acoes" style="margin:0"><button class="btn peq" type="button" data-acao="reel-quadro-pessoa">Usar este quadro: foto da pessoa</button>
         <button class="btn peq sec" type="button" data-acao="reel-quadro-fundo">Usar este quadro: fundo</button>
         <button class="btn peq sec" type="button" data-acao="reel-quadro-tirar">Tirar a foto da pessoa</button></div>
@@ -2743,7 +2766,7 @@ async function montarReelAnimado(p){
   const vez = REEL_ATIVO.vez, cv = $("#reel-canvas");
   const passo = now => {
     if(!REEL_ATIVO || REEL_ATIVO.vez !== vez || !document.body.contains(cv)) return;
-    const a = REEL_ATIVO, parado = matchMedia("(prefers-reduced-motion: reduce)").matches, st = reelEhMolde(a) ? a.st : null;
+    const a = REEL_ATIVO, parado = storyParado(), st = reelEhMolde(a) ? a.st : null;
     const D = st ? +st.d.dur : a.plano.D, dur = D + (st ? 1.5 : 1); let t = (now - a.t0) / 1000;
     if(t > dur){ a.t0 = now; t = 0; }
     if(st) desenharStory(cv, st, parado ? D + 1 : t); else desenharReel(cv, a.plano, parado ? D : t);
@@ -2783,12 +2806,17 @@ async function reelImagens(){
 }
 /* O quadro do vídeo que está na tela vira imagem (JPEG, até 1280 px) e vai para radar_imagens; a peça guarda o número (pelo Salvar) */
 async function reelGuardarQuadro(k){
-  const a = REEL_ATIVO, v = $("#reel-video-ver"); if(!a) throw new ErroApi("Abra a peça de novo.");
-  if(!v || v.hidden || !v.videoWidth) throw new ErroApi("Escolha o vídeo e pause no momento da foto.");
-  const esc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement("canvas");
-  c.width = Math.round(v.videoWidth * esc); c.height = Math.round(v.videoHeight * esc);
-  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-  let q = 0.88, dados = c.toDataURL("image/jpeg", q);
+  const a = REEL_ATIVO, v = $("#reel-video-ver"), f = $("#reel-foto-ver"); if(!a) throw new ErroApi("Abra a peça de novo.");
+  // v0.160.0: a fonte é o vídeo (o arquivo ou o do Corretor) ou a foto enviada — a que está na tela
+  const foto = f && !f.hidden && f.naturalWidth ? f : null, src = foto || v;
+  const lw = foto ? f.naturalWidth : v?.videoWidth, la = foto ? f.naturalHeight : v?.videoHeight;
+  if(!foto && (!v || v.hidden || !v.videoWidth)) throw new ErroApi("Escolha o vídeo (e pause no momento da foto) ou envie uma foto.");
+  const esc = Math.min(1, 1280 / Math.max(lw, la)), c = document.createElement("canvas");
+  c.width = Math.round(lw * esc); c.height = Math.round(la * esc);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  let q = 0.88, dados;
+  try{ dados = c.toDataURL("image/jpeg", q); }
+  catch(e){ throw new ErroApi("O navegador não deixou copiar este quadro do vídeo do Corretor: escolha o arquivo do vídeo ou envie uma foto."); }
   while(dados.length > 600000 && q > 0.5){ q -= 0.1; dados = c.toDataURL("image/jpeg", q); }
   const [nova] = await rest("POST", "radar_imagens", {corpo:{dados, largura:c.width, altura:c.height}, params:{select:"id"}, prefer:"return=representation"});
   if(!nova?.id) throw new ErroApi("Não consegui guardar o quadro: tente de novo.");
@@ -2797,6 +2825,35 @@ async function reelGuardarQuadro(k){
   a.cfg = {...a.cfg, fotos:{...(a.cfg.fotos || {}), [k]:nova.id}, fundo};
   await reelImagens(); reelCamposFoto(); a.t0 = performance.now(); reelAtualizar(); reelMinisDepois();
   recado(k === "pessoa" ? "Quadro guardado como a foto da pessoa: salve a peça para ficar." : "Quadro guardado como o fundo: salve a peça para ficar.");
+}
+/* v0.160.0: o vídeo que não abre (o HEVC do iPhone, o "Alta eficiência" da câmera, não abre em todo navegador: às vezes dá erro, às vezes
+   toca só o som com a tela preta) — antes, nada era dito; agora o aviso com as saídas. A foto (um print do vídeo) e o vídeo do Corretor
+   de vídeo (já em MP4) são as outras fontes do quadro. */
+const REEL_VIDEO_NAO_ABRIU = "Este vídeo não abriu no navegador (a imagem não aparece). O iPhone grava em HEVC (“Alta eficiência”), que o Chrome e o Edge do computador nem sempre leem. Saídas: use o vídeo enviado ao Corretor de vídeo (botão acima, já em MP4), envie uma foto (um print do vídeo) ou, no iPhone, Ajustes → Câmera → Formatos → “Mais compatível”.";
+function reelVideoErro(texto){
+  const box = $("#reel-video-erro"); if(box){ box.textContent = texto || ""; box.hidden = !texto; }
+  if(texto) recado(texto, "erro");
+}
+function reelVerVideo(v, url, cors){
+  reelVideoErro(""); const f = $("#reel-foto-ver"); if(f){ f.hidden = true; f.removeAttribute("src"); }
+  if(cors) v.crossOrigin = "anonymous"; else v.removeAttribute("crossorigin");
+  v.onerror = () => reelVideoErro(REEL_VIDEO_NAO_ABRIU);
+  v.onloadeddata = () => { if(!v.videoWidth) reelVideoErro(REEL_VIDEO_NAO_ABRIU); };          // só o som, sem imagem
+  v.src = url; v.hidden = false;
+  const eu = v.src; setTimeout(() => { if(v.isConnected && v.src === eu && !v.hidden && v.readyState < 2 && !v.error) reelVideoErro(REEL_VIDEO_NAO_ABRIU); }, 15000);
+}
+async function reelVideoDoCorretor(){
+  const a = REEL_ATIVO, v = $("#reel-video-ver"); if(!a || !v) throw new ErroApi("Abra a peça de novo.");
+  const ev = typeof estadoVideo === "function" ? estadoVideo() : null, vid = ev?.peca === a.peca ? ev.atual : null;
+  if(!vid || !["pronto", "regravar"].includes(vid.situacao))
+    throw new ErroApi("O Corretor de vídeo ainda não tem o vídeo corrigido desta peça: envie a gravação no Corretor (mais abaixo) e espere ficar pronto — ou escolha o arquivo do vídeo aqui.");
+  recado("Abrindo o vídeo do Corretor…");
+  const r = await funcaoVideo("previa", {id:vid.id});
+  if(!linkVideoOk(r?.video)) throw new ErroApi("A função devolveu o vídeo fora do formato.");
+  if(REEL_ATIVO !== a || !v.isConnected) return;
+  reelSoltarVideo(); const arq = $("#reel-video-arquivo"); if(arq) arq.value = "";
+  reelVerVideo(v, r.video, true);
+  recado("Vídeo do Corretor aberto: pause no momento certo e use o quadro.");
 }
 /* O plano com o som (pede a narração das falas, quando escolhida) */
 async function reelPlanoComSom(aviso){
@@ -2840,6 +2897,7 @@ async function reelEscolher(campo, valor){
   const v = campo === "dur" ? (valor === "auto" ? "auto" : Number(valor)) : campo === "zoom" ? valor === "1" || valor === true : campo === "caps" ? !!valor : valor;
   if(!REEL_ESCOLHAS[campo](v)) return;
   a.cfg = {...a.cfg, [campo]:v}; a.t0 = performance.now();
+  if(campo === "anim") storyMoverUmaVez();                                   // v0.160.0
   if(campo === "fundo") await reelImagens();
   if(REEL_ATIVO !== a) return;
   reelAtualizar(); reelMarcar();
@@ -2851,10 +2909,11 @@ Object.assign(STORY.acoes, {
   "reel-amostra": el => reelAmostra(el),
   "reel-quadro-pessoa": () => reelGuardarQuadro("pessoa"),
   "reel-quadro-fundo": () => reelGuardarQuadro("fundo"),
+  "reel-video-corretor": () => reelVideoDoCorretor(),
   "reel-quadro-tirar": async () => { const a = REEL_ATIVO; if(!a) return;
     a.cfg = {...a.cfg, fotos:{...(a.cfg.fotos || {}), pessoa:null}, fundo:a.cfg.fundo === "pessoa" ? "cor" : a.cfg.fundo};
     await reelImagens(); reelCamposFoto(); reelAtualizar(); reelMinisDepois(); },
-  "reel-repetir": () => { if(REEL_ATIVO) REEL_ATIVO.t0 = performance.now(); },
+  "reel-repetir": () => { if(REEL_ATIVO){ storyMoverUmaVez(); REEL_ATIVO.t0 = performance.now(); } },
   "reel-tocar": async () => { const a = REEL_ATIVO; if(!a || STORY_SOM.carregando) return; reelAtualizar(false);
     if(reelEhMolde(a)){ const st = a.st;
       if(!(await storyTocar(st.d, () => storySomDoStory(st, t => recado(t)), () => REEL_ATIVO === a, t0 => { a.t0 = t0; })))
@@ -2882,8 +2941,16 @@ STORY.navegacao.push("reel-repetir", "reel-tocar", "reel-amostra");
 document.addEventListener("change", ev => {
   if(ev.target.id === "reel-video-arquivo" && REEL_ATIVO){
     const arq = ev.target.files?.[0], v = $("#reel-video-ver"); if(!arq || !v) return;
-    reelSoltarVideo(); REEL_VIDEO_URL = URL.createObjectURL(arq); v.src = REEL_VIDEO_URL; v.hidden = false;
-    v.onerror = () => recado("O navegador não abriu este vídeo (o HEVC do iPhone não abre em todo navegador): exporte em MP4 (H.264) ou escolha outro.", "erro");
+    reelSoltarVideo(); REEL_VIDEO_URL = URL.createObjectURL(arq); reelVerVideo(v, REEL_VIDEO_URL, false);
+  }
+  if(ev.target.id === "reel-foto-arquivo" && REEL_ATIVO){          // v0.160.0: a foto no lugar do vídeo
+    const arq = ev.target.files?.[0], f = $("#reel-foto-ver"), v = $("#reel-video-ver"); if(!arq || !f) return;
+    reelVideoErro("");
+    const rd = new FileReader();
+    rd.onload = () => { f.onload = () => { if(v){ v.pause?.(); v.hidden = true; } f.hidden = false; reelVideoErro(""); };
+      f.onerror = () => { f.hidden = true; reelVideoErro("Esta foto não abriu no navegador (a foto HEIC do iPhone não abre): tire um print da tela (sai em PNG) ou envie em JPG."); };
+      f.src = String(rd.result); };
+    rd.readAsDataURL(arq);
   }
   if(ev.target.id === "reel-caps" && REEL_ATIVO) reelEscolher("caps", ev.target.checked).catch(() => {});
 });

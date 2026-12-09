@@ -579,22 +579,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.159.0"></script>
-<script src="radar-video.js?v=0.159.0"></script>
-<script src="radar-stories.js?v=0.159.0"></script>
-<script src="radar-setor.js?v=0.159.0"></script>
-<script src="radar-respostas.js?v=0.159.0"></script>
+<script src="radar-pauta.js?v=0.160.0"></script>
+<script src="radar-video.js?v=0.160.0"></script>
+<script src="radar-stories.js?v=0.160.0"></script>
+<script src="radar-setor.js?v=0.160.0"></script>
+<script src="radar-respostas.js?v=0.160.0"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.159.0";
+const VERSAO = "0.160.0";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.160.0", "09/12/2026", [
+    "<b>Correções da análise de 09/12 (três pontos relatados)</b>. (1) <b>A animação escolhida não mudava a demonstração</b>: a prévia repetia a duração inteira do vídeo (a entrada levava 1 s e o quadro ficava parado 6 a 8 s) e, com o <b>“reduzir movimento”</b> ligado no computador (acessibilidade do Windows, do Mac ou do celular), ficava sempre parada no quadro final — trocar a animação não mostrava diferença. Agora a prévia da Arte repete só a entrada (a cada 3 a 5 s), há o botão <b>▶ Ver a animação</b> e, com o “reduzir movimento”, escolher a animação (ou apertar ▶ / Repetir) toca a entrada uma vez, com um aviso explicando — na Arte da notícia, no Reel da Pauta, no reel da Arte e no Story. (2) <b>O Reel da Pauta não trazia a imagem do vídeo</b>: o vídeo do iPhone (HEVC, “Alta eficiência”) não abre em todo navegador e a tela não dizia nada (ficava preta). Agora aparece o aviso com as saídas, dá para <b>enviar uma foto</b> (um print do vídeo) no lugar do vídeo e há o botão <b>“Usar o vídeo enviado ao Corretor de vídeo”</b>, que abre o vídeo corrigido (já em MP4) para tirar o quadro, sem escolher o arquivo de novo. (3) <b>Abrir um bloco pelo título leva o bloco para a tela</b>: antes, o bloco de cima fechava, a página subia e o título clicado ia para fora da tela (no Reel, o “3. Som” levava ao Corretor de vídeo). Vale para os blocos do assunto (Fonte, Texto, Arte, Legendas) e para as 4 seções do Reel da Pauta.",
+    "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge (o vídeo do Corretor usa a prévia que já existe, com o mesmo registro de quem viu)."]],
   ["0.159.0", "09/12/2026", [
     "<b>A Animação do texto também na Foto única e no Carrossel da notícia</b>. Antes, no bloco 3 (Arte), só o Reel tinha a escolha da animação; na Foto única e no Carrossel valia a do molde, sem como trocar. Agora, ao lado das Cores, a <b>Animação do texto</b> traz as 12 opções: vale na capa animada da prévia, nas miniaturas da galeria e no vídeo 4:5 baixado, aparece no nome do que vai (“Instagram · Molde … · foto única · Pulo”), passa de um molde para outro, é a animação inicial do Reel e fica gravada com a arte da notícia. O post que o Radar publica no Instagram e no Facebook continua a imagem: o quadro final da animação (vídeo no feed só baixando o vídeo 4:5 e postando pelo celular).",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge (a animação vai junto do estilo, na coluna arte que já existe)."]],
@@ -3950,6 +3953,21 @@ document.addEventListener("toggle", ev => {
   if(d.dataset.bloco === "arte" && d.open && typeof montarArteB === "function") montarArteB(d);
   if(d.dataset.bloco === "arte" && !d.open) atualizarPreviaB();          // v0.155.0: a prévia lateral com a arte escolhida
 }, true);
+
+/* v0.160.0: abrir um bloco pelo título (os blocos do assunto e as seções do Reel da Pauta) leva o bloco para o meio da tela. Antes, o
+   bloco de cima fechava, a página subia e o título clicado ficava fora da tela (no Reel, o "3. Som" levava ao Corretor de vídeo). O bloco
+   que cabe na tela fica centralizado; o maior, com o título no alto, para o conteúdo aparecer. Só no clique (o redesenho não rola). */
+function trazerAoMeio(d){
+  if(!d?.isConnected || !d.open) return;
+  const r = d.getBoundingClientRect(), alto = innerHeight, topo = r.height <= alto - 40 ? (alto - r.height) / 2 : Math.min(80, alto * 0.1);
+  const suave = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({top:Math.max(0, scrollY + r.top - topo), behavior:suave ? "smooth" : "auto"});
+}
+document.addEventListener("click", ev => {
+  const s = ev.target?.closest?.("summary"), d = s?.parentElement;
+  if(!d?.matches?.("details.bloco-b, details.reel-secao") || d.open || s !== d.querySelector(":scope > summary")) return;   // só ao abrir
+  requestAnimationFrame(() => requestAnimationFrame(() => trazerAoMeio(d)));
+});
 
 /* Trechos do conteúdo iguais ao texto da fonte: sequências com 12 palavras "que contam" ou mais.
    Compara palavras (sem acento, sem pontuação). Não contam para as 12: números e datas, nomes próprios e siglas
