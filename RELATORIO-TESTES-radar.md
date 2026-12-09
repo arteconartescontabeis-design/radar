@@ -10,7 +10,8 @@ do Reel deixa o bloco aberto com o topo na tela (até 60% da altura); fechar nã
 (gerado na hora) mostra o aviso com o HEVC e o Corretor de vídeo, e “Usar este quadro” recusa; a foto PNG aparece no lugar do vídeo e
 vira a foto da pessoa (radar_imagens, 320 × 400); um arquivo que não é imagem avisa (HEIC); sem o vídeo corrigido, “Usar o vídeo
 enviado ao Corretor” explica; com ele (a função e o armazenamento simulados), pede a prévia uma vez, abre o vídeo e o quadro do segundo
-1 vira o fundo (360 × 640). `test_arte_banco.py`: com “reduzir movimento”, a capa fica no quadro final (o canvas existe, o laço não roda).
+1 vira o fundo (360 × 640). `test_arte_banco.py`: com “reduzir movimento”, a capa fica no quadro final (o canvas existe, o laço não roda). A suíte pegou que o
+botão ▶ Ver a animação passava da largura no celular (375 px): a linha das Cores e da Animação agora quebra.
 
 **v0.159.0 — A Animação do texto na Foto única e no Carrossel da notícia (só tela)**
 (09/12/2026): `test_arte_banco.py` — com um molde na Foto única, a Animação do texto aparece com as 12 opções e começa na do molde;
