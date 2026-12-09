@@ -313,11 +313,11 @@ def test_previa_ao_lado_da_arte_muda_a_cada_escolha_v155(pagina, pauta):
     assert pagina.get_attribute(f"#arte-previa-{c}", "data-canal") == "instagram"
     assert pagina.is_visible("#previa-b .pb-na-arte") and not pagina.is_visible("#previa-b .previa-b-corpo")
     pronta = f"() => {{ const i = [...document.querySelectorAll('#arte-laminas-{c} img.peca-arte')]; return i.length && i.every(x => !x.dataset.pendente && x.complete && x.naturalWidth); }}"
-    nomes = pagina.evaluate("() => ({n:SM.M.noticias.nome, k:SM.M.checklist.nome})")
+    nomes = pagina.evaluate("() => ({n:SM.M.noticias.nome, k:SM.M.checklist.nome, a:SM.ANIM[SM.M.noticias.padrao.anim]})")
     pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="noticias"]')
     pagina.wait_for_function(pronta)
     um = pagina.get_attribute(f"#arte-laminas-{c} img.peca-arte", "src")
-    assert pagina.inner_text(f"#arte-previa-nome-{c}") == f"Instagram · Molde {nomes['n']} · foto única"
+    assert pagina.inner_text(f"#arte-previa-nome-{c}") == f"Instagram · Molde {nomes['n']} · foto única · {nomes['a']}"   # v0.159.0: e a animação
     pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="checklist"]')
     pagina.wait_for_function(f"a => document.querySelector('#arte-laminas-{c} img.peca-arte:not([data-pendente])')?.src !== a", arg=um)
     assert nomes["k"] in pagina.inner_text(f"#arte-previa-nome-{c}")
