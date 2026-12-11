@@ -213,7 +213,9 @@ def conferir(alvo: Alvo, ato: dict) -> dict | None:
     else:                                                     # órgão inteiro: o começo da ementa (ou do texto)
         base = ato.get("ementa") or ato.get("texto") or ""
         achado = re.sub(r"\s+", " ", base)[:400] + ("…" if len(base) > 400 else "")
-    link = radar_inlabs.endereco(ato)
+    # v0.162.1: o pdfPage dos XML do INLABS vem em http:// (pesquisa.in.gov.br); o banco guarda só https:// — antes o robô descartava
+    # todo resultado real (os testes usavam links https e não pegaram)
+    link = re.sub(r"^http://", "https://", radar_inlabs.endereco(ato))
     if not link.startswith("https://"):
         return None
     return {("monitoramento_id" if alvo.tipo == "monitoramento" else "busca_id"): alvo.id,

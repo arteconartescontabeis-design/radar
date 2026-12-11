@@ -1,4 +1,9 @@
-# Radar Artecon — Relatório de testes (v0.162.0)
+# Radar Artecon — Relatório de testes (v0.162.1)
+
+**v0.162.1 — Busca no DOU: o link do INLABS em http (só o robô)**
+(11/12/2026): o teste em produção leu 1.350 atos da Seção 1 e 7.425 da Seção 3 (os nomes DO3/DO3E confirmados), mas guardou zero: o
+`pdfPage` dos XML reais vem em `http://pesquisa.in.gov.br/...` e o robô aceitava só `https://`. `test_dou_busca.py`: o link em http vira
+https; um XML no formato real (lido por `radar_inlabs.ler_xml`, com o texto em HTML) é encontrado, com o termo destacado e o link em https.
 
 **v0.162.0 — A Busca no DOU na aba Legislação (banco, robô, função e tela)**
 (11/12/2026): `test_dou_busca.py` — (1) banco: a migração roda duas vezes e a reversão desfaz (e reinstala); o editor cria o

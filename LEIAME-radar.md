@@ -1,4 +1,4 @@
-# Radar Artecon — v0.162.0
+# Radar Artecon — v0.162.1
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,9 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.162.1 **corrige o robô da Busca no DOU**: os links dos arquivos do INLABS vêm em http:// e o robô descartava todo resultado;
+agora guarda (em https). Só o robô.
 
 A v0.162.0 **traz a Busca no DOU na aba Legislação** (no estilo do Ro-DOU): monitoramentos de assunto (termos com aspas e
 AND/OR/NOT) e de órgão inteiro, conferidos 4 vezes por dia nas Seções 1 e 3 e nas edições extras do Diário Oficial (pelo INLABS), e
@@ -3406,6 +3409,10 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.162.0 para a v0.162.1** (**só o robô**). Publique o `robo/radar_dou_busca.py` com a tela (Ctrl+F5). Confira: Notícias →
+Legislação → Busca no DOU → peça uma busca livre de um termo comum (ex.: “Receita Federal”, últimos 7 dias): ela fica “pronta” com
+resultados.
 
 **Da v0.161.0 para a v0.162.0** (**banco, funções e tela**). Supõe a v0.161.0 instalada. Nesta ordem:
 

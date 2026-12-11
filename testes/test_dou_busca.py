@@ -139,6 +139,24 @@ def test_termos_como_no_ro_dou():
     assert t.startswith("…") and t.endswith("…") and "⟦Simples Nacional⟧" in t and len(t) < 600
 
 
+def test_link_do_inlabs_em_http_vira_https_v1621():
+    """v0.162.1: no INLABS de verdade, o pdfPage vem em http:// (pesquisa.in.gov.br). O banco guarda só https://: antes o robô descartava
+    todo resultado (a 1ª busca em produção leu 851 atos da Seção 1 e não achou "Receita Federal")."""
+    a = ato(7, "Instrução Normativa RFB nº 2.300", texto="A Receita Federal do Brasil altera...")
+    a["pagina"] = "http://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?data=10/12/2026&jornal=515&pagina=19"
+    r = D.conferir(_alvo(["Receita Federal"]), a)
+    assert r and r["link"] == "https://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?data=10/12/2026&jornal=515&pagina=19&materia=7"
+    # o XML de verdade (o mesmo formato da coleta): lido por radar_inlabs.ler_xml e conferido
+    xml = (b'<?xml version="1.0" encoding="UTF-8"?><xml><article id="9" idMateria="9" name="IN RFB" pubName="DO1" artType="Instru\xc3\xa7\xc3\xa3o Normativa" '
+           b'pubDate="10/12/2026" artCategory="Minist\xc3\xa9rio da Fazenda/Receita Federal do Brasil" '
+           b'pdfPage="http://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?data=10/12/2026&amp;jornal=515&amp;pagina=19">'
+           b'<body><Identifica><![CDATA[INSTRU\xc3\x87\xc3\x83O NORMATIVA RFB N\xc2\xba 2.300]]></Identifica><Ementa><![CDATA[]]></Ementa>'
+           b'<Texto><![CDATA[<p class="ementa">Altera a <b>Receita Federal</b> do Brasil.</p>]]></Texto></body></article></xml>')
+    lido = radar_inlabs.ler_xml(xml)
+    r = D.conferir(_alvo(["Receita Federal"]), lido)
+    assert r and r["link"].startswith("https://pesquisa.in.gov.br/") and "⟦Receita Federal⟧" in r["trecho"], (lido, r)
+
+
 def test_varrer_baixa_cada_dia_uma_vez_e_respeita_as_secoes():
     pedidos = []
     dias = {(HOJE, "DO1"): [ato(1, "IN sobre o Simples Nacional")], (HOJE, "DO3"): [ato(2, "Edital Simples Nacional", secao="DO3")]}
