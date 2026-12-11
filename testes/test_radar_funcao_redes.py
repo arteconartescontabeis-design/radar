@@ -27,7 +27,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 import requests
 
-from conftest import ADMIN, API, EDITOR, RAIZ, SECRETA, VAULT_SIMULADO, como, gateway, jwt
+from conftest import ADMIN, API, EDITOR, LEITOR, RAIZ, SECRETA, VAULT_SIMULADO, como, gateway, jwt
 from test_radar_banco import aprovar, cenario_publicavel, registrar_site
 # v0.21.0: a Pauta (a fixture pauta põe o CNPJ e o CRC de mentira nas Configurações, como a Pauta exige)
 from test_radar_banco import IDENT, LEG_PECA, aprovar_peca, lamina, marcar_pronta, nova_peca, pauta, situacao_envio, vencer  # noqa: F401
@@ -730,15 +730,18 @@ def test_agenda_religa_os_robos_agendados_desligados_por_inatividade_e_nao_os_de
     desligado à mão fica (o LEIAME manda desligar ao desfazer a versão). Só a agenda e o administrador; o robô do site, não."""
     db, c1 = peca
     ESTADO["workflows"].update({"radar-coletar.yml": "disabled_inactivity", "radar-site-publicar.yml": "active",
-                                "radar-resumo.yml": "disabled_manually", "radar-lembretes.yml": "disabled_inactivity"})
+                                "radar-resumo.yml": "disabled_manually", "radar-lembretes.yml": "disabled_inactivity",
+                                "radar-dou.yml": "active"})
     status, r = pedir({"acao": "manter_robos"}, cab=AGENDA, porta=PORTA_GITHUB)
     assert status == 200 and r == {"ok": False, "robos": [{"workflow": "radar-coletar.yml", "estado": "active", "religado": True},
                                                           {"workflow": "radar-site-publicar.yml", "estado": "active", "religado": False},
                                                           {"workflow": "radar-resumo.yml", "estado": "disabled_manually", "religado": False},
                                                           # v0.29.0: o robô dos lembretes (a rodada de hora em hora é a reserva)
-                                                          {"workflow": "radar-lembretes.yml", "estado": "active", "religado": True}]}, r
+                                                          {"workflow": "radar-lembretes.yml", "estado": "active", "religado": True},
+                                                          # v0.50.0: o robô da Busca no DOU
+                                                          {"workflow": "radar-dou.yml", "estado": "active", "religado": False}]}, r
     assert [(m, a) for m, a, _ in ESTADO["github_wf"] if m == "PUT"] == [("PUT", "radar-coletar.yml"), ("PUT", "radar-site-publicar.yml"),
-                                                                         ("PUT", "radar-lembretes.yml")]
+                                                                         ("PUT", "radar-lembretes.yml"), ("PUT", "radar-dou.yml")]
     assert ESTADO["workflows"]["radar-resumo.yml"] == "disabled_manually" and ESTADO["github"] == []     # nada é acionado
     assert all(auth == "Bearer " + TOKEN_GITHUB for *_, auth in ESTADO["github_wf"])
     registro = LOGS[PORTA_GITHUB].read_text()
@@ -1204,11 +1207,37 @@ def test_agenda_aciona_o_robo_dos_lembretes_e_so_ela(peca):
     assert "Bad credentials" not in registro and ESTADO["meta"] == [] and ESTADO["storage"] == []
 
 
+CAMINHO_DOU = "/github/repos/arteconartescontabeis-design/radar/actions/workflows/radar-dou.yml/dispatches"
+
+
+def test_editor_e_administrador_acionam_a_busca_no_dou_e_so_eles(peca):
+    """v0.50.0 (tela v0.162.0): a busca livre no Diário Oficial (aba Legislação) — o editor ou o administrador pede "acionar_dou" e a função
+    aciona o robô da Busca no DOU no GitHub: o workflow é FIXO (radar-dou.yml, nunca vem do pedido), com o mesmo RADAR_GITHUB_TOKEN. O leitor,
+    o robô do site e a agenda não acionam. Sem o token ou com a recusa do GitHub, responde 200 com o motivo (a rodada de 20 em 20 minutos do
+    workflow é a reserva); uma vez acionado, a pausa de 30 s não aciona de novo. O termo não passa pela função."""
+    db, c1 = peca
+    corpo = {"acao": "acionar_dou", "workflow": "radar-site-publicar.yml", "termo": "ICMS"}      # o workflow do pedido não vale
+    assert pedir(corpo, uid=LEITOR, porta=PORTA_GITHUB) == (403, {"message": "Só o editor ou o administrador busca no Diário Oficial."})
+    assert pedir(corpo, cab=ROBO, porta=PORTA_GITHUB)[0] == 403
+    assert pedir(corpo, cab=AGENDA, porta=PORTA_GITHUB) == (403, {"message": "A agenda só publica."})
+    assert pedir(corpo, cab={}, porta=PORTA_GITHUB)[0] == 401
+    assert ESTADO["github"] == []
+    assert pedir(corpo, uid=EDITOR, porta=PORTA_SEM_META) == (200, {"acionado": False, "motivo": "sem_token"})
+    ESTADO["github_status"] = 401
+    assert pedir(corpo, uid=EDITOR, porta=PORTA_GITHUB) == (200, {"acionado": False, "motivo": "token_recusado"})
+    ESTADO["github_status"] = 204
+    assert pedir(corpo, uid=EDITOR, porta=PORTA_GITHUB) == (200, {"acionado": True})
+    assert pedir(corpo, porta=PORTA_GITHUB) == (200, {"acionado": True, "motivo": "ja_acionado"})         # o administrador; a pausa de 30 s
+    assert {(m, c, a, json.dumps(b)) for m, c, a, b in ESTADO["github"]} == {("POST", CAMINHO_DOU, "Bearer " + TOKEN_GITHUB, '{"ref": "main"}')}
+    registro = ler_log(PORTA_GITHUB, espera="radar-redes: robô da Busca no DOU acionado")
+    assert TOKEN_GITHUB not in registro and "ICMS" not in registro and ESTADO["meta"] == []
+
+
 def test_agenda_teste_responde_sem_publicar(peca):
     db, c1 = peca
     ig = agendada(db)["instagram"]                                                  # há peça vencida: o teste não a toca
     for porta in (PORTA_FUNCAO, PORTA_SEM_META):                                    # nem precisa da Meta configurada
-        assert pedir({"acao": "agenda_teste"}, cab=AGENDA, porta=porta) == (200, {"ok": True, "versao": "0.49.1"})
+        assert pedir({"acao": "agenda_teste"}, cab=AGENDA, porta=porta) == (200, {"ok": True, "versao": "0.50.0"})
     assert pedir({"acao": "agenda_teste"}) == (403, {"message": "Só a agenda do banco usa o teste da agenda."})
     assert pedir({"acao": "agenda_teste"}, uid=EDITOR)[0] == 403
     assert pedir({"acao": "agenda_teste"}, cab=ROBO)[0] == 403
@@ -1267,7 +1296,7 @@ def test_metricas_grava_seguidores_e_engajamento_por_publicacao(peca):
     assert pedir({"acao": "metricas"}, uid=EDITOR)[0] == 403
     assert pedir({"acao": "metricas"}, cab=ROBO)[0] == 403
     status, r = pedir({"acao": "metricas"}, cab=AGENDA)
-    assert (status, r) == (200, {"seguidores": 2, "publicacoes": 2, "falhas": 0, "versao": "0.49.1"}), r
+    assert (status, r) == (200, {"seguidores": 2, "publicacoes": 2, "falhas": 0, "versao": "0.50.0"}), r
     # crescimento de seguidores: um registro por canal, no dia de hoje
     hoje = "(now() at time zone 'America/Sao_Paulo')::date"
     seg = dict(db.execute(f"select canal, seguidores from radar_redes_seguidores where dia = {hoje}").fetchall())

@@ -1,4 +1,4 @@
-# Radar Artecon — v0.161.0
+# Radar Artecon — v0.162.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,10 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.162.0 **traz a Busca no DOU na aba Legislação** (no estilo do Ro-DOU): monitoramentos de assunto (termos com aspas e
+AND/OR/NOT) e de órgão inteiro, conferidos 4 vezes por dia nas Seções 1 e 3 e nas edições extras do Diário Oficial (pelo INLABS), e
+a busca livre feita na hora pelo robô. O termo não sai do Radar. Banco, função radar-redes e tela.
 
 A v0.161.0 **confere a Arte molde a molde com as notícias reais**: a prévia aparece também sem a imagem, os itens saem curtos e
 inteiros (sem “…”, que travava 8 moldes), os moldes que pedem um dado próprio pedem os campos obrigatórios, o lugar da foto ganha um fundo
@@ -3402,6 +3406,22 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.161.0 para a v0.162.0** (**banco, função e tela**). Supõe a v0.161.0 instalada. Nesta ordem:
+
+1. **Banco:** Supabase → SQL Editor → rode o `sql/radar-dou-busca-v0.162.0.sql` (três tabelas novas com RLS, dois gatilhos e uma
+   função; não apaga nada; pode rodar de novo). A evidência no fim mostra as três tabelas com `rls = true`.
+2. **Função:** publique a `radar-redes` v0.50.0 (`supabase/functions/radar-redes/index.ts`): a ação nova `acionar_dou` aciona o
+   workflow fixo `radar-dou.yml` quando o editor ou o administrador pede uma busca livre. Sem ela, a busca fica na fila e a rodada de 20
+   em 20 minutos do workflow pega (a tela avisa).
+3. **Tela e robô:** publique o `index.html` com os demais `.js`, o `robo/radar_dou_busca.py` e o `.github/workflows/radar-dou.yml`; aperte
+   **Ctrl+F5**. Nenhum segredo novo: o workflow usa `RADAR_SUPABASE_URL`, `RADAR_SUPABASE_SERVICE_KEY`, `INLABS_EMAIL` e `INLABS_SENHA`.
+4. Confira: Notícias → Legislação → **Busca no DOU** → “+ Novo monitoramento” (ex.: “Simples Nacional”); peça uma busca livre (ex.:
+   `"crédito presumido" AND ICMS`, últimos 15 dias) e veja a situação passar de “na fila do robô” a “pronta”. No GitHub, Actions →
+   “Radar — Busca no DOU” mostra a rodada.
+
+Para desfazer: `sql/radar-dou-busca-reversao.sql` (apaga os monitoramentos e os resultados) e a tela da v0.161.0; desligue o workflow
+“Radar — Busca no DOU” no GitHub.
 
 **Da v0.160.0 para a v0.161.0** (**só a tela**). Supõe a v0.160.0 instalada:
 

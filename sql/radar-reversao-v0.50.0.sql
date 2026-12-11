@@ -92,6 +92,11 @@ begin
   end if;
 exception when others then null;
 end $$;
+-- v0.162.0: a Busca no DOU (aba Legislação)
+drop table if exists public.radar_dou_resultados, public.radar_dou_buscas, public.radar_dou_monitoramentos cascade;
+drop function if exists public.radar_fn_dou_monitoramento();
+drop function if exists public.radar_fn_dou_busca();
+drop function if exists public.radar_dou_marcar_visto(bigint[], boolean);
 drop table if exists public.radar_respostas_registro, public.radar_respostas_gatilhos, public.radar_respostas_contas cascade;
 do $$
 declare f record;

@@ -148,6 +148,27 @@ textarea.json{font-family:monospace;min-height:200px;font-size:.85rem}
 /* v0.6.0: filtros em botões, cartões de captura e trilha de passos do assunto */
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{background:#fff;border:1px solid #C9D2DC;border-radius:999px;padding:5px 13px;cursor:pointer;color:var(--marinho)}
+/* v0.162.0: a Busca no DOU (aba Legislação) */
+.dou{margin:0 0 18px} .dou-cab{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end} .dou-cab>div:first-child{flex:1 1 420px;min-width:0}
+.dou-nums{display:flex;gap:10px;flex-wrap:wrap} .dou-nums>div{border:1px solid var(--linha);border-radius:10px;padding:6px 14px;background:#fff;min-width:7.5em}
+.dou-nums b{display:block;font-size:1.5rem;color:var(--marinho);line-height:1.1}
+.dou-grade{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:12px} .dou-grade>*{min-width:0}
+.dou-lado{display:flex;flex-direction:column;gap:12px} .dou-lado .painel{margin:0}
+.dou-ato{border-left-color:var(--azul)} .dou-ato h4{margin:4px 0 6px;color:var(--marinho)} .dou-ato.dou-visto{opacity:.55}
+.dou-trecho{margin:0;overflow-wrap:anywhere} .dou-trecho mark{background:#FFF1A8;color:inherit;font-weight:700;padding:0 2px;border-radius:2px}
+.dou-grupo-nome{margin:14px 0 4px;color:var(--marinho);font-family:"Playfair Display",Georgia,serif;font-size:1.1rem}
+.dou-mon,.dou-busca-item{border-top:1px solid var(--linha);padding:8px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-start}
+.dou-mon:first-of-type,.dou-busca-item:first-child{border-top:0} .dou-mon>div:first-child,.dou-busca-item>div:first-child{flex:1 1 180px;min-width:0}
+.dou-mon .sub,.dou-busca-item .sub{display:block;overflow-wrap:anywhere} .dou-desligado{opacity:.6} .dou-erro{color:var(--vermelho)}
+.dou-qtd{font-size:.8rem;font-weight:700;color:var(--marinho);background:var(--azul-claro);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.dou-busca-item .dou-ato{flex-basis:100%} .dou-form{margin-top:14px;background:var(--azul-claro)} .dou-tipo{display:flex;gap:14px;flex-wrap:wrap}
+.leg-normas{margin-top:8px}
+.dou input:not([type=checkbox]):not([type=radio]),.dou select,.dou textarea{width:100%;box-sizing:border-box}
+.dou-secoes{border:1px solid var(--linha);border-radius:8px;padding:6px 10px;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.dou-secoes label,.dou-ligado,.dou-tipo label{display:flex;gap:6px;align-items:center;white-space:nowrap;margin:0;font-weight:600}
+.dou-ligado{margin-top:10px;justify-content:flex-start;width:auto}
+.dou-ligado input,.dou-secoes input,.dou-tipo input{width:auto;flex:0 0 auto;margin:0}
+@media (max-width:900px){.dou-grade{grid-template-columns:minmax(0,1fr)}}
 .chip.ativa{background:var(--marinho);border-color:var(--marinho);color:#fff;font-weight:700}
 .chip b{font-weight:700;margin-left:4px}
 .cap{background:#fff;border:1px solid var(--linha);border-left:5px solid var(--azul);border-radius:10px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(1,31,72,.06)}
@@ -579,22 +600,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.161.0"></script>
-<script src="radar-video.js?v=0.161.0"></script>
-<script src="radar-stories.js?v=0.161.0"></script>
-<script src="radar-setor.js?v=0.161.0"></script>
-<script src="radar-respostas.js?v=0.161.0"></script>
+<script src="radar-pauta.js?v=0.162.0"></script>
+<script src="radar-video.js?v=0.162.0"></script>
+<script src="radar-stories.js?v=0.162.0"></script>
+<script src="radar-setor.js?v=0.162.0"></script>
+<script src="radar-respostas.js?v=0.162.0"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.161.0";
+const VERSAO = "0.162.0";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.162.0", "11/12/2026", [
+    "<b>Busca no DOU, na aba Notícias → Legislação</b> (no estilo do Ro-DOU, o robô do Ministério da Gestão que faz clipping do Diário Oficial). (1) <b>Monitoramentos</b>: um <b>assunto</b> (termos, um por linha, com \"aspas\" para a frase e AND/OR/NOT, como no Ro-DOU; busca exata ou aproximada; só no título ou no texto todo; palavras a ignorar; órgão e tipo do ato opcionais) ou um <b>órgão inteiro</b> (ex.: CONFAZ). O robô confere 4 vezes por dia (07:41, 10:41, 13:41 e 19:41) as <b>Seções 1 e 3 e as edições extras</b> do Diário Oficial dos últimos 3 dias e guarda só o que bateu: o título, o órgão, a seção, o trecho com o termo <b>destacado</b> e o link oficial, com “Marcar como visto”. (2) <b>Busca livre</b>: qualquer termo nos últimos 7, 15 ou 30 dias — o robô é acionado na hora e responde em minutos. Tudo é conferido pelo robô do Radar nos <b>arquivos oficiais do INLABS</b> (o site www.in.gov.br passou a recusar robôs): o termo pesquisado não vai a buscador nenhum. A busca por CNPJ de cliente fica no aplicativo do cadastro (há um relatório para a sessão que vai implantá-la).",
+    "Administrador: muda o BANCO (rode no Supabase → SQL Editor o sql/radar-dou-busca-v0.162.0.sql; pode rodar de novo), a FUNÇÃO radar-redes (v0.50.0: aciona o robô da busca livre) e a TELA (o index.html com os demais .js e o workflow novo .github/workflows/radar-dou.yml). Nenhum segredo novo: o robô usa o mesmo acesso do INLABS da coleta."]],
   ["0.161.0", "11/12/2026", [
     "<b>A Arte conferida molde a molde com as notícias reais</b>. Os testes antigos conferiam só que a arte “desenhava sem erro”; a conferência com as notícias de verdade (título longo, subtítulos, tópicos, sem o kit das redes e, no rascunho, sem imagem) mostrou o resto, agora corrigido: (1) <b>o visualizador sem imagem</b> — com um molde escolhido, a prévia mostra a arte também antes da imagem da publicação (antes ficava vazia); (2) <b>os itens</b> saem curtos e inteiros (o destaque em negrito de cada tópico, como “Nanoempreendedores”), sem “…” e em letra legível — antes vinham as frases inteiras cortadas, e o corte <b>travava a publicação em 8 moldes</b>; o que não cabe sai do fim, nunca cortado; (3) <b>os moldes que pedem um dado próprio</b> (Comparativo, Isto ou aquilo, Dados e indicadores, Autoridade, Barra de busca, Palavra da equipe) não mostram mais “Como era / Como fica” de exemplo: ao escolher, os Textos da arte abrem com os campos obrigatórios em vermelho, e a autorização trava até preencher; (4) <b>sem foto</b>, o lugar da foto ganha um fundo desenhado nas cores do molde (antes, um bloco vazio ou cinza); (5) <b>títulos de até 140 letras</b> cabem em todos os 30 moldes e na capa do Padrão do Radar (antes, cortados na Equipe festiva, na Barra de busca, no Cupom e na capa), o rótulo grande dos Bastidores cabe na largura e o título da Linha do tempo não passa mais por cima da logo; (6) <b>o carrossel sem o kit das redes</b>: cada subtítulo do texto aprovado vira um cartão, com o começo da seção (sem IA; com o kit, vale o kit).",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js e o radar-pauta.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge (os campos novos vão junto dos Textos da arte, na coluna arte que já existe)."]],
@@ -2242,6 +2266,8 @@ const TELAS = {
     const linhaNorma = i => { const l = normas(i); return l.length ? `<p class="sub base-legal"><b>Norma:</b> ${h(l.slice(0, 6).join("; "))}${l.length > 6 ? ` e mais ${l.length - 6}` : ""}.</p>` : ""; };
     return `<h1>Legislação nova</h1>
       <p class="sub">As <b>normas</b> que o robô encontrou nas fontes oficiais — Diário Oficial da União, Receita Federal, SEF/SC e diários dos municípios (Palhoça e São José) — e que ainda não viraram assunto. As mais recentes primeiro, para a Artecon sair na frente. “Abrir assunto” leva ao preparo do texto com a IA.</p>
+      ${arqL ? "" : await douBloco()}
+      <h2 class="leg-normas">Normas novas das fontes</h2>
       <div class="linha-filtros"><input type="text" id="busca-legislacao" placeholder="Buscar no título…" data-filtro="legislacao" aria-label="Buscar no título">
         <select id="fonte-legislacao" data-filtro="legislacao" aria-label="Fonte"><option value="">Todas as fontes</option>${fontes.map(x => `<option>${h(x)}</option>`).join("")}</select>${toggleArquivados("legislacao")}</div>
       ${itens.length ? `<div id="tab-legislacao">${itens.map(i => `
@@ -7188,6 +7214,158 @@ const NAVEGACAO = new Set(["etapa","ir-conteudo","previa","previa-rede","fechar-
   "venc-editar","venc-renovei","venc-cancelar","letras","quando-mudar","painel-periodo","dash-periodo-aplicar",
   "carrossel-previa-fechar","acervo-ver-fechar"]);  // v0.32.0: só abrem e fecham o formulário; v0.44.0: + letras grandes; v0.45.0: + quando publicar; v0.47.0: + o seletor dia/semana/mês do Painel; v0.48.0: + aplicar o período escolhido; v0.63.0: + fechar a prévia do carrossel e a foto do acervo
 // v0.21.0: as ações e os formulários da Pauta (radar-pauta.js); sem o arquivo, a aba mostra o recado e nada mais muda
+/* ---------------------------------------------------------------- v0.162.0: a Busca no DOU (aba Legislação), no estilo do Ro-DOU */
+/* Os MONITORAMENTOS (um assunto com termos, ou um órgão inteiro) que o robô (robo/radar_dou_busca.py, workflow radar-dou.yml) confere 4
+   vezes por dia no Diário Oficial da União — Seções 1 e 3 e edições extras, pelo INLABS — e os RESULTADOS dele (só o ato que bateu, com
+   o trecho e o link oficial); a BUSCA LIVRE pedida aqui é feita pelo robô nos arquivos oficiais (a função radar-redes o aciona na hora;
+   sem ela, a rodada de 20 em 20 minutos): o termo não sai do Radar. Sem CNPJ nem nome de cliente (essa busca é de outro aplicativo). */
+const DOU_SECOES = {DO1:"Seção 1", DO1E:"Seção 1 extra", DO3:"Seção 3", DO3E:"Seção 3 extra"};
+const DOU_SITUACAO = {pedida:["na fila do robô", "neutro"], rodando:["o robô está buscando", "neutro"], pronta:["pronta", "ok"], erro:["não deu certo", "erro"]};
+const douSemBanco = e => e?.status === 404 || /radar_dou_|PGRST205|42P01/.test(String(e?.message || ""));
+const douTrecho = t => h(t).replace(/⟦/g, "<mark>").replace(/⟧/g, "</mark>");
+const douSecoes = l => { l = l || []; const tem = k => l.includes(k);
+  if(tem("DO1") && tem("DO1E") && tem("DO3") && tem("DO3E")) return "Seções 1 e 3, com as extras";
+  return l.map(k => DOU_SECOES[k] || k).join(", "); };
+function douAto(r, comVisto){
+  return `<article class="cap dou-ato${r.visto_em ? " dou-visto" : ""}" data-id="${r.id}">
+    <div class="sub">${h(DOU_SECOES[(r.secao || "").toUpperCase()] || r.secao || "")} · ${data(r.data_publicacao)}${r.orgao ? " · " + h(r.orgao) : ""}${r.tipo ? " · " + h(r.tipo) : ""}</div>
+    <h4>${h(r.titulo)}</h4>${r.trecho ? `<p class="dou-trecho">${douTrecho(r.trecho)}</p>` : ""}
+    <div class="acoes">${linkFonte(r.link, "abrir no DOU ↗")}
+      ${comVisto && podeEditar() ? `<button class="btn peq sec" type="button" data-acao="dou-visto" data-id="${r.id}" data-visto="${r.visto_em ? "0" : "1"}">${r.visto_em ? "Visto ✓ (desfazer)" : "Marcar como visto"}</button>` : ""}</div></article>`;
+}
+async function douBloco(){
+  const D = E.dou ||= {filtro:"novos", editar:null, aberta:null};
+  let mons, res, buscas, resBusca = [];
+  try{
+    const desde = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    [mons, res, buscas] = await Promise.all([ler("radar_dou_monitoramentos", {select:"*", order:"ativo.desc,nome"}),
+      ler("radar_dou_resultados", {select:"*", monitoramento_id:"not.is.null", data_publicacao:"gte." + desde, order:"data_publicacao.desc,id.desc", limit:"400"}),
+      ler("radar_dou_buscas", {select:"*", order:"pedida_em.desc", limit:"6"})]);
+    if(D.aberta && buscas.some(b => b.id === D.aberta)) resBusca = await ler("radar_dou_resultados", {select:"*", busca_id:"eq." + D.aberta, order:"data_publicacao.desc,id.desc", limit:"200"});
+  }catch(e){
+    if(douSemBanco(e)) return `<section class="painel dou" id="dou-busca"><h2>Busca no DOU</h2><div class="aviso alerta">A Busca no DOU precisa do banco da v0.162.0: o administrador roda o <b>sql/radar-dou-busca-v0.162.0.sql</b> (Supabase → SQL Editor) e recarrega esta página.</div></section>`;
+    throw e;
+  }
+  const ed = podeEditar(), novos = res.filter(r => !r.visto_em), lista = D.filtro === "novos" ? novos : res;
+  const grupos = mons.map(m => [m, lista.filter(r => r.monitoramento_id === m.id)]).filter(([, l]) => l.length);
+  const esperando = buscas.some(b => b.situacao === "pedida" || b.situacao === "rodando");
+  douVigiar(esperando);
+  const monHtml = m => `<div class="dou-mon${m.ativo ? "" : " dou-desligado"}"><div><b>${h(m.nome)}</b> ${selo(m.tipo === "orgao" ? "órgão" : "assunto", m.tipo === "orgao" ? "ok" : "neutro")}${m.ativo ? "" : " " + selo("desligado", "alerta")}
+      <span class="sub">${h(m.tipo === "orgao" ? m.orgao + (m.termos.length ? " · " + m.termos.join(" · ") : "") : m.termos.join(" · "))} · ${h(douSecoes(m.secoes))}</span></div>
+    <span class="dou-qtd">${res.filter(r => r.monitoramento_id === m.id && !r.visto_em).length} novo(s)</span>
+    ${ed ? `<div class="acoes"><button class="btn peq sec" type="button" data-acao="dou-editar" data-id="${m.id}">Editar</button>
+      <button class="btn peq sec" type="button" data-acao="dou-ativar" data-id="${m.id}" data-ativo="${m.ativo ? "0" : "1"}">${m.ativo ? "Desligar" : "Ligar"}</button>
+      <button class="btn peq sec" type="button" data-acao="dou-excluir" data-id="${m.id}">Excluir</button></div>` : ""}</div>`;
+  const buscaHtml = b => { const [t, tp] = DOU_SITUACAO[b.situacao] || [b.situacao, ""], aberta = D.aberta === b.id;
+    return `<div class="dou-busca-item"><div><b>${h(b.termo)}</b> ${selo(t, tp)} <span class="sub">últimos ${b.dias} dias · ${h(douSecoes(b.secoes))}${b.exata ? "" : " · aproximada"} · pedida ${dataHora(b.pedida_em)}</span>
+      ${b.situacao === "pronta" ? `<span class="sub">${b.achados} encontrada(s) em ${(b.atos_lidos || 0).toLocaleString("pt-BR")} atos</span>` : b.erro ? `<span class="sub dou-erro">${h(b.erro)}</span>` : ""}</div>
+      <div class="acoes">${b.situacao === "pronta" && b.achados ? `<button class="btn peq sec" type="button" data-acao="dou-busca-ver" data-id="${b.id}">${aberta ? "Esconder" : "Ver os resultados"}</button>` : ""}
+        ${ed ? `<button class="btn peq sec" type="button" data-acao="dou-busca-apagar" data-id="${b.id}">Apagar</button>` : ""}</div>
+      ${aberta ? resBusca.map(r => douAto(r, false)).join("") : ""}</div>`; };
+  const m = D.editar && D.editar !== "novo" ? mons.find(x => x.id === D.editar) : null, nova = D.editar === "novo";
+  const tipoF = m?.tipo || D.tipoNovo || "assunto", sec = m?.secoes || ["DO1", "DO1E", "DO3", "DO3E"];
+  const form = ed && (nova || m) ? `<form class="painel dou-form" id="dou-form" data-form="douMonitoramento" data-id="${m?.id || ""}"><h3>${m ? "Editar o monitoramento" : "Novo monitoramento"}</h3>
+      <div class="dou-tipo" role="group" aria-label="Tipo">${[["assunto", "Assunto (termos)"], ["orgao", "Órgão inteiro"]].map(([k, n]) =>
+        `<label class="check"><input type="radio" name="tipo" value="${k}"${tipoF === k ? " checked" : ""}> ${n}</label>`).join("")}</div>
+      <div class="grade">
+        <div><label for="dou-nome">Nome</label><input id="dou-nome" name="nome" maxlength="80" required value="${h(m?.nome || "")}" placeholder="Ex.: Simples Nacional">
+          <label for="dou-termos">Termos ${tipoF === "orgao" ? "(opcional: só os atos do órgão com estes termos)" : ""} <span class="sub">(um por linha; basta um bater)</span></label>
+          <textarea id="dou-termos" name="termos" rows="3" maxlength="1200" placeholder='Ex.: "Simples Nacional"&#10;CGSN'>${h((m?.termos || []).join("\n"))}</textarea>
+          <label for="dou-ignorar">Ignorar quando aparecer <span class="sub">(um por linha)</span></label>
+          <textarea id="dou-ignorar" name="ignorar" rows="2" maxlength="600">${h((m?.ignorar || []).join("\n"))}</textarea></div>
+        <div><label for="dou-orgao">Órgão ${tipoF === "orgao" ? "<b class=\"obrig\">obrigatório</b>" : "(opcional)"} <span class="sub">(pedaço do nome, como sai no DOU)</span></label>
+          <input id="dou-orgao" name="orgao" maxlength="160" value="${h(m?.orgao || "")}" placeholder="Ex.: Conselho Nacional de Política Fazendária">
+          <label for="dou-tipo-ato">Tipo do ato (opcional)</label><input id="dou-tipo-ato" name="tipo_ato" maxlength="120" value="${h(m?.tipo_ato || "")}" placeholder="Ex.: Instrução Normativa">
+          <fieldset class="dou-secoes"><legend>Seções</legend>${Object.entries(DOU_SECOES).map(([k, n]) => `<label><input type="checkbox" name="secoes" value="${k}"${sec.includes(k) ? " checked" : ""}> ${n}</label>`).join("")}</fieldset>
+          <div class="grade"><div><label for="dou-campo">Procurar em</label><select id="dou-campo" name="campo"><option value="tudo"${m?.campo === "titulo" ? "" : " selected"}>Título e texto</option><option value="titulo"${m?.campo === "titulo" ? " selected" : ""}>Só no título</option></select></div>
+            <div><label for="dou-exata">Busca</label><select id="dou-exata" name="exata"><option value="1"${m && !m.exata ? "" : " selected"}>Exata (a palavra inteira)</option><option value="0"${m && !m.exata ? " selected" : ""}>Aproximada (o começo da palavra)</option></select></div></div>
+          <label class="dou-ligado"><input type="checkbox" name="ativo"${!m || m.ativo ? " checked" : ""}> Ligado (o robô confere)</label></div></div>
+      <div class="acoes"><button class="btn">Salvar monitoramento</button><button class="btn sec" type="button" data-acao="dou-cancelar">Cancelar</button></div></form>` : "";
+  return `<section class="painel dou" id="dou-busca"><div class="dou-cab"><div><h2>Busca no DOU</h2>
+      <p class="sub">O robô lê as Seções 1 e 3 e as edições extras do Diário Oficial da União (pelo INLABS, os arquivos oficiais) 4 vezes por dia e guarda só o que bate com os monitoramentos. A busca livre procura qualquer termo nos mesmos arquivos: o termo não sai do Radar.</p></div>
+      <div class="dou-nums"><div><b id="dou-n-novos">${novos.length}</b><span class="sub">novos (14 dias)</span></div><div><b>${mons.filter(x => x.ativo).length}</b><span class="sub">monitoramentos ligados</span></div></div></div>
+    <div class="dou-grade"><div class="dou-res"><h3>Resultados</h3>
+        <div class="linha-filtros" role="group" aria-label="Filtrar os resultados">${[["novos", `Não vistos (${novos.length})`], ["todos", `Todos (${res.length})`]].map(([k, n]) =>
+          `<button class="chip${D.filtro === k ? " ativa" : ""}" type="button" data-acao="dou-filtro" data-valor="${k}" aria-pressed="${D.filtro === k}">${h(n)}</button>`).join("")}
+          ${ed && novos.length ? `<button class="btn peq sec" type="button" data-acao="dou-vistos-todos">Marcar todos como vistos</button>` : ""}</div>
+        ${grupos.length ? grupos.map(([mo, l]) => `<div class="dou-grupo"><h4 class="dou-grupo-nome">${h(mo.nome)} ${selo(mo.tipo === "orgao" ? "órgão" : "assunto", mo.tipo === "orgao" ? "ok" : "neutro")}</h4>${l.map(r => douAto(r, true)).join("")}</div>`).join("")
+          : `<p class="sub">${mons.length ? (D.filtro === "novos" ? "Nada novo nos monitoramentos. O robô confere 4 vezes por dia (07:41, 10:41, 13:41 e 19:41)." : "Nenhum resultado nos últimos 14 dias.") : "Cadastre um monitoramento (ao lado) para o robô conferir no Diário Oficial."}</p>`}</div>
+      <aside class="dou-lado"><div class="painel"><h3>Busca livre</h3>
+          ${ed ? `<form data-form="douBusca" id="dou-busca-form"><label for="dou-q">Termo</label><input id="dou-q" name="termo" maxlength="200" required placeholder='Ex.: "crédito presumido" AND ICMS'>
+            <div class="grade"><div><label for="dou-dias">Período</label><select id="dou-dias" name="dias"><option value="7">Últimos 7 dias</option><option value="15" selected>Últimos 15 dias</option><option value="30">Últimos 30 dias</option></select></div>
+              <div><label for="dou-secoes">Seções</label><select id="dou-secoes" name="secoes"><option value="DO1,DO1E,DO3,DO3E" selected>1, 3 e extras</option><option value="DO1,DO1E">Só a 1 (e extra)</option><option value="DO3,DO3E">Só a 3 (e extra)</option></select></div></div>
+            <label class="check"><input type="checkbox" name="exata" checked> Busca exata (a palavra inteira)</label>
+            <div class="acoes"><button class="btn"${esperando && buscas.filter(b => b.situacao === "pedida" || b.situacao === "rodando").length >= 3 ? " disabled" : ""}>Buscar no DOU</button></div></form>
+            <p class="sub">O robô baixa o Diário Oficial do período e procura: leva de 2 a 10 minutos (pode sair da tela; o resultado fica aqui).</p>` : `<p class="sub">Só o editor e o administrador pedem a busca.</p>`}
+          <details class="dou-ajuda"><summary>Como escrever os termos</summary><p class="sub">Sem diferença de maiúsculas nem de acentos. <b>"aspas"</b> para a frase exata; <b>AND</b> (ou palavras lado a lado) para todas; <b>OR</b> (ou <b>OU</b>) para qualquer uma; <b>NOT</b> (ou <b>NÃO</b>) para tirar. Os operadores em MAIÚSCULAS. Na busca aproximada, o começo da palavra basta (“tribut” acha “tributário”).</p></details>
+          ${buscas.length ? `<div class="dou-buscas">${buscas.map(buscaHtml).join("")}</div>` : ""}</div>
+        <div class="painel"><h3>Monitoramentos</h3>${mons.length ? mons.map(monHtml).join("") : `<p class="sub">Nenhum ainda.</p>`}
+          ${ed && !form ? `<div class="acoes"><button class="btn peq" type="button" data-acao="dou-novo">+ Novo monitoramento</button></div>` : ""}</div></aside></div>
+    ${form}</section>`;
+}
+/* a busca pedida: enquanto houver uma na fila ou rodando, a tela confere a cada 15 s (só na aba Legislação) e redesenha quando muda */
+let DOU_VIGIA = null;
+function douVigiar(ligar){
+  clearTimeout(DOU_VIGIA); DOU_VIGIA = null; if(!ligar) return;
+  DOU_VIGIA = setTimeout(async () => {
+    if(E.aba !== "legislacao" || document.hidden){ douVigiar(true); return; }
+    try{ const b = await ler("radar_dou_buscas", {select:"id,situacao", situacao:"in.(pedida,rodando)", limit:"3"});
+      const D = E.dou ||= {}, agora = b.map(x => x.id + ":" + x.situacao).join(), mudou = D.esperando !== undefined && agora !== D.esperando;
+      D.esperando = agora;
+      if((!b.length || mudou) && !telaSuja()){ D.esperando = undefined; return desenhar(); }      // terminou (ou começou a rodar): mostra
+    }catch(e){ /* sem rede: tenta de novo */ }
+    douVigiar(true);
+  }, 15000);
+}
+const DOU = {
+  acoes:{
+    "dou-filtro"(el){ (E.dou ||= {}).filtro = el.dataset.valor === "todos" ? "todos" : "novos"; return desenhar(); },
+    async "dou-visto"(el){ await rpc("radar_dou_marcar_visto", {p_ids:[Number(el.dataset.id)], p_visto:el.dataset.visto === "1"}); return desenhar(); },
+    async "dou-vistos-todos"(){ const ids = [...document.querySelectorAll("#dou-busca .dou-res .dou-ato:not(.dou-visto)")].map(a => Number(a.dataset.id)).filter(Boolean);
+      if(ids.length) await rpc("radar_dou_marcar_visto", {p_ids:ids, p_visto:true}); return desenhar(); },
+    "dou-novo"(){ E.dou.editar = "novo"; E.dou.tipoNovo = "assunto"; return desenhar().then(() => $("#dou-form")?.scrollIntoView({block:"center"})); },
+    "dou-editar"(el){ E.dou.editar = Number(el.dataset.id); return desenhar().then(() => $("#dou-form")?.scrollIntoView({block:"center"})); },
+    "dou-cancelar"(){ E.dou.editar = null; return desenhar(); },
+    async "dou-ativar"(el){ await alterar("radar_dou_monitoramentos", {id:"eq." + el.dataset.id}, {ativo:el.dataset.ativo === "1"}); return desenhar(); },
+    async "dou-excluir"(el){ if(!confirm("Excluir este monitoramento e os resultados dele?")) return;
+      await apagar("radar_dou_monitoramentos", {id:"eq." + el.dataset.id}); recado("Monitoramento excluído."); return desenhar(); },
+    "dou-busca-ver"(el){ const id = Number(el.dataset.id); E.dou.aberta = E.dou.aberta === id ? null : id; return desenhar(); },
+    async "dou-busca-apagar"(el){ await apagar("radar_dou_buscas", {id:"eq." + el.dataset.id}); return desenhar(); }
+  },
+  forms:{
+    async douMonitoramento(f){
+      const v = f.elements, linhas = t => t.split("\n").map(x => x.trim()).filter(Boolean);
+      const tipo = f.querySelector("input[name=tipo]:checked")?.value === "orgao" ? "orgao" : "assunto";
+      const corpo = {nome:v.nome.value.trim(), tipo, termos:linhas(v.termos.value), ignorar:linhas(v.ignorar.value), orgao:v.orgao.value.trim(),
+        tipo_ato:v.tipo_ato.value.trim(), secoes:[...f.querySelectorAll("input[name=secoes]:checked")].map(x => x.value), campo:v.campo.value === "titulo" ? "titulo" : "tudo",
+        exata:v.exata.value === "1", ativo:v.ativo.checked};
+      if(!corpo.nome){ recado("Dê um nome ao monitoramento.", true); return; }
+      if(tipo === "assunto" && !corpo.termos.length){ recado("Escreva ao menos um termo (um por linha).", true); return; }
+      if(tipo === "orgao" && corpo.orgao.length < 2){ recado("Escreva o órgão (um pedaço do nome, como sai no Diário Oficial).", true); return; }
+      if(!corpo.secoes.length){ recado("Marque ao menos uma seção.", true); return; }
+      if(f.dataset.id) await alterar("radar_dou_monitoramentos", {id:"eq." + f.dataset.id}, corpo);
+      else await rest("POST", "radar_dou_monitoramentos", {corpo, prefer:"return=minimal"});
+      E.dou.editar = null; recado("Monitoramento salvo: o robô confere na próxima leitura do Diário Oficial."); return desenhar();
+    },
+    async douBusca(f){
+      const v = f.elements, termo = v.termo.value.trim();
+      if(termo.length < 2){ recado("Escreva o termo (ao menos 2 letras).", true); return; }
+      await rest("POST", "radar_dou_buscas", {corpo:{termo, dias:Number(v.dias.value) || 15, secoes:v.secoes.value.split(","), exata:v.exata.checked}, prefer:"return=minimal"});
+      let r = null; try{ r = await pedir("POST", "/functions/v1/radar-redes", {corpo:{acao:"acionar_dou"}, tempo:20000}); }catch(e){ r = null; }
+      recado(r?.acionado ? "Busca pedida: o robô começou a procurar no Diário Oficial (2 a 10 minutos). Pode sair da tela: o resultado fica aqui."
+        : "Busca pedida: o robô pega em até 20 minutos (não deu para acionar na hora). O resultado fica aqui.", r?.acionado ? false : "aviso");
+      return desenhar();
+    }
+  },
+  navegacao:["dou-filtro", "dou-busca-ver", "dou-novo", "dou-editar", "dou-cancelar"]
+};
+Object.assign(ACOES, DOU.acoes); Object.assign(FORMS, DOU.forms); DOU.navegacao.forEach(a => NAVEGACAO.add(a));
+/* o tipo do monitoramento (assunto ou órgão): o rótulo do órgão diz se é obrigatório (o clique no rádio segue normal) */
+document.addEventListener("change", ev => {
+  const t = ev.target; if(!t?.matches?.("#dou-form input[name=tipo]")) return;
+  (E.dou ||= {}).tipoNovo = t.value; const lbl = t.form?.querySelector('label[for="dou-orgao"]');
+  if(lbl) lbl.innerHTML = `Órgão ${t.value === "orgao" ? '<b class="obrig">obrigatório</b>' : "(opcional)"} <span class="sub">(pedaço do nome, como sai no DOU)</span>`;
+});
 if(typeof PAUTA === "object"){ Object.assign(ACOES, PAUTA.acoes); Object.assign(FORMS, PAUTA.forms); PAUTA.navegacao.forEach(a => NAVEGACAO.add(a)); }
 // v0.22.0: as do corretor de vídeo do reel (radar-video.js); sem o arquivo, a peça reel mostra o recado
 if(typeof VIDEO === "object"){ Object.assign(ACOES, VIDEO.acoes); Object.assign(FORMS, VIDEO.forms); VIDEO.navegacao.forEach(a => NAVEGACAO.add(a)); }

@@ -52,6 +52,10 @@
 //                             que há lembrete para mandar: radar_lembretes_acionar). Aciona o robô dos lembretes por e-mail no GitHub
 //                             (workflow FIXO radar-lembretes.yml, nunca vindo do pedido), com o mesmo RADAR_GITHUB_TOKEN. Responde 200
 //                             com { acionado, motivo? }; sem dar para acionar, a rodada de hora em hora do próprio workflow é a reserva
+//   acionar_dou             → v0.50.0 (tela v0.162.0): o editor ou o administrador pediu uma busca livre no Diário Oficial (aba
+//                             Legislação): aciona o robô da Busca no DOU no GitHub (workflow FIXO radar-dou.yml, nunca vindo do pedido),
+//                             com o mesmo RADAR_GITHUB_TOKEN e uma pausa de 30 s. Responde 200 com { acionado, motivo? }; sem dar para
+//                             acionar, a rodada de 20 em 20 minutos do próprio workflow é a reserva. O termo não passa por aqui.
 //
 // Como publica:
 //   Instagram: POST /{ig-user-id}/media (image_url + caption) → espera o contêiner ficar pronto → POST /{ig-user-id}/media_publish
@@ -94,7 +98,7 @@
 // SUPABASE_SERVICE_ROLE_KEY) o Supabase já fornece.
 // =====================================================================
 
-const VERSAO = "0.49.1";
+const VERSAO = "0.50.0";
 const env = (nome: string, padrao = "") => Deno.env.get(nome) ?? padrao;
 
 const SUPABASE_URL = env("SUPABASE_URL").replace(/\/+$/, "");
@@ -225,6 +229,9 @@ async function quemChamou(req: Request, acao = ""): Promise<string | null> {
   const token = req.headers.get("Authorization") ?? "";
   if (!/^Bearer\s+\S+/.test(token)) throw new Erro(401, "Sessão não informada.");
   const papel = await banco(token, "POST", "rpc/radar_papel", {});
+  // v0.50.0: a busca livre no Diário Oficial também é do editor (não publica nada)
+  if (acao === "acionar_dou" && papel === "editor") return token;
+  if (acao === "acionar_dou" && papel !== "admin") throw new Erro(403, "Só o editor ou o administrador busca no Diário Oficial.");
   if (papel !== "admin") {
     throw new Erro(403, acao === "acionar_robo" ? "Só o administrador aciona o robô do site." : "Só o administrador publica no Instagram e no Facebook.");
   }
@@ -806,7 +813,7 @@ async function acionarRobo(): Promise<Acionamento> {
 // "junto com o site"), os avisos (que rodam dentro da coleta) e o resumo de segunda param sem aviso nenhum. A lista é fixa aqui
 // (nunca vem do pedido) e o token é o mesmo do acionamento (RADAR_GITHUB_TOKEN, Actions: leitura e escrita, só o repositório radar).
 // v0.29.0: + o robô dos lembretes por e-mail (rodada de hora em hora, a reserva do acionamento pela agenda do banco)
-const ROBOS_AGENDADOS = ["radar-coletar.yml", "radar-site-publicar.yml", "radar-resumo.yml", "radar-lembretes.yml"];
+const ROBOS_AGENDADOS = ["radar-coletar.yml", "radar-site-publicar.yml", "radar-resumo.yml", "radar-lembretes.yml", "radar-dou.yml"];   // v0.50.0: + a Busca no DOU
 
 function pedirGithub(token: string, metodo: string, caminho: string, corpo?: unknown): Promise<Response> {
   return fetch(`${GITHUB_API}/repos/${REPO}/actions/workflows/${caminho}`, {
@@ -890,6 +897,45 @@ async function acionarLembretes(): Promise<{ acionado: boolean; motivo?: string;
           console.log("radar-redes: robô dos lembretes religado e acionado");
           return { acionado: true, religado: true };
         }
+      } catch { /* cai no recado abaixo */ }
+      return naoFoi("workflow_religado");
+    }
+    if (estado.startsWith("disabled")) return naoFoi("workflow_desligado");
+    return naoFoi("workflow_recusou");
+  }
+  if (r.status === 429) return naoFoi("limite_github");
+  return naoFoi("erro_github");
+}
+
+// ------------------------------------------------------------------ robô da Busca no DOU (v0.50.0)
+// A busca livre pedida na tela (radar_dou_buscas): aciona o workflow FIXO radar-dou.yml. Pausa de 30 s entre dois acionamentos que deram
+// certo (dois pedidos seguidos são atendidos na mesma rodada: o robô pega todas as buscas pedidas). Nunca lança erro; o registro é um
+// texto fixo (nunca o token nem a resposta do GitHub).
+const WORKFLOW_DOU = "radar-dou.yml";
+const PAUSA_DOU_MS = 30_000;
+let ultimoDou = 0;
+
+async function acionarDou(): Promise<{ acionado: boolean; motivo?: string; religado?: boolean }> {
+  const token = env("RADAR_GITHUB_TOKEN").trim();
+  const falhou = (motivo: string) => { console.log(`radar-redes: robô da Busca no DOU não acionado (${motivo})`); return { acionado: false, motivo }; };
+  if (!token) return falhou("sem_token");
+  if (Date.now() - ultimoDou < PAUSA_DOU_MS) return { acionado: true, motivo: "ja_acionado" };
+  const antes = ultimoDou;
+  ultimoDou = Date.now();
+  const naoFoi = (motivo: string) => { ultimoDou = antes; return falhou(motivo); };
+  let r: Response;
+  try { r = await disparar(token, WORKFLOW_DOU); } catch { return naoFoi("github_fora"); }
+  await r.body?.cancel().catch(() => {});
+  if (r.status === 204 || r.status === 200) { console.log("radar-redes: robô da Busca no DOU acionado"); return { acionado: true }; }
+  if (r.status === 401) return naoFoi("token_recusado");
+  if (r.status === 403 || r.status === 404) return naoFoi("sem_acesso");
+  if (r.status === 422) {
+    const estado = await estadoWorkflow(token, WORKFLOW_DOU);
+    if (estado === "disabled_inactivity" && await religar(token, WORKFLOW_DOU)) {
+      try {
+        const r2 = await disparar(token, WORKFLOW_DOU);
+        await r2.body?.cancel().catch(() => {});
+        if (r2.status === 204 || r2.status === 200) return { acionado: true, religado: true };
       } catch { /* cai no recado abaixo */ }
       return naoFoi("workflow_religado");
     }
@@ -1067,7 +1113,7 @@ async function tratar(req: Request): Promise<Response> {
       sessao = await quemChamou(req, acao);                   // null = o robô do site (só "publicar" do que foi junto com o site)
       quem = sessao === null ? "robo" : "admin";
     }
-    if (!["publicar", "excluir", "diagnostico", "acionar_robo", "agenda_teste", "manter_robos", "acionar_lembretes", "acionar_site", "metricas"].includes(acao)) {
+    if (!["publicar", "excluir", "diagnostico", "acionar_robo", "agenda_teste", "manter_robos", "acionar_lembretes", "acionar_site", "metricas", "acionar_dou"].includes(acao)) {
       throw new Erro(400, "Ação desconhecida.");
     }
     if (quem === "robo" && acao !== "publicar") throw new Erro(403, "O robô só publica o que foi autorizado junto com o site.");
@@ -1076,6 +1122,7 @@ async function tratar(req: Request): Promise<Response> {
       return responder(200, { ok: true, versao: VERSAO });
     }
     if (acao === "diagnostico") return responder(200, await diagnostico());
+    if (acao === "acionar_dou") return responder(200, await acionarDou());       // v0.50.0: o editor ou o administrador (quemChamou)
     if (acao === "acionar_robo") return responder(200, await acionarRobo());     // v0.19.0: só o administrador chega aqui
     if (acao === "acionar_site") {                            // v0.45.0: só a agenda do banco — a publicação no site com hora marcada
       if (quem !== "agenda") throw new Erro(403, "Só a agenda do banco aciona o robô do site pela hora marcada.");

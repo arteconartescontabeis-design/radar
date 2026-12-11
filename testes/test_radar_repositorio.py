@@ -506,7 +506,9 @@ def test_robos_agendados_da_radar_redes_sao_os_workflows_com_schedule():
     agendados = {y.name for y in (RAIZ / ".github" / "workflows").glob("*.yml")
                  if re.search(r"(?m)^\s+schedule:\s*$", "\n".join(l for l in y.read_text(encoding="utf-8").splitlines()
                                                                 if not l.lstrip().startswith("#")))}
-    assert lista == agendados == {"radar-coletar.yml", "radar-site-publicar.yml", "radar-resumo.yml", "radar-lembretes.yml"}
+    assert lista == agendados == {"radar-coletar.yml", "radar-site-publicar.yml", "radar-resumo.yml", "radar-lembretes.yml",
+                                  "radar-dou.yml"}                                             # v0.162.0: + a Busca no DOU
+    assert 'const WORKFLOW_DOU = "radar-dou.yml";' in ts                                        # fixo: nunca vem do pedido
     assert 'const WORKFLOW_LEMBRETES = "radar-lembretes.yml";' in ts                                # fixo: nunca vem do pedido
     assert "pedido?.workflow" not in ts and "pedido.workflow" not in ts
 

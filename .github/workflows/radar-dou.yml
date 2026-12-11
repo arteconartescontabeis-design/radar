@@ -1,0 +1,79 @@
+name: Radar — Busca no DOU
+
+# v0.162.0: a Busca no DOU da aba Notícias → Legislação (no estilo do Ro-DOU). Quatro vezes por dia, o robô confere os monitoramentos
+# (um assunto com termos, ou um órgão inteiro) nas Seções 1 e 3 e nas edições extras do Diário Oficial dos últimos 3 dias, pelo INLABS
+# (os XML oficiais; o site www.in.gov.br recusa robôs), e guarda só o que bateu. A BUSCA LIVRE pedida na tela é feita na hora: a
+# função radar-redes aciona este workflow ("acionar_dou", workflow fixo) e a rodada de 20 em 20 minutos abaixo é a reserva (sem busca
+# pedida, termina em segundos, sem instalar nada). Tudo é conferido aqui: o termo não vai a buscador nenhum. Nada é publicado por aqui.
+# Segredos: os mesmos da coleta (RADAR_SUPABASE_URL, RADAR_SUPABASE_SERVICE_KEY, INLABS_EMAIL e INLABS_SENHA). Nenhum segredo novo.
+on:
+  schedule:
+    - cron: "41 10,13,16,22 * * *"      # 07:41, 10:41, 13:41 e 19:41 de Brasília: os monitoramentos (e as buscas pedidas)
+    - cron: "7,27,47 * * * *"           # a reserva da busca livre (só quando há busca pedida)
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "buscas = só a busca livre pedida; tudo = os monitoramentos também"
+        required: false
+        default: "buscas"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radar-dou
+  cancel-in-progress: false
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Há o que buscar?
+        id: fila
+        env:
+          SUPABASE_URL: ${{ secrets.RADAR_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.RADAR_SUPABASE_SERVICE_KEY }}
+          AGENDA: ${{ github.event.schedule }}
+          MODO: ${{ github.event.inputs.modo }}
+        # a rodada dos monitoramentos (a 1ª agenda, ou "tudo" à mão) sempre roda; a reserva e o acionamento da tela só com busca
+        # pedida. 404 = banco ainda sem o SQL da v0.162.0 (nada a fazer); erro ou sem resposta = o robô confere
+        run: |
+          ha=sim; modo=buscas
+          if [ "$AGENDA" = "41 10,13,16,22 * * *" ] || [ "$MODO" = "tudo" ]; then modo=tudo; fi
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_KEY" ]; then ha=nao; elif [ "$modo" = "buscas" ]; then
+            cab=(-H "apikey: $SUPABASE_SERVICE_KEY")
+            case "$SUPABASE_SERVICE_KEY" in sb_secret_*) ;; *) cab+=(-H "Authorization: Bearer $SUPABASE_SERVICE_KEY") ;; esac
+            codigo=$(curl -sS -o resposta.txt -w "%{http_code}" --max-time 30 "${cab[@]}" \
+              "${SUPABASE_URL%/}/rest/v1/radar_dou_buscas?select=id&situacao=eq.pedida&limit=1") || codigo="erro"
+            resposta=""
+            if [ -f resposta.txt ]; then resposta=$(tr -d '[:space:]' < resposta.txt); rm -f resposta.txt; fi
+            if [ "$codigo" = "404" ] || { [ "$codigo" = "200" ] && [ "$resposta" = "[]" ]; }; then ha=nao; fi
+          fi
+          echo "ha=$ha" >> "$GITHUB_OUTPUT"
+          echo "modo=$modo" >> "$GITHUB_OUTPUT"
+          echo "Há o que buscar: $ha ($modo)"
+      - if: steps.fila.outputs.ha == 'sim'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          persist-credentials: false
+      - if: steps.fila.outputs.ha == 'sim'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: robo/requirements.txt
+      - if: steps.fila.outputs.ha == 'sim'
+        run: pip install --require-hashes --no-deps -r robo/requirements.txt
+      - name: Buscar no Diário Oficial
+        if: steps.fila.outputs.ha == 'sim'
+        working-directory: robo
+        timeout-minutes: 20
+        env:
+          SUPABASE_URL: ${{ secrets.RADAR_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.RADAR_SUPABASE_SERVICE_KEY }}
+          INLABS_EMAIL: ${{ secrets.INLABS_EMAIL }}
+          INLABS_SENHA: ${{ secrets.INLABS_SENHA }}
+          MODO: ${{ steps.fila.outputs.modo }}
+        run: |
+          if [ "$MODO" = "tudo" ]; then python radar_dou_busca.py; else python radar_dou_busca.py --so-buscas; fi

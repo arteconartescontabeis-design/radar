@@ -1,4 +1,24 @@
-# Radar Artecon — Relatório de testes (v0.161.0)
+# Radar Artecon — Relatório de testes (v0.162.0)
+
+**v0.162.0 — A Busca no DOU na aba Legislação (banco, robô, função e tela)**
+(11/12/2026): `test_dou_busca.py` — (1) banco: a migração roda duas vezes e a reversão desfaz (e reinstala); o editor cria o
+monitoramento (os termos e o "ignorar" sem linhas vazias nem repetidas, na ordem digitada; quem criou é do banco); o assunto pede um
+termo e o órgão pede o órgão; o leitor só lê; o visitante não lê nada; a busca livre nasce "pedida" (o que vier na situação ou nos
+números é ignorado), no máximo 3 esperando, e não muda depois de pedida; resultado só o robô grava, uma vez por ato, com link https;
+"visto" é do editor e do administrador; apagar o monitoramento leva os resultados. (2) comparação: sem diferença de maiúsculas e de
+acentos, exata e aproximada, "frase", AND (e palavras lado a lado), OR/OU, NOT/NÃO, operadores só em maiúsculas ("ou" minúsculo é
+palavra), termo só com NOT não procura nada; ignorar, só no título, órgão e tipo do ato; órgão inteiro com o começo da ementa; o trecho
+do texto original com o termo entre ⟦ ⟧ (a frase toda quando as palavras vêm juntas) e o link oficial; cada (dia, seção) baixado uma vez
+para todos os alvos. (3) a rodada do robô pela API (PostgREST) com um Diário Oficial de mentira: grava os monitoramentos ligados (o
+desligado, não), responde a busca livre (pronta, com os atos lidos e os encontrados), o termo vazio vira erro com o recado, a mesma rodada
+de novo não repete nada, sem busca pedida nem entra no INLABS, e o INLABS fora do ar vira o recado na busca; sem as tabelas, o robô avisa
+e não fica vermelho. (4) a tela: cadastrar assunto e órgão (com os recados do que falta), o resultado agrupado com o termo destacado
+(texto, nunca HTML) e o link oficial, "marcar como visto" e o filtro, a busca livre gravada e a função acionada (sem o termo), a tela
+conferindo sozinha até a busca ficar pronta e "Ver os resultados", a função antiga (a reserva de 20 minutos), desligar e excluir; o leitor
+sem formulários; sem o SQL, o aviso e o resto da aba como antes. `test_radar_funcao_redes.py`: `acionar_dou` do editor e do
+administrador (o leitor, o robô do site e a agenda, não), workflow fixo `radar-dou.yml`, a pausa de 30 s, o registro sem o token e sem o
+termo; `manter_robos` com o `radar-dou.yml`. `test_radar_banco.py` (46 tabelas; `radar_dou_marcar_visto` confere o papel) e
+`test_radar_repositorio.py` (o workflow agendado novo está na lista da função) atualizados.
 
 **v0.161.0 — A Arte conferida com as notícias reais (só tela)**
 (11/12/2026): `test_arte_noticia_real_v161.py`, com uma notícia no formato das reais (título de 139 letras, subtítulos, tópicos com o
