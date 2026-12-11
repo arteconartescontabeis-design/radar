@@ -39,7 +39,7 @@
    v0.44.0: só a versão e o recado do banco. O teleprompter com gravação pelo navegador fica em radar-video.js (o quadro do reel
    desta peça); as letras grandes, no index.html.
    ==================================================================== */
-const PAUTA_VERSAO = "0.160.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const PAUTA_VERSAO = "0.161.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 
 const TIPOS_PAUTA = {noticia:"Notícia do Radar", reel:"Reel da semana", quem_cuida:"Série Quem cuida", agenda:"Agenda da semana",
   bastidor:"Bastidor", educativo:"Educativo", captacao:"Captação", comercial:"Comercial (venda de serviços)", data_equipe:"Data com a equipe", sem_post:"Sem post no feed"};
@@ -1055,7 +1055,7 @@ async function desenharPeca(d){
     if(pessoas.length > 6){ pessoas = pessoas.slice(0, 6); cortes.add("pessoas"); }
     cx.font = fonte(500, 38); const apoio = d.texto ? quebrar(d.texto, 3, "texto") : [];
     const altPessoas = pessoas.length ? 24 + pessoas.length * 42 : 0, altApoio = apoio.length ? 20 + apoio.length * 48 : 0, altSelo = d.selo ? 76 : 0;
-    const t = d.titulo ? ajustar(d.titulo, 76, 52, 3, TOPO - 56 - 220 - altPessoas - altApoio - altSelo) : {px:0, linhas:[]};
+    const t = d.titulo ? ajustar(d.titulo, 76, 44, 4, TOPO - 56 - 220 - altPessoas - altApoio - altSelo) : {px:0, linhas:[]};      // v0.161.0: o título da notícia (até 4 linhas)
     let y = TOPO - 56 - altPessoas - altApoio - t.linhas.length * t.px * 1.1 - altSelo;
     if(d.selo){ selo(y); y += 76; }
     cx.fillStyle = "#fff"; cx.font = fonte(700, t.px); for(const l of t.linhas){ escrever(l, M, y); y += t.px * 1.1; }

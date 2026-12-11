@@ -285,7 +285,7 @@ details.mais-fonte .painel{margin:10px 0 0}
 @container (max-width:640px){ .arte-duas{grid-template-columns:minmax(0,1fr)} .arte-previa{position:static} }
 .arte-textos-b{margin:10px 0 0;border:1px solid var(--linha);border-radius:8px;padding:8px 12px;background:#fff} .arte-textos-b summary{cursor:pointer}
 .arte-reel-checks label{display:inline-flex;gap:4px;align-items:center;margin:6px 14px 0 0} .arte-reel-grade{margin-top:10px}
-.arte-textos-b textarea{width:100%;box-sizing:border-box} .arte-cartao{border:1px solid var(--linha);border-radius:8px;margin:8px 0 0;padding:4px 10px 8px}
+.arte-textos-b textarea{width:100%;box-sizing:border-box} .arte-texto.falta{border:2px solid var(--vermelho);background:#FFF5F5} .obrig{color:var(--vermelho);font-size:.78rem;font-weight:700;margin-left:4px} .arte-cartao{border:1px solid var(--linha);border-radius:8px;margin:8px 0 0;padding:4px 10px 8px}
 .arte-galeria{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));max-height:340px;overflow:auto;padding:2px}
 .arte-mini-padrao{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;margin-bottom:3px;background:var(--azul-claro)}
 .arte-cores{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0} .arte-cores label{margin:0} .arte-cores select{min-width:0;max-width:100%}
@@ -579,22 +579,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.160.0"></script>
-<script src="radar-video.js?v=0.160.0"></script>
-<script src="radar-stories.js?v=0.160.0"></script>
-<script src="radar-setor.js?v=0.160.0"></script>
-<script src="radar-respostas.js?v=0.160.0"></script>
+<script src="radar-pauta.js?v=0.161.0"></script>
+<script src="radar-video.js?v=0.161.0"></script>
+<script src="radar-stories.js?v=0.161.0"></script>
+<script src="radar-setor.js?v=0.161.0"></script>
+<script src="radar-respostas.js?v=0.161.0"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.160.0";
+const VERSAO = "0.161.0";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.161.0", "11/12/2026", [
+    "<b>A Arte conferida molde a molde com as notícias reais</b>. Os testes antigos conferiam só que a arte “desenhava sem erro”; a conferência com as notícias de verdade (título longo, subtítulos, tópicos, sem o kit das redes e, no rascunho, sem imagem) mostrou o resto, agora corrigido: (1) <b>o visualizador sem imagem</b> — com um molde escolhido, a prévia mostra a arte também antes da imagem da publicação (antes ficava vazia); (2) <b>os itens</b> saem curtos e inteiros (o destaque em negrito de cada tópico, como “Nanoempreendedores”), sem “…” e em letra legível — antes vinham as frases inteiras cortadas, e o corte <b>travava a publicação em 8 moldes</b>; o que não cabe sai do fim, nunca cortado; (3) <b>os moldes que pedem um dado próprio</b> (Comparativo, Isto ou aquilo, Dados e indicadores, Autoridade, Barra de busca, Palavra da equipe) não mostram mais “Como era / Como fica” de exemplo: ao escolher, os Textos da arte abrem com os campos obrigatórios em vermelho, e a autorização trava até preencher; (4) <b>sem foto</b>, o lugar da foto ganha um fundo desenhado nas cores do molde (antes, um bloco vazio ou cinza); (5) <b>títulos de até 140 letras</b> cabem em todos os 30 moldes e na capa do Padrão do Radar (antes, cortados na Equipe festiva, na Barra de busca, no Cupom e na capa), o rótulo grande dos Bastidores cabe na largura e o título da Linha do tempo não passa mais por cima da logo; (6) <b>o carrossel sem o kit das redes</b>: cada subtítulo do texto aprovado vira um cartão, com o começo da seção (sem IA; com o kit, vale o kit).",
+    "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js e o radar-pauta.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge (os campos novos vão junto dos Textos da arte, na coluna arte que já existe)."]],
   ["0.160.0", "09/12/2026", [
     "<b>Correções da análise de 09/12 (três pontos relatados)</b>. (1) <b>A animação escolhida não mudava a demonstração</b>: a prévia repetia a duração inteira do vídeo (a entrada levava 1 s e o quadro ficava parado 6 a 8 s) e, com o <b>“reduzir movimento”</b> ligado no computador (acessibilidade do Windows, do Mac ou do celular), ficava sempre parada no quadro final — trocar a animação não mostrava diferença. Agora a prévia da Arte repete só a entrada (a cada 3 a 5 s), há o botão <b>▶ Ver a animação</b> e, com o “reduzir movimento”, escolher a animação (ou apertar ▶ / Repetir) toca a entrada uma vez, com um aviso explicando — na Arte da notícia, no Reel da Pauta, no reel da Arte e no Story. (2) <b>O Reel da Pauta não trazia a imagem do vídeo</b>: o vídeo do iPhone (HEVC, “Alta eficiência”) não abre em todo navegador e a tela não dizia nada (ficava preta). Agora aparece o aviso com as saídas, dá para <b>enviar uma foto</b> (um print do vídeo) no lugar do vídeo e há o botão <b>“Usar o vídeo enviado ao Corretor de vídeo”</b>, que abre o vídeo corrigido (já em MP4) para tirar o quadro, sem escolher o arquivo de novo. (3) <b>Abrir um bloco pelo título leva o bloco para a tela</b>: antes, o bloco de cima fechava, a página subia e o título clicado ia para fora da tela (no Reel, o “3. Som” levava ao Corretor de vídeo). Vale para os blocos do assunto (Fonte, Texto, Arte, Legendas) e para as 4 seções do Reel da Pauta.",
     "Administrador: mudança só de TELA. Publique o index.html com os demais .js (inclusive o radar-stories.js) e aperte Ctrl+F5. Nada muda no banco nem nas funções Edge (o vídeo do Corretor usa a prévia que já existe, com o mesmo registro de quem viu)."]],
@@ -3325,7 +3328,7 @@ function proxRede(canal, r, c, capa, categoria, urlSite, ultima, conferir = fals
   const caiu = ultima?.situacao === "cancelado" && ultima.erro ? `<div class="aviso alerta">${h(ultima.erro)}</div>` : "";
   // v0.42.0: foto única (como hoje) ou carrossel (a capa com o título + os cartões do kit). A escolha vale para o conteúdo (os dois
   // canais); as lâminas são desenhadas aqui (montarLaminasNoticia) e vão ao banco na autorização (radar_autorizar_rede, p_artes)
-  const cartoes = cartoesDoKit(c), podeDesenhar = typeof desenharPeca === "function", temImagem = /^data:image\/(jpeg|png|webp);base64,/.test(String(capa || ""));
+  const cartoes = cartoesDaArte(c), podeDesenhar = typeof desenharPeca === "function", temImagem = /^data:image\/(jpeg|png|webp);base64,/.test(String(capa || ""));
   // v0.62.0: o formato combinado no passo 1 (kit_ia.formato_pretendido) pré-marca a escolha; o clique de quem publica continua valendo mais
   const escolhido = (E.formatoRede || {})[c.id] ?? (kitDe(c)?.formato_pretendido === "carrossel" ? "carrossel" : null);
   const carrossel = escolhido === "carrossel" && cartoes.length >= 2 && podeDesenhar && temImagem;
@@ -3438,6 +3441,44 @@ function cartoesDoKit(c){
   return (Array.isArray(k?.cartoes) ? k.cartoes : []).map(x => ({titulo:textoDe(x?.titulo), texto:textoDe(x?.texto)}))
     .filter(x => x.titulo || x.texto).slice(0, 9);
 }
+/* v0.161.0: os cartões do carrossel da Arte — os do kit; sem o kit (o caso da maioria das notícias), os tópicos do próprio texto: cada
+   subtítulo (## …) vira um cartão, com o começo da seção (as frases inteiras que cabem; a introdução seguida de tópicos vira "introdução:
+   os destaques dos tópicos"). Sem IA: só o que está no texto. Menos de 2 subtítulos, sem carrossel. */
+const CARTAO_TEXTO_MAX = 220, CARTAO_TITULO_MAX = 80;
+function cartaoDaSecao(linhas){
+  const limpa = t => String(t || "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+  const paras = linhas.join("\n").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  if(!paras.length) return "";
+  const topicos = l => l.split("\n").filter(x => /^\s*(?:[-*•]|\d+[.)])\s+/.test(x));
+  const p0 = paras[0], tops = topicos(p0).length ? topicos(p0) : /:\s*$/.test(p0) && paras[1] ? topicos(paras[1]) : [];
+  if(tops.length >= 2 && !topicos(p0).length){        // "A medida alcança:" + tópicos
+    const leads = tops.map(x => { const m = x.match(/^\s*(?:[-*•]|\d+[.)])\s+\*\*(.+?)\*\*/); return limpa(m ? m[1] : x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "")).replace(/[:.;]+$/, ""); });
+    const intro = limpa(p0).replace(/:\s*$/, "");
+    let t = intro + ": " + leads[0];
+    for(const l of leads.slice(1)) if((t + "; " + l).length <= CARTAO_TEXTO_MAX - 1) t += "; " + l;
+    if(t.length <= CARTAO_TEXTO_MAX - 1) return t + ".";
+  }
+  const frases = limpa(topicos(p0).length ? topicos(p0).map(x => x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "")).join(" ") : p0)
+    .split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9"“])/u);
+  let t = "";
+  for(const f of frases){ if(!t) t = f; else if((t + " " + f).length <= CARTAO_TEXTO_MAX) t += " " + f; else break; }
+  if(t.length > CARTAO_TEXTO_MAX) t = t.replace(/\s*\([^)]{3,}\)/g, "");          // os exemplos entre parênteses saem antes de cortar
+  if(t.length <= CARTAO_TEXTO_MAX) return t;
+  const corte = t.slice(0, CARTAO_TEXTO_MAX - 1), v = Math.max(corte.lastIndexOf(", "), corte.lastIndexOf("; "));
+  return (v > 80 ? corte.slice(0, v) : corte.replace(/\s+\S*$/, "")).replace(/[\s,;:]+$/, "") + "…";
+}
+function cartoesDoTexto(c){
+  const secoes = []; let atual = null;
+  for(const l of String(c?.corpo || "").split("\n")){
+    const m = l.match(/^#{2,4}\s+(.+)/);
+    if(m){ atual = {titulo:m[1].replace(/\*\*/g, "").replace(/\s+/g, " ").trim(), linhas:[]}; secoes.push(atual); }
+    else if(atual) atual.linhas.push(l);
+  }
+  const out = secoes.map(s => ({titulo:s.titulo.length > CARTAO_TITULO_MAX ? s.titulo.slice(0, CARTAO_TITULO_MAX - 1).replace(/\s+\S*$/, "") + "…" : s.titulo, texto:cartaoDaSecao(s.linhas)}))
+    .filter(x => x.titulo && x.texto);
+  return out.length >= 2 ? out.slice(0, 6) : [];
+}
+function cartoesDaArte(c){ const kit = cartoesDoKit(c); return kit.length >= 2 ? kit : cartoesDoTexto(c); }
 /* v0.42.0: a notícia como carrossel — a capa (a imagem da publicação em página cheia, com o título da notícia por cima, o modelo
    "foto" da arte da Pauta) e uma lâmina por cartão do kit (o modelo "texto"), todas 1080×1350 com a identificação legal, desenhadas
    por desenharPeca (radar-pauta.js). Sem pessoas e sem selo: a notícia não tem “Quem aparece”. */
@@ -3456,7 +3497,7 @@ function arteBase(c){
    v0.153.1: + desatualizado (o texto ou o kit mudaram depois do ajuste; os ajustados antes da v0.153.1, sem a marca, não avisam) */
 function textosDaArte(c){
   const t = (E.arteTextos || {})[c.id], limpo = v => String(v ?? "").replace(/\s+/g, " ").trim();
-  const base = {titulo:limpo(c.titulo), apoio:"", cartoes:cartoesDoKit(c)};
+  const base = {titulo:limpo(c.titulo), apoio:"", cartoes:cartoesDaArte(c)};      // v0.161.0: sem o kit, os tópicos do texto
   if(!t) return {...base, editado:false};
   return {titulo:limpo(t.titulo) || base.titulo, apoio:limpo(t.apoio), editado:true, desatualizado:!!t.base && t.base !== arteBase(c),
     cartoes:base.cartoes.map((x, i) => ({titulo:limpo(t.cartoes?.[i]?.titulo ?? x.titulo), texto:limpo(t.cartoes?.[i]?.texto ?? x.texto)}))};
@@ -3477,7 +3518,8 @@ function laminasDaNoticia(c, capa, est = null){
   // do que o molde mostra vira corte e trava, como na Agenda da semana)
   const estilo = est && typeof estiloDaNoticia === "function" ? estiloDaNoticia(est, c) : null;
   const itensMolde = estilo && SM.M[est.molde]?.campos.includes("itens") ? String(estilo.d.itens || "").split("\n").map(x => x.trim()).filter(Boolean) : null;
-  const l = estilo ? [{modelo:"molde", estilo, imagem:fotoDoMolde(c, capa), avisoIA:imagemDaIA(c), titulo, texto:tx.apoio, ...(itensMolde ? {itens:itensMolde} : {})},
+  const itensAuto = !String(((E.arteTextos || {})[c.id]?.campos || {}).itens ?? "").trim();          // v0.161.0: os itens tirados do texto
+  const l = estilo ? [{modelo:"molde", estilo, imagem:fotoDoMolde(c, capa), avisoIA:imagemDaIA(c), titulo, texto:tx.apoio, ...(itensMolde ? {itens:itensMolde, itensAuto} : {})},
       ...tx.cartoes.map(x => ({modelo:"molde", estilo, cartao:true, titulo:x.titulo, texto:x.texto}))]
     : [{modelo:"foto", imagem:capa, titulo, texto:""}, ...tx.cartoes.map(x => ({modelo:"texto", titulo:x.titulo, texto:x.texto}))];
   return l.map((x, i) => ({...x, selo:"", pessoas:[], pessoasJuntas:[], pagina:`${i + 1}/${l.length}`}));

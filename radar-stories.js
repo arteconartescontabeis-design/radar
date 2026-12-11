@@ -13,7 +13,7 @@
    radar-voz (a voz neural do Azure; só o texto das falas sai do Radar).
    STORY_MOTOR é o desenho (sem tela, sem banco); STORY é o que a tela registra (ações), como PAUTA e VIDEO. */
 "use strict";
-const STORY_VERSAO = "0.160.0";
+const STORY_VERSAO = "0.161.0";
 
 /* ================================================================== o motor: paletas, animações, utilidades de desenho e os 24 moldes */
 const STORY_MOTOR = (() => {
@@ -235,7 +235,7 @@ const STORY_MOTOR = (() => {
      band(cx,130,270,P.bg1,rgba(P.bg1,0));band(cx,740,975,rgba(P.bg2,0),P.bg2);
      const v=1-E(R,0,0.8);if(v>0){cx.fillStyle=rgba(P.bg2,0.85*v);cx.fillRect(0,130,W,845);}
      if(d.efeito)brilhos(R);
-     const L=fit(cx,d.titulo,{x:80,y:985,w:920,align:"center",weight:400,fam:"Cookie",lh:0.9,caps:false},250,120,2,300);
+     const L=fit(cx,d.titulo,{x:80,y:985,w:920,align:"center",weight:400,fam:"Cookie",lh:0.9,caps:false},250,64,4,400);
      const A=fit(cx,d.apoio,{x:120,y:985+L.h+18,w:840,align:"center",weight:500,lh:1.25},36,28,2,92);
      const e=drawText(R,L,{color:P.texto,start:0.6,step:0.28,name:"Título",shadow:P.escuro});
      drawText(R,A,{color:P.sec,start:e,step:0.05,name:"Apoio"});
@@ -520,7 +520,7 @@ const STORY_MOTOR = (() => {
     padrao:{paleta:"claro",anim:"palavra",dur:6,caps:false,legal:true,eyebrow:"Bastidores",titulo:"Dezembro na Artecon: fechamento de cada empresa, conferido em equipe",apoio:"Quem cuida da sua contabilidade, perto de você.",zoom:true,cta:"nenhum"},
     draw(R){const {cx,d,P,t}=R;
      band(cx,0,H,P.bg1,P.bg2);
-     const es=E(R,0.1,0.7);setFont(cx,400,170,"Cookie");cx.save();cx.globalAlpha=es;cx.fillStyle=P.destaque;cx.translate(90,270+(1-es)*30);cx.rotate(-0.05);cx.fillText(d.eyebrow||"Bastidores",0,0);cx.restore();R.boxes.push({name:"Rótulo",x:90,y:270,w:700,h:180});
+     const es=E(R,0.1,0.7),rot=d.eyebrow||"Bastidores";setFont(cx,400,170,"Cookie");const rw=cx.measureText(rot).width;if(rw>880)setFont(cx,400,Math.max(64,Math.floor(170*880/rw)),"Cookie");cx.save();cx.globalAlpha=es;cx.fillStyle=P.destaque;cx.translate(90,270+(1-es)*30);cx.rotate(-0.05);cx.fillText(rot,0,0);cx.restore();R.boxes.push({name:"Rótulo",x:90,y:270,w:700,h:180});
      const ef=E(R,0.3,0.8);if(ef>0){cx.save();cx.globalAlpha=ef;cx.translate(540,800);cx.rotate(0.035*(1-ef)+0.025);cx.translate(0,(1-ef)*60);
       cx.shadowColor="rgba(4,24,56,.28)";cx.shadowBlur=40;cx.shadowOffsetY=16;cx.fillStyle="#FFFFFF";cx.fillRect(-440,-330,880,700);cx.shadowColor="transparent";
       const img=IMG.fotoGrupo;if(img)cover(cx,img,-410,-300,820,560,zoomOf(R),0.5,0.4);else{cx.fillStyle="#CBD5E6";cx.fillRect(-410,-300,820,560);}
@@ -706,9 +706,9 @@ const STORY_MOTOR = (() => {
     ia:[{titulo:"Quem paga o IBS?",eyebrow:"Resposta da contabilidade",apoio:"O consumidor final, embutido no preço; a empresa recolhe e abate o que já pagou nas compras."}],
     draw(R){const {cx,d,P,t}=R;
      band(cx,0,H,P.bg1,P.bg2);logo(R,90,280,190,0.05);
-     const R2={...R,A:R.A==="junto"?"junto":"maquina"};const L=fit(cx,d.titulo,{x:150,y:0,w:700,align:"left",weight:600,lh:1.2},44,30,3,170);const bh=Math.max(124,L.h+64),by=470;
+     const R2={...R,A:R.A==="junto"?"junto":"maquina"};const L=fit(cx,d.titulo,{x:150,y:0,w:700,align:"left",weight:600,lh:1.2},44,28,4,230);const bh=Math.max(124,L.h+64),by=470;
      const eb=E(R,0.1,0.45),bw=900*(0.3+0.7*eb);if(eb>0){cx.globalAlpha=Math.min(1,eb*1.5);cx.shadowColor="rgba(1,31,72,.18)";cx.shadowBlur=30;cx.shadowOffsetY=8;cx.fillStyle="#FFFFFF";rr(cx,540-bw/2,by,bw,bh,bh/2>62?40:bh/2);cx.fill();cx.shadowColor="transparent";cx.shadowBlur=0;cx.shadowOffsetY=0;cx.globalAlpha=1;}
-     const L2=fit(cx,d.titulo,{x:150,y:by+32,w:700,align:"left",weight:600,lh:1.2},44,30,3,170);const e=drawText(R2,L2,{color:"#0B1B3F",start:0.55,name:"Título"});R.fim=Math.max(R.fim||0,R2.fim);
+     const L2=fit(cx,d.titulo,{x:150,y:by+32,w:700,align:"left",weight:600,lh:1.2},44,28,4,230);const e=drawText(R2,L2,{color:"#0B1B3F",start:0.55,name:"Título"});R.fim=Math.max(R.fim||0,R2.fim);
      if(t<e+0.8||Math.floor(t*2.2)%2===0){const lw=L2.words[L2.words.length-1];if(lw&&t>=0.55){setFont(cx,600,L2.px);const n=Math.floor((t-0.55)/0.028);let cxp=lw.x+cx.measureText(lw.txt).width+6,cyp=lw.y;
        if(n<L2.chars){const w=L2.words.find(w=>n>=w.ci&&n<w.ci+w.txt.length+1)||lw;cxp=w.x+cx.measureText(w.txt.slice(0,Math.max(0,n-w.ci))).width+4;cyp=w.y;}cx.fillStyle=P.chip;cx.fillRect(cxp,cyp+4,4,L2.px);}}
      const ek=E(R,e+0.1,0.3),pul=ek>0&&ek<1?1+0.25*Math.sin(ek*Math.PI):1;if(eb>0){cx.save();cx.globalAlpha=Math.min(1,eb*1.5);cx.fillStyle=P.chip;cx.beginPath();cx.arc(540+bw/2-62,by+bh/2,40*pul,0,Math.PI*2);cx.fill();desenho(cx,"lupa",540+bw/2-62,by+bh/2,44,"#FFFFFF");cx.restore();}
@@ -723,8 +723,8 @@ const STORY_MOTOR = (() => {
     ia:[{titulo:"Abrir empresa, passo a passo",itens:"Consulta: nome e atividade\nRegistro: contrato e CNPJ\nInscrições: estado e município\nPronto: alvará e primeira nota"}],
     draw(R){const {cx,d,P,t}=R;
      band(cx,0,H,P.bg1,P.bg2);logo(R,790,280,190,0.05);
-     const L=fit(cx,d.titulo,{x:90,y:330,w:900,align:"left",weight:800,caps:d.caps,lh:1.06},78,48,3,250);const e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.2,name:"Título"});
-     const its=linhas(d.itens).slice(0,6),n=Math.max(1,its.length),y0=330+L.h+70,y1=1450,step=Math.min(230,(y1-y0)/n),pl=E(R,e,0.35+0.25*n);
+     const L=fit(cx,d.titulo,{x:90,y:400,w:900,align:"left",weight:800,caps:d.caps,lh:1.06},78,48,3,250);const e=drawText(R,L,{color:P.texto,hi:d.destaque,hiColor:P.destaque,start:0.2,name:"Título"});
+     const its=linhas(d.itens).slice(0,6),n=Math.max(1,its.length),y0=400+L.h+70,y1=1450,step=Math.min(230,(y1-y0)/n),pl=E(R,e,0.35+0.25*n);
      cx.strokeStyle=rgba(P.texto,0.18);cx.lineWidth=6;cx.beginPath();cx.moveTo(150,y0);cx.lineTo(150,y0+step*(n-0.5));cx.stroke();
      cx.strokeStyle=P.destaque;cx.lineWidth=6;cx.beginPath();cx.moveTo(150,y0);cx.lineTo(150,y0+step*(n-0.5)*pl);cx.stroke();
      its.forEach((it,i)=>{const p=i/n,ny=y0+step*i+18,on=Math.max(0,Math.min(1,(pl-p)*n*1.5));const k=it.indexOf(":"),marco=k>0&&k<30?it.slice(0,k).trim():"",resto=k>0&&k<30?it.slice(k+1).trim():it;
@@ -775,7 +775,7 @@ const STORY_MOTOR = (() => {
     ia:[{eyebrow:"Comprovante da abertura",titulo:"Abrir empresa com a contabilidade",itens:"Escolha do regime\nRegistro e CNPJ\nInscrições e alvará",apoio:"Empresa pronta para emitir nota"}],
     draw(R){const {cx,d,P,t}=R;
      band(cx,0,H,P.bg1,P.bg2);cx.fillStyle=rgba(P.texto,0.04);for(let i=0;i<14;i++){cx.fillRect(0,i*140,W,2);}
-     const L=fit(cx,d.titulo,{x:90,y:290,w:900,align:"center",weight:800,caps:d.caps,lh:1.06},64,42,2,140);let e=drawText(R,L,{color:P.texto,start:0.15,name:"Título"});
+     const L=fit(cx,d.titulo,{x:90,y:290,w:900,align:"center",weight:800,caps:d.caps,lh:1.06},64,38,4,230);let e=drawText(R,L,{color:P.texto,start:0.15,name:"Título"});
      const its=linhas(d.itens).slice(0,5),x=130,w=820,y0=290+L.h+50,pad=56;
      const rows=[];let yy=y0+pad;const add=(h,f)=>{rows.push({y:yy,h,f});yy+=h;};
      const ey=(d.eyebrow||"").toLocaleUpperCase("pt-BR");if(ey)add(74,(a)=>{setFont(cx,800,36,MONO);cx.fillStyle="#111";cx.textAlign="center";cx.fillText(ey,540,a,w-2*pad);cx.textAlign="left";});
@@ -1409,7 +1409,9 @@ STORY.acoes["story-da-noticia"] = el => storyDaNoticia(el.dataset.id);
    pela mesma prévia, conferência, aprovação e publicação automática de sempre. */
 const STORY_FEED_FORA = ["titulo", "apoio", "cta", "pessoa"];
 const STORY_FEED_FORMATOS = ["imagem", "carrossel", "foto", "carrossel_fotos"];          // v0.148.0: também Foto e Carrossel de fotos
-const STORY_CARTAO_OK = m => m.campos.every(k => ["eyebrow", "titulo", "destaque", "apoio", "nota", "cta", "pessoa", "contato", "zoom", "efeito", "saudacao"].includes(k));
+// v0.161.0: nos moldes de equipe e de foto grande o texto do cartão (até 220 caracteres) não cabe: os cartões vão no Radar Notícias
+const STORY_CARTAO_OK = m => !["pessoa", "dupla", "festiva", "bastidores"].includes(m.id)
+  && m.campos.every(k => ["eyebrow", "titulo", "destaque", "apoio", "nota", "cta", "pessoa", "contato", "zoom", "efeito", "saudacao"].includes(k));
 const storyNoFeed = p => STORY_FEED_FORMATOS.includes(p.formato) && !["noticia", "sem_post"].includes(p.tipo);       // v0.148.0: e a Agenda da semana
 /* v0.148.0: nos formatos com foto (Foto e Carrossel de fotos), a foto da peça entra no lugar da foto do molde: só os moldes com lugar
    para foto (de fundo ou da pessoa) servem. Na Agenda da semana, a lista dos compromissos vai nos itens do molde (no molde sem itens,
@@ -1485,6 +1487,20 @@ async function storyLamina(l, larg, alt, topo = 0){          // v0.148.2: "topo"
   R.cortes.forEach(c => p.cortes.add(p.nomes[c] || "texto"));
   return {canvas:p.canvas, textos:p.textos, cortes:[...p.cortes], lugar:p.lugar};
 }
+/* v0.161.0: o fundo no lugar da foto, quando não há foto: o degradê das cores do molde com dois círculos e linhas finas (um por paleta) */
+const STORY_FUNDO_SEM_FOTO = {};
+function storyFundoSemFoto(paleta){
+  if(STORY_FUNDO_SEM_FOTO[paleta]) return STORY_FUNDO_SEM_FOTO[paleta];
+  const P = SM.PAL[paleta] || SM.PAL.marinho, c = document.createElement("canvas"); c.width = c.naturalWidth = 1080; c.height = c.naturalHeight = 1350;
+  const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 1080, 1350);
+  g.addColorStop(0, P.bg2); g.addColorStop(1, P.bg1); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = P.destaque; x.globalAlpha = .22; x.beginPath(); x.arc(850, 330, 380, 0, 2 * Math.PI); x.fill();
+  x.globalAlpha = .14; x.beginPath(); x.arc(170, 1120, 460, 0, 2 * Math.PI); x.fill();
+  x.globalAlpha = .07; x.strokeStyle = P.texto; x.lineWidth = 2;
+  for(let i = -1350; i < 1080; i += 54){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 1350, 1350); x.stroke(); }
+  x.globalAlpha = 1;
+  return STORY_FUNDO_SEM_FOTO[paleta] = c;
+}
 async function storyLaminaPreparar(l, larg, alt, topo = 0){
   const est = l.estilo || {}, m0 = SM.M[est.molde];
   if(!m0) return {erro:"O molde escolhido não existe mais: escolha outro no Estilo da arte."};
@@ -1519,6 +1535,8 @@ async function storyLaminaPreparar(l, larg, alt, topo = 0){
     if(lugar === "pessoa"){ const ret = storyRetrato(img), esf = storyEsfumar(ret); d.pessoa = "pessoa1";
       for(const k of ["pessoa1", "duplaA", "duplaB", "trio", "equipe"]){ SM.IMG[k] = ret; SM.IMGF[k] = esf; } }
   }
+  // v0.161.0: sem foto, o lugar da foto de fundo ganha um fundo desenhado nas cores do molde (antes, um bloco vazio ou cinza)
+  if(!temImagem && fundoId === null && storyUsaFundo(m)) for(const k of ["escritorio", "natal", "fotoDupla", "fotoGrupo"]) SM.IMG[k] = storyFundoSemFoto(d.paleta);
   const fotos = storyFotosAgora(), e = larg / 1080, s = Math.min(1, larg * 1.25 / SM.W);       // o desenho do molde em escala (a prévia é pequena)
   const cv = document.createElement("canvas"); cv.width = Math.round(SM.W * s); cv.height = Math.round(SM.H * s);
   const out = document.createElement("canvas"); out.width = larg; out.height = alt;
@@ -1543,6 +1561,13 @@ async function storyLaminaPreparar(l, larg, alt, topo = 0){
     }
     return R;
   };
+  // v0.161.0: os itens que o Radar tirou do texto (não os escritos à mão): o que não cabe no molde sai do fim (ficam pelo menos 2), em vez
+  // de sair cortado e travar a autorização
+  if(l.itensAuto && itens && d.itens) for(;;){
+    const R = quadro(+d.dur + 3), ls = String(d.itens).split("\n");
+    if(R.erro || !R.cortes.includes("Itens") || ls.length <= 2) break;
+    d.itens = ls.slice(0, -1).join("\n");
+  }
   return {canvas:out, quadro, final:+d.dur + 3, dur:+d.dur, textos, cortes, lugar, nomes:{"Título":"titulo", "Apoio":"texto", "Itens":itens ? "lista" : "texto"}};
 }
 
@@ -1575,21 +1600,45 @@ const estiloDaNoticia = (est, c = null) => {
    palavras em destaque (o ano e as siglas do título), os itens (os cartões do kit; sem kit, os tópicos do texto), a fonte (o crédito da
    notícia), as colunas do Comparativo e, nos Dados e indicadores, as linhas "rótulo: número" do texto — tudo ajustável nos Textos da arte
    (E.arteTextos[id].campos, gravado na notícia). Número que não está no texto aprovado não vai ao ar (arteProblemas: a autorização trava). */
-const ARTE_CAMPOS_MOLDE = ["eyebrow", "destaque", "antes", "depois", "itens", "unidade", "numero", "nota", "pilula", "saudacao"];
+const ARTE_CAMPOS_MOLDE = ["eyebrow", "destaque", "antes", "depois", "itens", "unidade", "numero", "nota", "pilula", "saudacao", "nome", "cargo"];
+/* v0.161.0: os moldes que pedem um dado que a notícia não tem — sem ele, a arte saía com buracos ou com o texto de exemplo ("Como era",
+   "Como fica", a grade vazia). Ficam na notícia, mas a tela pede os campos (abre os Textos da arte, marca em vermelho) e a autorização
+   trava até preencher. "apoio" é a linha de apoio dos Textos da arte. */
+const ARTE_OBRIGATORIOS = {comparativo:["antes", "depois", "itens"], istoouaquilo:["antes", "depois"], dados:["itens"], autoridade:["numero"],
+  busca:["apoio"], especialista:["nome", "cargo"]};
+const ARTE_DICA_OBRIG = {comparativo:{antes:"ex.: Até 2026", depois:"ex.: A partir de 2027", itens:"uma por linha: antes → depois (ex.: PIS e Cofins → CBS)"},
+  istoouaquilo:{antes:"a opção da esquerda", depois:"a opção da direita"}, autoridade:{numero:"o ano ou o número do escritório (ex.: 1984)"},
+  busca:{apoio:"a resposta, curta"}, especialista:{nome:"quem assina a análise", cargo:"ex.: Contadora · CRC-SC 000000/O-0"}};
+/* os campos obrigatórios do molde que ainda estão vazios (os rótulos, para o aviso) */
+function arteFaltam(c, m){
+  const ks = m ? ARTE_OBRIGATORIOS[m.id] || [] : []; if(!ks.length) return [];
+  const v = arteCampos(c, m), tx = typeof textosDaArte === "function" ? textosDaArte(c) : {apoio:""};
+  return ks.filter(k => !String(k === "apoio" ? tx.apoio : v[k] || "").trim()).map(k => k === "apoio" ? "Linha de apoio" : STORY_CAMPOS[k].rot.replace(" (um por linha)", ""));
+}
 const camposDoMolde = m => m ? ARTE_CAMPOS_MOLDE.filter(k => m.campos.includes(k)) : [];
 const arteNoticia = c => (typeof E === "object" && E.conteudoDados || {})[c?.id] || {};
-const arteLinha = (t, max = 80) => storyCortar(storySemMarcas(t).replace(/\s+/g, " ").trim().replace(/[.;:]+$/, ""), max);
-/* os itens da notícia: os cartões do kit; sem kit, os tópicos do texto (- item), os subtítulos (## …) ou as frases */
+/* os itens da notícia. v0.161.0: curtos e inteiros, sem "…" — antes cada tópico ia inteiro e cortado ("pessoas físicas com receita anual
+   inferior a 50% do limite…"), em letra miúda, e o corte travava a publicação em 8 moldes. A ordem: os cartões do kit (o título); os
+   tópicos do texto pelo destaque em negrito ("**Nanoempreendedores:** …" → "Nanoempreendedores"), ou o tópico curto; os subtítulos
+   (sem a "Análise Artecon"); as frases curtas. Vale a 1ª lista com 2 ou mais itens que caibam; o que passa do total do molde sai do fim. */
+const ITEM_MAX = 44;
+function arteItemCurto(l){
+  const m = l.match(/^\s*(?:[-*•]|\d+[.)])?\s*\*\*(.+?)\*\*/), t = (m ? m[1] : l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "")).replace(/\*\*/g, "").replace(/\s+/g, " ").trim().replace(/[.;:]+$/, "");
+  if(t.length <= ITEM_MAX) return t;
+  const c = t.match(/^(.{12,58}?)(?:[:;(—–]|,\s)/);                  // a 1ª parte da frase, se for curta
+  return c ? c[1].trim().replace(/[.;:,]+$/, "") : "";
+}
 function arteItensDaNoticia(c, max){
-  const x = arteNoticia(c).c || c, kit = (typeof cartoesDoKit === "function" ? cartoesDoKit(x) : []).map(k => arteLinha(k.titulo && k.titulo.length >= 8 ? k.titulo : k.texto || k.titulo)).filter(Boolean);
-  if(kit.length >= 2) return kit.slice(0, max);
-  const linhas = String(x.corpo || "").split("\n");
-  const topicos = linhas.filter(l => /^\s*(?:[-*•]|\d+[.)])\s+/.test(l)).map(l => arteLinha(l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ""))).filter(t => t.length >= 4);
-  if(topicos.length >= 2) return topicos.slice(0, max);
-  const subt = linhas.filter(l => /^#{2,4}\s+/.test(l)).map(l => arteLinha(l)).filter(t => t.length >= 4);
-  if(subt.length >= 2) return subt.slice(0, max);
+  const x = arteNoticia(c).c || c, linhas = String(x.corpo || "").split("\n");
+  const kit = (typeof cartoesDoKit === "function" ? cartoesDoKit(x) : []).map(k => arteItemCurto(k.titulo && k.titulo.length >= 4 ? k.titulo : k.texto || ""));
+  const topicos = linhas.filter(l => /^\s*(?:[-*•]|\d+[.)])\s+/.test(l)).map(arteItemCurto);
+  const subt = linhas.filter(l => /^#{2,4}\s+/.test(l) && !/an[áa]lise artecon/i.test(l)).map(l => arteItemCurto(l.replace(/^#{2,4}\s+/, "")));
   const tit = storySemMarcas(x.titulo || "").trim().toLowerCase();
-  return storyFrases(x.corpo).filter(f => f.toLowerCase() !== tit).slice(0, max).map(f => arteLinha(f));
+  const frases = storyFrases(x.corpo).filter(f => f.toLowerCase() !== tit && f.length <= ITEM_MAX).map(f => f.replace(/[.;:]+$/, ""));
+  const lista = [kit, topicos, subt, frases].map(l => l.filter(t => t.length >= 3)).find(l => l.length >= 2) || [];
+  const out = lista.slice(0, max);
+  while(out.length > 2 && out.join("\n").length > STORY_CAMPOS.itens.max) out.pop();
+  return out;
 }
 /* os Dados e indicadores: só as linhas do texto no formato "rótulo: número" (os números já estão no texto aprovado) */
 function arteDadosDaNoticia(c){
@@ -1610,11 +1659,11 @@ function arteCamposAuto(c, m){
     o.destaque = achados.slice(0, 3).join(" ");
   }
   if(k.includes("nota")){ const f = storyCortar(String(x.fonte_credito || "").replace(/\s+/g, " ").trim(), 82); o.nota = f ? "Fonte: " + f : ""; }
+  if(k.includes("pilula")) o.pilula = storyCortar(cat || "", 70);                   // v0.161.0: a pílula com a categoria (antes, vazia)
   if(m.id === "dados") Object.assign(o, arteDadosDaNoticia(c));
+  else if(m.id === "comparativo") o.itens = "";               // v0.161.0: as comparações (antes → depois) são escritas à mão
   else if(k.includes("itens")) o.itens = arteItensDaNoticia(c, STORY_ITENS_MAX[m.id] || 3).join("\n");
-  if(k.includes("antes")) o.antes = "Como era";
-  if(k.includes("depois")) o.depois = "Como fica";
-  return o;
+  return o;                                                    // v0.161.0: sem "Como era" / "Como fica" de exemplo
 }
 /* os campos do molde que vão ao ar: o ajustado nos Textos da arte ou, sem ajuste, o automático */
 function arteCampos(c, m){
@@ -1629,15 +1678,19 @@ function arteNumerosFora(c, est){
   const aprovado = new Set([x.titulo, x.corpo, x.fonte_credito, ...(typeof cartoesDoKit === "function" ? cartoesDoKit(x) : []).flatMap(k => [k.titulo, k.texto])]
     .flatMap(t => String(t || "").match(ARTE_NUMERO) || []));
   const tx = typeof textosDaArte === "function" ? textosDaArte(x) : {titulo:x.titulo, apoio:"", cartoes:[]}, m = est ? SM.M[est.molde] : null;
-  const naArte = [tx.titulo, tx.apoio, ...tx.cartoes.flatMap(k => [k.titulo, k.texto]), ...(m ? Object.values(arteCampos(x, m)) : [])];
+  // v0.161.0: o número do escritório (a Autoridade: desde 1984) e o registro de quem assina (o CRC) não são da notícia
+  const fora = {autoridade:["numero", "eyebrow"], especialista:["nome", "cargo"]}[m?.id] || [];
+  const naArte = [tx.titulo, tx.apoio, ...tx.cartoes.flatMap(k => [k.titulo, k.texto]), ...(m ? Object.entries(arteCampos(x, m)).filter(([k]) => !fora.includes(k)).map(([, v]) => v) : [])];
   return [...new Set(naArte.flatMap(t => String(t || "").match(ARTE_NUMERO) || []))].filter(n => !aprovado.has(n));
 }
 /* o que trava a autorização da arte no molde (além do texto que não coube): número fora do texto e os Dados sem números */
 function arteProblemas(c, est){
   const out = [], fora = arteNumerosFora(c, est);
   if(fora.length) out.push(`Número que não está no texto aprovado: ${fora.join(", ")}. Corrija nos Textos da arte (ou ponha o número no texto e aprove de novo).`);
-  if(est?.molde === "dados" && !String(arteCampos(c, SM.M.dados).itens || "").trim())
-    out.push("No molde Dados e indicadores, escreva os números em “Itens”, um por linha (rótulo · número, ex.: 2027 · 10): cada número precisa estar no texto aprovado. Ou escolha outro molde.");
+  const m = est ? SM.M[est.molde] : null, faltam = arteFaltam(c, m);
+  if(faltam.length) out.push(m.id === "dados"
+    ? "No molde Dados e indicadores, escreva os números em “Itens”, um por linha (rótulo · número, ex.: 2027 · 10): cada número precisa estar no texto aprovado. Ou escolha outro molde."
+    : `No molde ${m.nome}, preencha nos Textos da arte: ${faltam.join(", ")}. Ou escolha outro molde.`);   // v0.161.0
   return out;
 }
 function blocoEstiloNoticia(c, carrossel){
@@ -1691,13 +1744,13 @@ document.addEventListener("change", ev => {
 const ARTE_B = {vez:{}};
 function blocoArteB(c, imagem, ed){
   storyEstilo();
-  const id = c.id, est = estiloRedeDe(id), cartoes = cartoesDoKit(c), podeCarrossel = cartoes.length >= 2, formato = arteFormatoDe(c);
+  const id = c.id, est = estiloRedeDe(id), cartoes = cartoesDaArte(c), podeCarrossel = cartoes.length >= 2, formato = arteFormatoDe(c);
   const radio = (v, rotulo, desligado = false) => `<label><input type="radio" name="arte-formato-${id}" class="arte-formato" data-id="${id}" value="${v}"${formato === v ? " checked" : ""}${desligado ? " disabled" : ""}> ${rotulo}</label>`;
   const moldes = STORY_GRUPOS.flatMap(([, ids]) => ids.filter(storyMoldeNaNoticia)), temImg = /^data:image\/(jpeg|png|webp);base64,/.test(imagem || "");
   // v0.155.0 (como no modelo aprovado): as opções à esquerda e a prévia ao lado, que muda a cada escolha (Site, Instagram, Facebook)
   return `<div class="arte-b" id="arte-b-${id}" data-id="${id}"><div class="arte-duas"><div class="arte-opcoes">
     <fieldset class="checks arte-formato-b"><legend>Formato</legend>${radio("foto", "Foto única")}${radio("carrossel", podeCarrossel ? `Carrossel (a capa + ${cartoes.length} cartões)` : "Carrossel", !podeCarrossel)}${radio("reel", "Reel")}
-      ${podeCarrossel ? "" : `<span class="sub arte-sem-cartoes">Para o carrossel, gere o kit das redes (bloco 4): os cartões saem dele.</span>`}</fieldset>
+      ${podeCarrossel ? "" : `<span class="sub arte-sem-cartoes">Para o carrossel, o texto precisa de 2 ou mais subtítulos (## …), um por cartão, ou gere o kit das redes (bloco 4).</span>`}</fieldset>
     ${formato === "reel" ? blocoReelArte(c, imagem, ed) : `
     <div class="rotulo-arte">Molde <span class="sub">(o Padrão do Radar e ${moldes.length} moldes; vale para o Instagram e o Facebook — o site usa a imagem da publicação)</span></div>
     <div class="story-galeria arte-galeria" id="arte-galeria-${id}">
@@ -1714,7 +1767,7 @@ function blocoArteB(c, imagem, ed){
     </div>${arteLadoB(c, imagem, formato, est)}</div></div>`;
 }
 /* v0.155.0: o formato da arte (foto única, carrossel ou reel), o mesmo do bloco e da prévia */
-const arteFormatoDe = c => { const fmt = (E.formatoRede || {})[c.id]; return fmt === "reel" ? "reel" : fmt === "carrossel" && cartoesDoKit(c).length >= 2 ? "carrossel" : "foto"; };
+const arteFormatoDe = c => { const fmt = (E.formatoRede || {})[c.id]; return fmt === "reel" ? "reel" : fmt === "carrossel" && cartoesDaArte(c).length >= 2 ? "carrossel" : "foto"; };
 /* v0.155.0: a prévia ao lado das opções da Arte, como no modelo aprovado: as abas Site, Instagram e Facebook (a mesma escolha da prévia
    lateral, E.previaB), o post montado com a arte do molde (as lâminas, ou o reel animado com o som escolhido), o nome do que vai e os avisos.
    Trocar de aba não redesenha a arte: só mostra a moldura do canal (CSS por data-canal). */
@@ -1724,7 +1777,7 @@ function arteNomeB(c){
   const canal = arteCanal(), formato = arteFormatoDe(c), est = estiloRedeDe(c.id);
   if(canal === "site") return "Site · a imagem da publicação, sem molde";
   if(formato === "reel"){ const cfg = reelArteCfg(c); return `${ARTE_CANAIS[canal]} · Molde ${SM.M[cfg.molde].nome} · Reel de ${cfg.dur} s`; }
-  return `${ARTE_CANAIS[canal]} · ${est ? "Molde " + SM.M[est.molde].nome : "Padrão do Radar"} · ${formato === "carrossel" ? `carrossel de ${cartoesDoKit(c).length + 1}` : "foto única"}`
+  return `${ARTE_CANAIS[canal]} · ${est ? "Molde " + SM.M[est.molde].nome : "Padrão do Radar"} · ${formato === "carrossel" ? `carrossel de ${cartoesDaArte(c).length + 1}` : "foto única"}`
     + (est ? ` · ${SM.ANIM[est.anim || SM.M[est.molde].padrao.anim]}` : "");                                // v0.159.0: e a animação do texto
 }
 const arteSomB = c => { const cfg = reelArteCfg(c); return `${STORY_MUSICAS[cfg.musica] === "Sem música" ? "Sem música" : "Música: " + STORY_MUSICAS[cfg.musica].toLowerCase()} · ${STORY_VOZES[cfg.voz]} · ${SM.ANIM[cfg.anim] || ""}`; };
@@ -1738,7 +1791,8 @@ function arteLadoB(c, imagem, formato, est){
       <div class="acoes arte-reel-botoes"><button class="btn peq sec" type="button" data-acao="arte-reel-repetir" data-id="${id}">↻ Repetir</button>
         <button class="btn peq sec" type="button" data-acao="arte-reel-tocar" data-id="${id}">▶ Com som</button></div>
       <p class="sub arte-som" id="arte-som-${id}">${h(arteSomB(c))}</p>`
-    : `<div class="peca-artes arte-laminas" id="arte-laminas-${id}">${temImg ? `<p class="sub">Montando a arte…</p>` : `<p class="sub arte-sem-imagem">Escolha a imagem da publicação (logo abaixo) para ver como fica.</p>`}</div>`;
+    : `<div class="peca-artes arte-laminas" id="arte-laminas-${id}">${temImg || est ? `<p class="sub">Montando a arte…</p>` : `<p class="sub arte-sem-imagem">Escolha a imagem da publicação (logo abaixo) para ver como fica.</p>`}</div>
+      ${est && !temImg ? `<p class="sub arte-sem-imagem">Ainda sem a imagem da publicação: a prévia mostra o molde com o fundo dele. A imagem é obrigatória para publicar (vai ao site e, nos moldes com foto, ao fundo).</p>` : ""}`;
   return `<div class="arte-previa" id="arte-previa-${id}" data-id="${id}" data-canal="${canal}">
     <div class="rotulo-arte">Prévia <span class="sub">(muda a cada escolha)</span></div>
     <div class="abas-b" role="group" aria-label="Prévia da arte em">${Object.entries(ARTE_CANAIS).map(([k, n]) =>
@@ -1763,7 +1817,8 @@ function blocoTextosArte(c, est, carrossel, ed, reel = false){
     <div class="acoes"><button class="btn peq" type="button" data-acao="arte-puxar" data-id="${id}">↻ Puxar de novo do texto aprovado</button><button class="btn peq sec" type="button" data-acao="arte-manter" data-id="${id}">Conferi: manter os meus textos</button></div>` : ""}</div>` : "";
   return `<details class="arte-textos-b" id="arte-textos-${id}"${(E.arteTextosAberto || {})[id] || tx.desatualizado ? " open" : ""}><summary><b>Textos da arte</b>${tx.desatualizado ? ` <span class="sub">⚠ a conferir</span>` : ""} <span class="sub">(${tx.editado ? "ajustados aqui para a arte" : `puxados do texto${c.status === "aprovado" ? " aprovado" : ""}${carrossel ? " e do kit" : ""}`})</span></summary>${velho}
     ${campo("Título na arte", `arte-titulo-${id}`, "titulo", tx.titulo, 2)}
-    ${est || reel ? campo(`Texto de apoio (opcional; aparece abaixo do título${reel ? " e a narração lê" : ""})`, `arte-apoio-${id}`, "apoio", tx.apoio, 2) : ""}
+    ${est || reel ? (est?.molde === "busca" && !reel ? campo(`Linha de apoio <b class="obrig">obrigatório</b> <span class="sub">(a resposta, curta: aparece no resultado da busca)</span>`, `arte-apoio-${id}`, "apoio", tx.apoio, 2).replace('class="arte-texto"', `class="arte-texto${tx.apoio ? "" : " falta"}"`)
+      : campo(`Texto de apoio (opcional; aparece abaixo do título${reel ? " e a narração lê" : ""})`, `arte-apoio-${id}`, "apoio", tx.apoio, 2)) : ""}
     ${carrossel ? tx.cartoes.map((x, i) => `<fieldset class="arte-cartao"><legend>Lâmina ${i + 2}</legend>${campo("Título", `arte-ct-${id}-${i}`, "ctitulo", x.titulo, 1, i)}${campo("Texto", `arte-cx-${id}-${i}`, "ctexto", x.texto, 2, i)}</fieldset>`).join("") : ""}
     ${blocoCamposMolde(c, reel ? SM.M[reelArteCfg(c).molde] : est ? SM.M[est.molde] : null, ed)}
     ${est && !reel ? `<label class="check arte-caps-b"><input type="checkbox" class="arte-caps" data-id="${id}"${est.caps ? " checked" : ""}${des}> Título em letras maiúsculas</label>` : ""}
@@ -1775,11 +1830,14 @@ const ARTE_DICA = {itens:"um por linha", destaque:"palavras do título que mudam
 function blocoCamposMolde(c, m, ed){
   const ks = camposDoMolde(m); if(!ks.length) return "";
   const v = arteCampos(c, m), aj = (E.arteTextos || {})[c.id]?.campos || {}, des = ed ? "" : " disabled";
-  const dica = k => m.id === "dados" && k === "itens" ? "um por linha: rótulo · número (ex.: 2027 · 10); cada número precisa estar no texto aprovado" : ARTE_DICA[k] || "";
+  const ob = ARTE_OBRIGATORIOS[m.id] || [];
+  const dica = k => m.id === "dados" && k === "itens" ? "um por linha: rótulo · número (ex.: 2027 · 10); cada número precisa estar no texto aprovado"
+    : ARTE_DICA_OBRIG[m.id]?.[k] || ARTE_DICA[k] || "";
+  const falta = k => ob.includes(k) && !String(v[k] || "").trim() ? " falta" : "", obr = k => ob.includes(k) ? ` <b class="obrig">obrigatório</b>` : "";
   return `<fieldset class="arte-campos-molde" id="arte-campos-${c.id}"><legend>No molde ${h(m.nome)} <span class="sub">(preenchido com a notícia${Object.keys(aj).some(k => ks.includes(k)) ? "; ajustado aqui" : ""})</span></legend>
-    ${ks.map(k => { const cp = STORY_CAMPOS[k], idc = `arte-m-${k}-${c.id}`, rot = `${h(cp.rot.replace(" (um por linha)", ""))}${dica(k) ? ` <span class="sub">(${h(dica(k))})</span>` : ""}`;
-      return cp.tipo === "area" ? `<label for="${idc}">${rot}</label><textarea id="${idc}" class="arte-texto" data-id="${c.id}" data-campo="m:${k}" rows="${cp.linhas || 3}" maxlength="${cp.max}"${des}>${h(v[k])}</textarea>`
-        : `<label for="${idc}">${rot}</label><input id="${idc}" class="arte-texto" data-id="${c.id}" data-campo="m:${k}" maxlength="${cp.max}" value="${h(v[k])}"${des}>`; }).join("")}
+    ${ks.map(k => { const cp = STORY_CAMPOS[k], idc = `arte-m-${k}-${c.id}`, rot = `${h(cp.rot.replace(" (um por linha)", ""))}${obr(k)}${dica(k) ? ` <span class="sub">(${h(dica(k))})</span>` : ""}`;
+      return cp.tipo === "area" ? `<label for="${idc}">${rot}</label><textarea id="${idc}" class="arte-texto${falta(k)}" data-id="${c.id}" data-campo="m:${k}" rows="${cp.linhas || 3}" maxlength="${cp.max}"${des}>${h(v[k])}</textarea>`
+        : `<label for="${idc}">${rot}</label><input id="${idc}" class="arte-texto${falta(k)}" data-id="${c.id}" data-campo="m:${k}" maxlength="${cp.max}" value="${h(v[k])}"${des}>`; }).join("")}
   </fieldset>`;
 }
 /* v0.150.0: o Reel no bloco Arte — um dos moldes da notícia, animado, com os textos da arte (o título e o apoio), a imagem da notícia de
@@ -1949,9 +2007,12 @@ function montarArteB(raiz = document){
 }
 async function desenharLaminasArteB(id, c, capa){
   const box = $(`#arte-laminas-${id}`), avisos = $(`#arte-avisos-${id}`); if(!box) return;
-  if(!/^data:image\/(jpeg|png|webp);base64,/.test(capa || "")) return;
+  // v0.161.0: no molde, a prévia sai também sem a imagem da publicação (antes, nada aparecia: a maioria dos rascunhos não tem imagem);
+  // a foto do molde fica com o fundo do molde. No Padrão do Radar, a imagem é a própria arte: sem ela, o recado de sempre.
+  const est = estiloRedeDe(id), temCapa = /^data:image\/(jpeg|png|webp);base64,/.test(capa || "");
+  if(!temCapa && !est) return;
   const vez = ARTE_B.vez[id] = (ARTE_B.vez[id] || 0) + 1;
-  const est = estiloRedeDe(id), carrossel = (E.formatoRede || {})[id] === "carrossel" && cartoesDoKit(c).length >= 2;
+  const carrossel = (E.formatoRede || {})[id] === "carrossel" && cartoesDaArte(c).length >= 2;
   if(!est && !carrossel){ box.innerHTML = `<figure><img class="peca-arte" src="${h(capa)}" alt="A imagem da publicação (a mesma do site)"><figcaption class="sub">Foto única no Padrão do Radar: a imagem da publicação, a mesma do site</figcaption></figure>`;
     if(avisos) avisos.innerHTML = ""; return; }
   if(typeof desenharPeca !== "function"){ box.innerHTML = `<p class="sub">Aperte Ctrl+F5: o arquivo radar-pauta.js não carregou.</p>`; return; }
@@ -2044,7 +2105,9 @@ async function arteMinisAnimadas(box, d, est){
   const vazio = {IMG:{}, IMGF:{}}, comFundo = {IMG:Object.fromEntries(["escritorio", "natal", "fotoDupla", "fotoGrupo"].map(k => [k, img?.naturalWidth ? img : undefined])), IMGF:{}};
   for(const cv of box.querySelectorAll("[data-arte-mini]")){
     const m = SM.M[cv.dataset.arteMini]; if(!m) continue;
-    const st = arteMini(d.c, m, est), f = storyUsaFundo(m) ? comFundo : vazio;       // a foto da notícia no fundo, como na lâmina
+    const st = arteMini(d.c, m, est), semFoto = storyUsaFundo(m) && !img?.naturalWidth                       // v0.161.0: sem foto, o fundo desenhado
+      ? {IMG:Object.fromEntries(["escritorio", "natal", "fotoDupla", "fotoGrupo"].map(k => [k, storyFundoSemFoto(st.d.paleta)])), IMGF:{}} : null;
+    const f = semFoto || (storyUsaFundo(m) ? comFundo : vazio);       // a foto da notícia no fundo, como na lâmina
     arteMiniRegistrar(cv, t => storyComFotos(f, () => desenharStory(cv, st, t)), +st.d.dur);
   }
 }
@@ -2109,6 +2172,7 @@ STORY.acoes["arte-molde"] = el => {
   const id = Number(el.dataset.id), m = SM.M[el.dataset.molde], atual = estiloRedeDe(id);
   if(m && storyMoldeNaNoticia(m.id)) (E.estiloRede ||= {})[id] = {molde:m.id, paleta:atual?.paleta || m.padrao.paleta, caps:!!atual?.caps, ...(atual?.anim ? {anim:atual.anim} : {})};
   else if(E.estiloRede) delete E.estiloRede[id];
+  if(m && ARTE_OBRIGATORIOS[m.id] && arteFaltam((E.conteudoDados || {})[id]?.c || {id}, m).length) (E.arteTextosAberto ||= {})[id] = true;   // v0.161.0
   arteVerRede(); redesenharArteB(id);
 };
 /* v0.155.0: escolher o molde ou o formato mostra a prévia da rede (na aba Site, o molde não aparece) */
@@ -2135,6 +2199,7 @@ const ARTE_DIGITA = {};
 document.addEventListener("input", ev => {
   const t = ev.target; if(!t?.matches?.(".arte-texto")) return;
   const id = Number(t.dataset.id), d = (E.conteudoDados || {})[id]; if(!d) return;
+  t.classList.toggle("falta", t.classList.contains("falta") && !t.value.trim());        // v0.161.0: preenchido, sai o vermelho
   const atual = textosDaArte(d.c), x = (E.arteTextos ||= {})[id] ||= {titulo:atual.titulo, apoio:atual.apoio, cartoes:atual.cartoes.map(k => ({...k})),
     base:arteBase(d.c)};                                                       // v0.153.1: a marca do texto de quando foi ajustado
   if(t.dataset.campo === "titulo" || t.dataset.campo === "apoio") x[t.dataset.campo] = t.value;
@@ -2164,7 +2229,7 @@ document.addEventListener("change", ev => {
    Facebook, que aparecem depois que a notícia entra no site, já abrem com ela. */
 const PREVIA_MOLDES = {c:null, capa:"", vez:0};
 function previaMoldesCorpo(){
-  const {c} = PREVIA_MOLDES, id = c.id, est = estiloRedeDe(id), cartoes = cartoesDoKit(c), podeCarrossel = cartoes.length >= 2;
+  const {c} = PREVIA_MOLDES, id = c.id, est = estiloRedeDe(id), cartoes = cartoesDaArte(c), podeCarrossel = cartoes.length >= 2;
   const carrossel = podeCarrossel && (E.formatoRede || {})[id] === "carrossel";
   const nNoticia = Object.keys(SM.M).filter(storyMoldeNaNoticia).length;
   return `<fieldset class="checks" id="moldes-previa-formato"><legend>Como sai</legend>
@@ -2185,7 +2250,7 @@ async function previaMoldesDesenhar(){
   const P = PREVIA_MOLDES, caixa = $("#moldes-previa-corpo"); if(!caixa || !P.c) return;
   const vez = ++P.vez, id = P.c.id;
   caixa.innerHTML = previaMoldesCorpo();
-  const est = estiloRedeDe(id), carrossel = (E.formatoRede || {})[id] === "carrossel" && cartoesDoKit(P.c).length >= 2;
+  const est = estiloRedeDe(id), carrossel = (E.formatoRede || {})[id] === "carrossel" && cartoesDaArte(P.c).length >= 2;
   const box = $("#moldes-previa-laminas"), avisos = $("#moldes-previa-avisos");
   storyLogos().then(() => { for(const cv of caixa.querySelectorAll("[data-previa-mini]")){ const m = SM.M[cv.dataset.previaMini];
     desenharStory(cv, arteMini(P.c, m, est), +m.padrao.dur + 2); } }).catch(() => {});                 // v0.154.0: com a notícia

@@ -1,4 +1,16 @@
-# Radar Artecon — Relatório de testes (v0.160.0)
+# Radar Artecon — Relatório de testes (v0.161.0)
+
+**v0.161.0 — A Arte conferida com as notícias reais (só tela)**
+(11/12/2026): `test_arte_noticia_real_v161.py`, com uma notícia no formato das reais (título de 139 letras, subtítulos, tópicos com o
+destaque em negrito, sem o kit): (1) sem a imagem, o Padrão do Radar pede a imagem e o molde mostra a lâmina e a capa animada; (2) os 30
+moldes, com e sem a imagem: lâmina desenhada, nenhum corte, nenhum item com “…” nem com mais de 44 letras, e aviso só nos 6 moldes com
+campos obrigatórios; os itens do Checklist são os destaques dos tópicos; (3) o Comparativo abre os Textos da arte com os três campos em
+vermelho e vazios (sem “Como era”), o aviso pede os três e some ao preencher; a Barra de busca pede a linha de apoio; a Palavra da
+equipe pede o nome e o registro (o CRC não trava como número) e grava no banco; (4) sem o kit, o carrossel sai dos 4 subtítulos (os
+exemplos entre parênteses saem para caber, sem “…”), com 5 lâminas sem aviso no Padrão e no Radar Notícias; com menos de 2 subtítulos,
+sem carrossel. Conferência manual à parte: títulos de 40, 139 e 140 letras, em maiúsculas, texto sem tópicos e sem subtítulos, com e sem
+foto — nenhum corte em nenhuma lâmina (capa e cartões). `test_arte_banco.py`, `test_ajustes_v160.py` e os 84 testes de arte, kit,
+carrossel e redes de `test_radar_telas.py` continuam verdes.
 
 **v0.160.0 — Correções da análise de 09/12: a animação na prévia, a imagem do vídeo no Reel e o bloco aberto na tela (só tela)**
 (09/12/2026): `test_ajustes_v160.py` — (1) a prévia da Arte repete só a entrada (o ciclo da capa menor que a duração do molde, o das
