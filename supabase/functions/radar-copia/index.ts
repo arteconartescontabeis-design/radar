@@ -45,7 +45,7 @@
 // dados. A resposta ao administrador traz os tempos de cada etapa.
 // =====================================================================
 
-const VERSAO = "0.141.1";            // v0.141.0: + radar_redes_seguidores na cópia (o crescimento de seguidores); v0.128.0: + radar_metricas na cópia (métricas da conta própria, reservada; v0.125.0); v0.63.0: + radar_fotos_acervo na cópia (o acervo de fotos da Artecon); v0.60.0: + radar_venda_roteiros; v0.57.0: + radar_polimento_uso; v0.35.0: + as 3 tabelas do Módulo Respostas Automáticas
+const VERSAO = "0.162.0";            // v0.162.0: + as 3 tabelas da Busca no DOU na cópia; v0.141.0: + radar_redes_seguidores na cópia (o crescimento de seguidores); v0.128.0: + radar_metricas na cópia (métricas da conta própria, reservada; v0.125.0); v0.63.0: + radar_fotos_acervo na cópia (o acervo de fotos da Artecon); v0.60.0: + radar_venda_roteiros; v0.57.0: + radar_polimento_uso; v0.35.0: + as 3 tabelas do Módulo Respostas Automáticas
 const env = (nome: string, padrao = "") => Deno.env.get(nome) ?? padrao;
 
 const SUPABASE_URL = env("SUPABASE_URL").replace(/\/+$/, "");
@@ -67,7 +67,10 @@ const GRAPH_URL = env("GRAPH_URL", "https://graph.microsoft.com/v1.0").replace(/
 // test_tabelas_da_copia_sao_todas_as_do_banco falha (é preciso decidir se ela vai à cópia).
 const TABELAS = [
   "radar_assunto_capturas", "radar_assuntos", "radar_auditoria", "radar_capturas", "radar_capturas_versoes", "radar_categorias",
-  "radar_config", "radar_conteudos", "radar_copias", "radar_divulgacoes", "radar_evidencias", "radar_execucoes", "radar_fontes",
+  "radar_config", "radar_conteudos", "radar_copias", "radar_divulgacoes",
+  // v0.162.0: a Busca no DOU (os monitoramentos, as buscas livres e os resultados: termos de assunto e atos públicos do Diário Oficial)
+  "radar_dou_buscas", "radar_dou_monitoramentos", "radar_dou_resultados",
+  "radar_evidencias", "radar_execucoes", "radar_fontes",
   // v0.63.0: o acervo de fotos da Artecon (grupo e nome de cada foto; as imagens em si já vão em radar_imagens)
   "radar_fotos_acervo",
   "radar_ia_uso", "radar_imagens", "radar_informativo_itens", "radar_informativos", "radar_instalacoes", "radar_itc_lidos",

@@ -3407,13 +3407,14 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
 
 ## Atualizações futuras
 
-**Da v0.161.0 para a v0.162.0** (**banco, função e tela**). Supõe a v0.161.0 instalada. Nesta ordem:
+**Da v0.161.0 para a v0.162.0** (**banco, funções e tela**). Supõe a v0.161.0 instalada. Nesta ordem:
 
 1. **Banco:** Supabase → SQL Editor → rode o `sql/radar-dou-busca-v0.162.0.sql` (três tabelas novas com RLS, dois gatilhos e uma
    função; não apaga nada; pode rodar de novo). A evidência no fim mostra as três tabelas com `rls = true`.
 2. **Função:** publique a `radar-redes` v0.50.0 (`supabase/functions/radar-redes/index.ts`): a ação nova `acionar_dou` aciona o
    workflow fixo `radar-dou.yml` quando o editor ou o administrador pede uma busca livre. Sem ela, a busca fica na fila e a rodada de 20
-   em 20 minutos do workflow pega (a tela avisa).
+   em 20 minutos do workflow pega (a tela avisa). Publique também a `radar-copia` v0.162.0 (a cópia de segurança mensal passa a levar
+   as três tabelas novas; sem ela, a cópia segue como antes, sem a Busca no DOU).
 3. **Tela e robô:** publique o `index.html` com os demais `.js`, o `robo/radar_dou_busca.py` e o `.github/workflows/radar-dou.yml`; aperte
    **Ctrl+F5**. Nenhum segredo novo: o workflow usa `RADAR_SUPABASE_URL`, `RADAR_SUPABASE_SERVICE_KEY`, `INLABS_EMAIL` e `INLABS_SENHA`.
 4. Confira: Notícias → Legislação → **Busca no DOU** → “+ Novo monitoramento” (ex.: “Simples Nacional”); peça uma busca livre (ex.:
