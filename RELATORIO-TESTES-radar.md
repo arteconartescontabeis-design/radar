@@ -19,7 +19,8 @@ sem formulários; sem o SQL, o aviso e o resto da aba como antes. `test_radar_fu
 administrador (o leitor, o robô do site e a agenda, não), workflow fixo `radar-dou.yml`, a pausa de 30 s, o registro sem o token e sem o
 termo; `manter_robos` com o `radar-dou.yml`. `test_radar_banco.py` (46 tabelas; `radar_dou_marcar_visto` confere o papel),
 `test_radar_repositorio.py` (o workflow agendado novo está na lista da função), `test_radar_funcao_copia.py` e `test_radar_vencimentos.py`
-(a cópia mensal leva as 46 tabelas: radar-copia v0.162.0) e `test_radar_lembretes.py` atualizados. A 1ª suíte pegou a cópia sem as tabelas novas.
+(a cópia mensal leva as 46 tabelas: radar-copia v0.162.0) e `test_radar_lembretes.py` atualizados. A 1ª suíte pegou a cópia sem as tabelas novas; a 2ª, o
+`test_arte_banco.py` medindo a prévia no meio da rolagem suave (v0.160.0): o teste agora espera a rolagem parar (só o teste mudou).
 
 **v0.161.0 — A Arte conferida com as notícias reais (só tela)**
 (11/12/2026): `test_arte_noticia_real_v161.py`, com uma notícia no formato das reais (título de 139 letras, subtítulos, tópicos com o

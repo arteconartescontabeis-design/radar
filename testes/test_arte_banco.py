@@ -95,7 +95,12 @@ def _assunto_com_arte(pagina, db, email="admin@artecon.test"):
     abrir_assunto(pagina, "Informativo de teste")
     pagina.click(f"#bloco-arte-{c} > summary")
     pagina.wait_for_selector(f"#arte-galeria-{c}")
+    _rolagem_parada(pagina)                       # v0.160.0: abrir pelo título traz o bloco para a tela (rolagem suave)
     return c
+
+
+def _rolagem_parada(pagina):
+    pagina.wait_for_function("() => new Promise(ok => { const y = scrollY; setTimeout(() => ok(Math.abs(scrollY - y) < 1), 200); })")
 
 
 def _reabrir(pagina, c):
@@ -104,6 +109,7 @@ def _reabrir(pagina, c):
     abrir_assunto(pagina, "Informativo de teste")
     pagina.click(f"#bloco-arte-{c} > summary")
     pagina.wait_for_selector(f"#arte-galeria-{c}")
+    _rolagem_parada(pagina)
 
 
 def _arte_no_banco(db, c, esperado=None, vezes=40):
