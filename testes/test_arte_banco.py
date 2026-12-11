@@ -100,7 +100,9 @@ def _assunto_com_arte(pagina, db, email="admin@artecon.test"):
 
 
 def _rolagem_parada(pagina):
-    pagina.wait_for_function("() => new Promise(ok => { const y = scrollY; setTimeout(() => ok(Math.abs(scrollY - y) < 1), 200); })")
+    """A rolagem suave começa dois quadros depois do clique (trazerAoMeio): espera ela começar e parar (a posição igual por 300 ms)."""
+    pagina.wait_for_timeout(400)
+    pagina.wait_for_function("() => new Promise(ok => { const y = scrollY; setTimeout(() => ok(Math.abs(scrollY - y) < 1), 300); })")
 
 
 def _reabrir(pagina, c):
@@ -312,6 +314,8 @@ def test_previa_ao_lado_da_arte_muda_a_cada_escolha_v155(pagina, pauta):
     as abas Site, Instagram e Facebook e a arte do molde na moldura do post; cada escolha muda a prévia; no reel, a prévia toca a animação e
     diz o som escolhido; fechada a Arte, a prévia lateral mostra nas redes a arte do molde (antes, só a imagem da publicação)."""
     c = _assunto_com_arte(pagina, pauta)
+    pagina.evaluate(f"() => document.querySelector('#arte-b-{c}').scrollIntoView({{block:'start'}})")      # medido com o bloco no alto
+    _rolagem_parada(pagina)
     op = pagina.locator(f"#arte-b-{c} .arte-opcoes").bounding_box()
     pv = pagina.locator(f"#arte-previa-{c}").bounding_box()
     assert pv["x"] >= op["x"] + op["width"] - 1 and abs(pv["y"] - op["y"]) < 60, (op, pv)          # lado a lado
