@@ -44,7 +44,7 @@
    entrar na lista; o Safari grava MP4, que já entrava. Banco: radar_video_criar e radar_video_criar_avulso aceitam 'video/webm'
    (setup v0.44.0); função radar-video v0.44.0 (a lista TIPOS). As letras grandes do aplicativo ficam no index.html.
    ==================================================================== */
-const VIDEO_VERSAO = "0.164.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const VIDEO_VERSAO = "0.165.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 const VIDEO_PEDACO = 6 * 1024 * 1024;                 // TUS do Supabase: pedaços de 6 MiB (“must be set to 6MB”), o último menor
 const VIDEO_MAX_CLIPES = 12, VIDEO_MAX_BYTES = 500 * 1024 * 1024, VIDEO_MAX_SEGUNDOS = 960;   // v0.33.0: o Instagram aceita reel de 15 min pela API; 960 s dão folga
 // o envio retomável: o caminho com o token assinado (a rota "/sign" do Storage confere o x-signature, sem sessão); o segundo é a reserva
@@ -1379,10 +1379,11 @@ const ajustesIguais = (a, b) => {
   // manter e transcricao_errou em qualquer ordem; a legenda, na ordem (é a ordem em que o robô aplica);
   // v0.78.0: a capa comparada pelo conteúdo (o jsonb do banco reordena as chaves) e o null dela vale como ausente
   const capaCanon = c => c && typeof c === "object" ? [textosVideo(c.linhas), textoDe(c.categoria), textoDe(c.subtitulo)] : null;
-  const ord = x => JSON.stringify(Object.keys(x).sort().map(k => [k, k === "legenda" ? edicoesLegenda(x[k]) : k === "capa" ? capaCanon(x[k])
+  // v0.165.0: o molde na forma normal (moldeNormal: as chaves sempre na mesma ordem)
+  const ord = x => JSON.stringify(Object.keys(x).sort().map(k => [k, k === "legenda" ? edicoesLegenda(x[k]) : k === "capa" ? capaCanon(x[k]) : k === "molde" ? moldeNormal(x[k])
     : Array.isArray(x[k]) ? x[k].map(String).sort() : x[k]]));
   const sem = x => { const y = {...objVideo(x)}; if(y.estilo === "normal") delete y.estilo; if(y.sem_gancho === false) delete y.sem_gancho;
-    if(y.capa === null || y.capa === undefined) delete y.capa; return y; };
+    if(y.capa === null || y.capa === undefined) delete y.capa; if(!objVideo(y.molde).modelo) delete y.molde; return y; };
   return ord(sem(a)) === ord(sem(b)); };
 
 /* ------------------------------------------- depois de desenhar: a sondagem da situação */
@@ -1533,8 +1534,101 @@ function padEstimadoVideo(mapa, ficam){
 /* a duração depois de montar: a fala que fica + o pad do fim + a cartela − 0,4 s da transição, arredondada como o numeric do banco */
 function duracaoEstimadaVideo(mapa, aj, cartela_s = cartelaSVideo()){
   const ficam = quadrosQueFicamVideo(mapa, objVideo(aj)), total = ficam.length + padEstimadoVideo(mapa, ficam);
+  // v0.165.0: no molde, a abertura (1,6 s = 48 quadros) vem antes da fala; o final é a cartela (− 0,4 s da transição) ou 1,5 s no molde
+  const mo = objVideo(aj).molde;
+  if(mo && typeof mo === "object") return Math.floor((MOLDE_ABERTURA_Q + total + (mo.final === "molde" ? MOLDE_FINAL_Q : 30 * cartela_s - 12)) / 3 + 0.5 + 1e-9) / 10;
   return Math.floor((total - 12 + 30 * cartela_s) / 3 + 0.5 + 1e-9) / 10;                // (quadros − 0,4 s + cartela) × 10 / 30
 }
+
+/* ------------------------------------------------------------- v0.165.0: o REEL NO MOLDE (a escolha na aba Vídeo)
+   A gravação entra num dos 7 modelos aprovados (radar-molde-reel.js: o MESMO desenho da prévia daqui e do robô do corretor). A tela
+   guarda a escolha em ajustes.molde (radar_video_editar; o banco confere a forma, radar_video_molde_falta, e o boletim pago) e o robô
+   monta de novo, sem transcrever. Os textos vêm sozinhos da peça (o título da capa, o roteiro, os cartões) e se editam aqui. */
+const MOLDE_MODELOS = ["tela-cheia", "moldura", "cartao", "cartao-escuro", "lista", "plantao", "janela"];
+const MOLDE_NOMES = {"tela-cheia":"Tela cheia", moldura:"Moldura", cartao:"Cartão", "cartao-escuro":"Cartão escuro", lista:"Lista com ícones", plantao:"Plantão", janela:"Janela"};
+const MOLDE_ABERTURA_Q = 48, MOLDE_FINAL_Q = 45, MOLDE_CENA_MIN_S = 2.5, MOLDE_FALA_MAX_S = 180;     // os mesmos do robô (molde.py)
+const MOLDE_LIMITES = {titulo:40, apoioAbertura:48, fonte:60, texto:90, destaque:40, rotulo:28, apoio:80, item:18, cenas:6};
+// o texto como o banco aceita: sem { } \ < > nem controle, os espaços juntos, até n caracteres (cortado na última palavra inteira)
+function moldeTexto(x, n){
+  const s = String(x ?? "").replace(/[{}\\<>\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim(), a = Array.from(s);
+  if(a.length <= n) return s;
+  const corte = a.slice(0, n + 1).join(""), i = corte.lastIndexOf(" ");
+  return (i >= n * 0.5 ? corte.slice(0, i) : a.slice(0, n).join("")).replace(/[\s,;:–—-]+$/, "").trim();
+}
+/* a forma que vai ao banco (e a forma comparada: o jsonb reordena as chaves), de um molde do rascunho ou dos ajustes */
+function moldeNormal(m){
+  if(!m || typeof m !== "object" || Array.isArray(m)) return null;
+  const modelo = MOLDE_MODELOS.includes(m.modelo) ? m.modelo : "tela-cheia", ab = objVideo(m.abertura), L = MOLDE_LIMITES;
+  const cenas = listaVideo(m.cenas).map(c => {
+    const texto = moldeTexto(c.texto, L.texto), destaque = moldeTexto(c.destaque, L.destaque), rotulo = moldeTexto(c.rotulo, L.rotulo), apoio = moldeTexto(c.apoio, L.apoio);
+    const itens = (Array.isArray(c.itens) ? c.itens : []).slice(0, 3).map(i => moldeTexto(i, L.item));
+    return {texto, ...(destaque && texto.toLocaleLowerCase("pt-BR").includes(destaque.toLocaleLowerCase("pt-BR")) ? {destaque} : {}),
+      ...(rotulo ? {rotulo} : {}), ...(apoio ? {apoio} : {}), ...(modelo === "lista" && itens.length === 3 && itens.every(Boolean) ? {itens} : {})};
+  }).filter(c => c.texto).slice(0, L.cenas);
+  const titulo = moldeTexto(ab.titulo, L.titulo), apoio = moldeTexto(ab.apoio, L.apoioAbertura), fonte = modelo === "plantao" ? moldeTexto(m.fonte, L.fonte) : "";
+  return {modelo, camera:m.camera !== false, musica:Number.isInteger(m.musica) && m.musica > 0 ? m.musica : null, final:m.final === "molde" ? "molde" : "cartela",
+    abertura:{titulo, ...(apoio ? {apoio} : {})}, cenas, ...(fonte ? {fonte} : {})};
+}
+/* o molde do rascunho em edição (os campos todos, mesmo vazios: a tela mostra cada um) */
+function moldeRascunho(m){
+  const ab = objVideo(m.abertura);
+  return {modelo:MOLDE_MODELOS.includes(m.modelo) ? m.modelo : "tela-cheia", camera:m.camera !== false,
+    musica:Number.isInteger(m.musica) && m.musica > 0 ? m.musica : null, final:m.final === "molde" ? "molde" : "cartela",
+    abertura:{titulo:textoDe(ab.titulo), apoio:textoDe(ab.apoio)}, fonte:textoDe(m.fonte),
+    cenas:listaVideo(m.cenas).slice(0, MOLDE_LIMITES.cenas).map(c => ({texto:textoDe(c.texto), destaque:textoDe(c.destaque), rotulo:textoDe(c.rotulo), apoio:textoDe(c.apoio),
+      itens:[0, 1, 2].map(i => textoDe(textosVideo(c.itens)[i]))}))};
+}
+/* os textos que vêm sozinhos: o título da capa-arte (ou o assunto) na abertura; as cenas do roteiro (o "Texto na tela" de cada linha,
+   sem o gancho e a chamada final), ou os cartões, ou o apoio; o rótulo é a categoria da capa; os 3 ícones da Lista, os títulos dos cartões.
+   No máximo uma cena a cada 4 s da fala (o robô dá ao menos 2,5 s a cada uma). */
+function moldePadraoVideo(v, p){
+  const aj = objVideo(v.ajustes), capa = objVideo(aj.capa), L = MOLDE_LIMITES, m = mapaVideo(v);
+  const capaTitulo = textosVideo(capa.linhas).join(" ").trim();
+  const titulo = moldeTexto(capaTitulo || p?.assunto || v.titulo || "", L.titulo) || "Artecon informa";
+  const fala = m ? falaDoVideoS(m) : numVideo(v.duracao_final) || 30, maxCenas = Math.max(1, Math.min(L.cenas, Math.floor(fala / 4)));
+  const cartoes = listaVideo(p?.cartoes).filter(c => textoDe(c.titulo) || textoDe(c.texto));
+  let textos = [];
+  if(p?.roteiro && typeof reelCenas === "function"){
+    try{ textos = reelCenas(p.roteiro, p.chamada).filter(c => c.tipo === "cena").map(c => c.tela); }catch(e){ textos = []; }
+  }
+  if(!textos.length) textos = cartoes.map(c => [textoDe(c.titulo), textoDe(c.texto)].filter(Boolean).join(": "));
+  if(!textos.length) textos = [p?.apoio || p?.assunto || v.titulo || titulo];
+  const vistos = new Set(), cenasTxt = textos.map(t => moldeTexto(t, L.texto)).filter(t => t && !vistos.has(t.toLowerCase()) && vistos.add(t.toLowerCase())).slice(0, maxCenas);
+  const itens = cartoes.length >= 3 ? cartoes.slice(0, 3).map(c => moldeTexto(textoDe(c.titulo) || textoDe(c.texto), L.item)) : ["", "", ""];
+  const rotulo = moldeTexto(capa.categoria, L.rotulo);
+  return {modelo:"tela-cheia", camera:true, musica:null, final:"cartela", abertura:{titulo, apoio:moldeTexto(capa.subtitulo, L.apoioAbertura)}, fonte:"",
+    cenas:(cenasTxt.length ? cenasTxt : [titulo]).map(texto => ({texto, destaque:"", rotulo, apoio:"", itens:[...itens]}))};
+}
+/* todos os textos do molde que aparecem no vídeo (para os termos da publicidade) */
+const textosMoldeVideo = mo => mo ? [mo.abertura.titulo, mo.abertura.apoio, mo.fonte, ...mo.cenas.flatMap(c => [c.texto, c.destaque, c.rotulo, c.apoio, ...(c.itens || [])])].filter(Boolean) : [];
+/* o que falta no molde antes de montar (a mesma regra do banco, em português); null = confere */
+function moldeFaltaVideo(r){
+  if(!r.molde) return null;
+  const mo = moldeNormal(r.molde), cru = listaVideo(r.molde.cenas);
+  if(!mo.abertura.titulo) return "Molde: escreva o título da abertura.";
+  if(!mo.cenas.length) return "Molde: escreva o texto de pelo menos um trecho.";
+  for(const [i, c] of cru.entries()){
+    if(!textoDe(c.texto).trim()) continue;
+    const d = moldeTexto(c.destaque, MOLDE_LIMITES.destaque);
+    if(d && !moldeTexto(c.texto, MOLDE_LIMITES.texto).toLocaleLowerCase("pt-BR").includes(d.toLocaleLowerCase("pt-BR"))) return `Molde: o destaque do trecho ${i + 1} tem de ser um pedaço do texto dele.`;
+    const it = (c.itens || []).map(x => moldeTexto(x, MOLDE_LIMITES.item));
+    if(mo.modelo === "lista" && it.some(Boolean) && !it.every(Boolean)) return `Molde: os ícones do trecho ${i + 1} são 3 (ou nenhum).`;
+  }
+  const cabe = conferirMoldeVideo(r);
+  if(cabe && cabe.naoCabem.length) return `Molde: o texto do trecho ${cabe.naoCabem.join(", ")} não cabe no modelo ${MOLDE_NOMES[mo.modelo]}: encurte.`;
+  return null;
+}
+/* os textos cabem no lugar do modelo? (o mesmo arranjo do robô: MOLDE_REEL.iniciar); null sem o desenho carregado */
+function conferirMoldeVideo(r, modelo){
+  const M = window.MOLDE_REEL; if(!M || !r.molde) return null;
+  const mo = moldeNormal({...r.molde, modelo:modelo || r.molde.modelo}); if(!mo.cenas.length) return null;
+  try{ return M.iniciar({...mo, cenas:M.dividir(mo.cenas, mo.cenas.length * 3), gancho:ganchoDaPreviaMolde(r)}); }catch(e){ return null; }
+}
+const ganchoDaPreviaMolde = r => !r.sem_gancho && textoDe(r.gancho).trim() ? {texto:r.gancho.replace(/\s+/g, " ").trim(), fim:2.5} : null;
+/* v0.165.0: no vídeo montado no molde, a fala começa depois da abertura: o relatório (as palavras, o mapa, os cortes) conta o tempo da
+   fala; o player conta o do vídeo. abVideo é a diferença (0 sem molde). */
+const abVideo = v => { const n = numVideo(objVideo(objVideo(v?.relatorio).molde).abertura_s); return n !== null && n > 0 && n < 10 ? n : 0; };
+const falaNoPlayer = (v, pl) => (pl.currentTime || 0) - abVideo(v);
 
 /* ------------------------------------------------------------- o rascunho (as mudanças ainda não montadas) */
 function rascunhoNovoVideo(v){
@@ -1547,7 +1641,9 @@ function rascunhoNovoVideo(v){
     // v0.78.0: o título da capa-arte (ajustes.capa); sem ele (envio antigo), os campos ficam vazios e nada muda
     capa:{linhas:[0, 1, 2].map(i => textoDe(textosVideo(objVideo(aj.capa).linhas)[i])),
           categoria:textoDe(objVideo(aj.capa).categoria), subtitulo:textoDe(objVideo(aj.capa).subtitulo)},
-    refazer:false, legenda:{}, manter:listaMarcas(aj.manter, CHAVE_CORTE), errou:listaMarcas(aj.transcricao_errou, ID_DIVERGENCIA)};
+    refazer:false, legenda:{}, manter:listaMarcas(aj.manter, CHAVE_CORTE), errou:listaMarcas(aj.transcricao_errou, ID_DIVERGENCIA),
+    // v0.165.0: o reel no molde (null = o reel de sempre); "guardado" lembra os textos ao desligar e ligar de novo
+    molde:objVideo(aj.molde).modelo ? moldeRascunho(aj.molde) : null, moldeGuardado:null};
 }
 function rascunhoVideo(v){
   const a = abaVideo(); let r = a.rascunhos[v.id];
@@ -1597,6 +1693,9 @@ function ajustesDoEditor(v, r){
   const capaCat = capaLimpa(r.capa?.categoria).slice(0, 24).trim(), capaSub = capaLimpa(r.capa?.subtitulo).slice(0, 48).trim();
   if(capaLinhas.length) aj.capa = {linhas:capaLinhas, ...(capaCat ? {categoria:capaCat} : {}), ...(capaSub ? {subtitulo:capaSub} : {})};
   else if(textosVideo(objVideo(objVideo(v.ajustes).capa).linhas).length) aj.capa = null;
+  // v0.165.0: o molde vai inteiro (o editar do banco troca os ajustes todos: sem a chave, o reel volta a sair sem molde)
+  const mo = r.molde ? moldeNormal(r.molde) : null;
+  if(mo) aj.molde = mo;
   return aj;
 }
 /* o texto do gancho que vai à função: null = não mexe; "" = sem o texto do gancho; texto = o novo (muda também a chamada da peça) */
@@ -1621,7 +1720,8 @@ function recusasLegendaVideo(v, r){
 /* os termos da publicidade que travam no gancho e no texto extra (antes de mandar) */
 function termosDoEditor(r){
   const trava = t => [...new Set([...termosPublicidade(t).trava, ...termosPeca(t)])];
-  return [["no texto do gancho", r.sem_gancho ? "" : r.gancho], ["no texto extra da cartela", r.extra.modo === "proprio" ? r.extra.texto : ""]]
+  return [["no texto do gancho", r.sem_gancho ? "" : r.gancho], ["no texto extra da cartela", r.extra.modo === "proprio" ? r.extra.texto : ""],
+    ["nos textos do molde", textosMoldeVideo(r.molde ? moldeNormal(r.molde) : null).join(" · ")]]
     .map(([lugar, t]) => [lugar, trava(t)]).filter(([, l]) => l.length);
 }
 /* o resumo das mudanças, em português */
@@ -1649,6 +1749,11 @@ function resumoMudancasVideo(v, r){
   const capaAgora = ajustesDoEditor(v, r).capa ?? null, capaAntes = objVideo(antes.capa).linhas ? antes.capa : null;
   if(capaTupla(capaAgora) !== capaTupla(capaAntes))
     partes.push(capaAgora === null ? "sem a capa-arte (capa simples)" : "título da capa novo");
+  // v0.165.0: o molde (ligado, desligado, outro modelo ou textos novos)
+  const moAntes = objVideo(antes.molde).modelo ? moldeNormal(antes.molde) : null, moAgora = r.molde ? moldeNormal(r.molde) : null;
+  if(!moAntes && moAgora) partes.push(`no molde ${MOLDE_NOMES[moAgora.modelo]}`);
+  else if(moAntes && !moAgora) partes.push("sem o molde");
+  else if(moAntes && JSON.stringify(moAntes) !== JSON.stringify(moAgora)) partes.push(moAntes.modelo !== moAgora.modelo ? `molde trocado para ${MOLDE_NOMES[moAgora.modelo]}` : "molde ajustado");
   if(JSON.stringify([...r.manter].sort()) !== JSON.stringify(listaMarcas(antes.manter, CHAVE_CORTE).sort())) partes.push("cortes do robô mantidos ou desfeitos");
   if(JSON.stringify([...r.errou].sort()) !== JSON.stringify(listaMarcas(antes.transcricao_errou, ID_DIVERGENCIA).sort())) partes.push("“a transcrição errou” marcada ou desmarcada");
   return partes;
@@ -1657,11 +1762,12 @@ function resumoMudancasVideo(v, r){
 function pulosDaPreviaVideo(v, r){
   const m = mapaVideo(v); if(!m) return [];
   const antes = objVideo(v.ajustes), velhos = (Array.isArray(antes.cortar) ? antes.cortar : []).map(c => c.join(":")), pulos = [];
-  const fala = falaDoVideoS(m), cartela = Math.max(0, fala + numVideo(m.pad_q || 0) / ABA_VIDEO_FPS - 0.4);
+  const ab = abVideo(v), fala = falaDoVideoS(m), cartela = Math.max(0, fala + numVideo(m.pad_q || 0) / ABA_VIDEO_FPS - (ab ? 0 : 0.4));
   for(const c of r.cortar){ if(velhos.includes(c.join(":"))) continue; const a = tDoQ(m, c[0])[0], b = tDoQ(m, c[1])[0]; if(b - a > 0.01) pulos.push([a, b]); }
   if(r.inicio_q !== null && (inteiroVideo(antes.inicio_q) === null || r.inicio_q > antes.inicio_q)){ const b = tDoQ(m, r.inicio_q)[0]; if(b > 0.01) pulos.push([0, b]); }
   if(r.fim_q !== null && (inteiroVideo(antes.fim_q) === null || r.fim_q < antes.fim_q)){ const a = tDoQ(m, r.fim_q)[0]; if(cartela - a > 0.01) pulos.push([a, cartela]); }
-  return pulos.sort((x, y) => x[0] - y[0]);
+  // v0.165.0: no vídeo no molde, os pulos (no tempo da fala) passam para o tempo do player (depois da abertura)
+  return pulos.map(([x, y]) => [x + ab, y + ab]).sort((x, y) => x[0] - y[0]);
 }
 
 /* ------------------------------------------------------------- a lista */
@@ -1941,11 +2047,13 @@ async function editorAbaVideo(id){
   const [v] = await ler("radar_videos", {select:ABA_VIDEO_CAMPOS, id:"eq." + id});
   if(!v){ a.id = null; return `<button class="voltar" data-acao="vaba-voltar">← Voltar à lista</button><div class="aviso erro">Vídeo não encontrado (foi substituído ou descartado).</div>`; }
   const avulso = v.peca_id === null;           // v0.36.0: a correção avulsa não tem peça
-  const [p] = avulso ? [null] : await ler("radar_pauta_pecas", {select:"id,data,hora,situacao,assunto,chamada,roteiro,pessoas,formato,tipo,aprovado_modo,video_id", id:"eq." + v.peca_id});
+  const [p] = avulso ? [null] : await ler("radar_pauta_pecas", {select:"id,data,hora,situacao,assunto,chamada,apoio,cartoes,roteiro,pessoas,formato,tipo,aprovado_modo,video_id", id:"eq." + v.peca_id});
   const pessoas = await ler("radar_pessoas", {select:"id,nome_na_peca,area,categoria,crc,ativo,termo_corretor_em,quer_ver_peca,menor,socio", order:"nome_na_peca,id"});
   E.pauta.pessoas = Object.fromEntries(pessoas.map(x => [x.id, x]));
   const hash = avulso ? null : await hashTextoVideo(p?.roteiro || "");
   a.v = v; a.peca = p || null;
+  // v0.165.0: as músicas prontas e ativas da biblioteca (a escolha do molde); sem a tabela ou sem acesso, null (o reel sai sem música)
+  a.musicas = await ler("radar_musicas", {select:"id,nome,estilo,duracao_s,exige_credito,credito", situacao:"eq.pronta", ativa:"eq.true", order:"nome.asc,id.asc"}).catch(() => null);
   a.roteiroMudou = !!p && (hash ? hash !== v.roteiro_hash : extrairFala(p.roteiro).fala !== v.fala_roteiro);
   if(a.previa && (a.previa.id !== v.id || a.previa.sha256 !== v.sha256)) a.previa = null;
   if(avulso && v.situacao === "aguardando_envio"){ const ev = estadoVideo(); ev.peca = 0; ev.envio = v; }
@@ -2034,7 +2142,8 @@ function resumoSecaoVideo(v, r){
     legenda: blocos ? blocos + " bloco" + (blocos > 1 ? "s" : "") : "",
     capa: capaLinhas.length ? "“" + cortarPauta(capaLinhas.join(" "), 22) + "”" : "sem capa-arte",
     gancho: r.sem_gancho ? "sem gancho" : (textoDe(r.gancho) ? "“" + cortarPauta(r.gancho, 18) + "”" : "—"),
-    cartela: r.extra && r.extra.modo === "sem" ? "sem texto extra" : r.extra && r.extra.modo === "proprio" ? "texto próprio" : "texto das Configurações"
+    cartela: r.molde && r.molde.final === "molde" ? "final no molde" : r.extra && r.extra.modo === "sem" ? "sem texto extra" : r.extra && r.extra.modo === "proprio" ? "texto próprio" : "texto das Configurações",
+    molde: r.molde ? [MOLDE_NOMES[r.molde.modelo], r.molde.camera ? "câmera" : "", r.molde.musica ? "música" : "", r.molde.final === "molde" ? "final no molde" : ""].filter(Boolean).join(" · ") : "desligado"
   };
 }
 function htmlSecoesAbaVideo(){
@@ -2048,6 +2157,7 @@ function htmlSecoesAbaVideo(){
   return capaTopo + [secaoAbaVideo("cortes", "✂️ Cortes — começo, fim e trechos", htmlCortesAbaVideo(v, r, ed), s.cortes),
     legenda,
     secaoAbaVideo("capa", "🖼️ Capa do reel", htmlCapaAbaVideo(v, r, ed), s.capa),
+    secaoAbaVideo("molde", "🎞️ Molde do reel", htmlMoldeAbaVideo(v, r, ed), s.molde),
     secaoAbaVideo("gancho", "🎬 Gancho (0 a 3 s)", htmlGanchoAbaVideo(v, r, ed), s.gancho),
     secaoAbaVideo("cartela", "🏷️ Cartela final", htmlCartelaAbaVideo(v, r, ed), s.cartela)].join("");
 }
@@ -2136,7 +2246,8 @@ function htmlEstiloAbaVideo(v, r, ed){
   const pal = objVideo(abaVideo().paleta), dis = ed ? "" : " disabled";
   const grupo = (nome, lista, atual, rotulo) => `<fieldset class="checks vaba-escolha"><legend>${rotulo}</legend>${listaVideo(pal[lista]).map(x =>
     `<label><input type="radio" name="vaba-${nome}" value="${h(x.chave)}"${x.chave === atual ? " checked" : ""}${dis}> ${h(x.nome)}</label>`).join("")}</fieldset>`;
-  return `${grupo("tamanho", "tamanhos", r.tamanho, "Tamanho")}${grupo("posicao", "posicoes", r.posicao, "Posição")}
+  return `${r.molde ? `<p class="sub" id="vaba-estilo-molde">No molde, a legenda sai sempre embaixo (a posição daqui vale para o reel sem molde); o tamanho e a cor valem nos dois.</p>` : ""}
+    ${grupo("tamanho", "tamanhos", r.tamanho, "Tamanho")}${grupo("posicao", "posicoes", r.posicao, "Posição")}
     <fieldset class="checks vaba-cores"><legend>Cor (só as da Artecon)</legend>${listaVideo(pal.cores).map(c =>
       `<label class="vaba-cor"><input type="radio" name="vaba-cor" value="${h(c.chave)}"${c.chave === r.cor ? " checked" : ""}${dis}>
         <span class="vaba-amostra-cor" style="background:${/^#[0-9A-Fa-f]{6}$/.test(c.caixa) ? c.caixa : "#011F48"};color:${/^#[0-9A-Fa-f]{6}$/.test(c.texto) ? c.texto : "#FFFFFF"}">Aa</span> ${h(c.nome)}</label>`).join("")}</fieldset>
@@ -2168,7 +2279,8 @@ function htmlCartelaAbaVideo(v, r, ed){
   const dis = ed ? "" : " disabled", nova = linhasCartela(v.fala_pessoa), mudou = JSON.stringify(nova) !== JSON.stringify(v.cartela_linhas || []);
   const linhas = r.refazer ? nova : (Array.isArray(v.cartela_linhas) ? v.cartela_linhas : []), conf = textoDe(confVideo().cartela_extra);
   const travas = termosDoEditor(r).filter(([l]) => l === "no texto extra da cartela");
-  return `<ul class="video-cartela" id="vaba-cartela-linhas">${linhas.map(l => `<li>${h(l)}</li>`).join("")}</ul>
+  return `${r.molde?.final === "molde" ? `<div class="aviso info" id="vaba-cartela-molde">No molde, com o final “identificação no próprio molde”, a cartela não entra: a 1ª linha abaixo (a linha legal) sai no fim do molde, com “Fale conosco”.</div>` : ""}
+    <ul class="video-cartela" id="vaba-cartela-linhas">${linhas.map(l => `<li>${h(l)}</li>`).join("")}</ul>
     <label class="video-check"><input type="checkbox" id="vaba-refazer"${r.refazer ? " checked" : ""}${dis}> Refazer com as Configurações e Pessoas e termos de hoje${mudou ? ` <span class="selo alerta">mudou</span>` : ""}</label>
     <fieldset class="checks vaba-extra"><legend>Texto extra</legend>
       <label><input type="radio" name="vaba-extra" value="config"${r.extra.modo === "config" ? " checked" : ""}${dis}> O das Configurações: “${h(conf || "nenhum")}”</label>
@@ -2201,6 +2313,119 @@ function htmlCapaAbaVideo(v, r, ed){
     <p class="sub">Com o título, o robô desenha a CAPA-ARTE no molde da Artecon (a pessoa recortada, o painel e o logotipo), no quadro escolhido acima ou no mais nítido. A última linha preenchida sai em amarelo. Apagar as linhas volta à capa simples (só o quadro). Sem escolher quadro, com o título, a capa sai mesmo assim.</p>
     <p class="sub">A capa é um quadro da fala, sem a legenda; na peça aprovada, baixe-a junto com o vídeo para postar.</p>`;
 }
+/* 7. v0.165.0: o MOLDE DO REEL — a gravação dentro de um dos 7 modelos (a prévia animada, o modelo, a câmera, o gancho, a música, o final
+   e os textos de cada trecho). Nada vai ao banco até "Montar de novo com estas mudanças". */
+function htmlMoldeAbaVideo(v, r, ed){
+  const a = abaVideo(), dis = ed ? "" : " disabled", mo = r.molde, L = MOLDE_LIMITES;
+  const liga = `<label class="video-check"><input type="checkbox" id="vaba-molde-ligado"${mo ? " checked" : ""}${dis}> Montar este reel no molde da Artecon</label>
+    <p class="sub">A gravação entra num dos 7 modelos aprovados: uma abertura de 1,6 s, os textos de cada trecho em volta da pessoa e o final. A legenda gravada fica inteira, sempre embaixo, e nenhum texto passa na frente do rosto. Montar de novo não transcreve de novo.</p>`;
+  if(!mo) return liga + (abVideo(v) ? `<p class="sub" id="vaba-molde-saindo">Este vídeo está no molde agora: desligado, a próxima montagem sai sem ele.</p>` : "");
+  const fala = mapaVideo(v) ? falaDoVideoS(mapaVideo(v)) : null, musicas = Array.isArray(a.musicas) ? a.musicas : null;
+  const campo = (id, rot, valor, max, extra = "") => `<div><label for="${id}">${rot}</label><input id="${id}" type="text" maxlength="${max}" value="${h(valor)}"${dis}${extra}></div>`;
+  const mini = MOLDE_MODELOS.map(k => `<label class="vaba-molde-mod${mo.modelo === k ? " escolhido" : ""}"><input type="radio" name="vaba-molde-modelo" value="${k}"${mo.modelo === k ? " checked" : ""}${dis}>
+      <canvas class="vaba-molde-mini" data-modelo="${k}" width="108" height="192" aria-hidden="true"></canvas><span>${h(MOLDE_NOMES[k])}</span></label>`).join("");
+  const opcoes = musicas ? musicas.map(x => `<option value="${h(x.id)}"${mo.musica === x.id ? " selected" : ""}>${h(x.nome)} (${h(x.estilo)}, ${h(minSegVideo(x.duracao_s))})</option>`).join("") : "";
+  const fora = mo.musica && musicas && !musicas.some(x => x.id === mo.musica) ? `<option value="${h(mo.musica)}" selected>Música nº ${h(mo.musica)} (fora da biblioteca: o reel sai sem música)</option>` : "";
+  const escolhida = musicas?.find(x => x.id === mo.musica);
+  const cenas = mo.cenas.map((c, i) => `<fieldset class="vaba-molde-cena" data-cena="${i}"><legend>Trecho ${i + 1}</legend>
+      <div class="grade">${campo(`vaba-molde-texto-${i}`, `Texto (até ${L.texto})`, c.texto, L.texto)}
+        ${campo(`vaba-molde-destaque-${i}`, "Destaque (um pedaço do texto, em cor)", c.destaque, L.destaque)}
+        ${campo(`vaba-molde-rotulo-${i}`, `Rótulo (até ${L.rotulo})`, c.rotulo, L.rotulo)}
+        ${campo(`vaba-molde-apoio-${i}`, `Apoio (até ${L.apoio})`, c.apoio, L.apoio)}</div>
+      ${mo.modelo === "lista" ? `<div class="grade vaba-molde-itens">${[0, 1, 2].map(j => campo(`vaba-molde-item-${i}-${j}`, `Ícone ${j + 1}`, c.itens[j], L.item)).join("")}</div>` : ""}
+      ${ed && mo.cenas.length > 1 ? `<button class="btn peq sec" type="button" data-acao="vaba-molde-tirar" data-cena="${i}">Tirar este trecho</button>` : ""}</fieldset>`).join("");
+  const longo = fala !== null && fala > MOLDE_FALA_MAX_S, muitas = fala !== null && mo.cenas.length > Math.max(1, Math.floor(fala / MOLDE_CENA_MIN_S));
+  return liga + `<div class="vaba-molde">
+    <figure class="vaba-molde-previa"><canvas id="vaba-molde-canvas" width="270" height="480" aria-label="Prévia animada do molde ${h(MOLDE_NOMES[mo.modelo])}"></canvas>
+      <figcaption class="sub" id="vaba-molde-legenda-previa">${a.previa && !abVideo(v) ? "Prévia com a gravação (a do player)." : "Prévia: a silhueta fica no lugar da pessoa; abra o vídeo para ver com a gravação."} Os tempos dos trechos saem da fala na montagem.</figcaption></figure>
+    <div class="vaba-molde-campos">
+    <fieldset class="vaba-molde-modelos"><legend>Modelo</legend><div class="vaba-molde-grade">${mini}</div></fieldset>
+    <div class="vaba-molde-liga">
+      <label class="video-check"><input type="checkbox" id="vaba-molde-camera"${mo.camera ? " checked" : ""}${dis}> Câmera (um zoom leve, de até 12%)</label>
+      <label class="video-check"><input type="checkbox" id="vaba-molde-gancho"${r.sem_gancho ? "" : " checked"}${dis}> Gancho nos primeiros segundos (o texto da seção “Gancho”)</label></div>
+    <div class="vaba-molde-musica"><label for="vaba-molde-musica">Música de fundo</label>
+      ${musicas === null ? `<p class="sub" id="vaba-molde-sem-biblioteca">A biblioteca de músicas não abriu: o reel sai sem música (veja Configurações → Músicas dos reels).</p>`
+        : `<div class="acoes"><select id="vaba-molde-musica"${dis}><option value="">Sem música</option>${fora}${opcoes}</select>
+          <button class="btn peq sec" type="button" data-acao="vaba-molde-ouvir"${escolhida ? "" : " disabled"}>▶ Ouvir</button></div><div id="vaba-molde-som"></div>
+          ${escolhida?.exige_credito ? `<div class="aviso alerta" id="vaba-molde-credito">Esta música pede crédito: ponha na legenda do post, antes de publicar, “${h(escolhida.credito)}”.</div>` : ""}
+          ${!musicas.length ? `<p class="sub">Nenhuma música pronta na biblioteca ainda (Configurações → Músicas dos reels).</p>` : ""}`}</div>
+    <fieldset class="checks vaba-molde-final"><legend>Final</legend>
+      <label><input type="radio" name="vaba-molde-final" value="cartela"${mo.final === "cartela" ? " checked" : ""}${dis}> A cartela de sempre, depois do molde</label>
+      <label><input type="radio" name="vaba-molde-final" value="molde"${mo.final === "molde" ? " checked" : ""}${dis}> A identificação no próprio molde (“Fale conosco” e a linha legal, 1,5 s), sem cartela</label></fieldset>
+    <h4>Abertura (1,6 s)</h4>
+    <div class="grade">${campo("vaba-molde-titulo", `Título (até ${L.titulo})`, mo.abertura.titulo, L.titulo)}${campo("vaba-molde-ab-apoio", `Apoio (até ${L.apoioAbertura})`, mo.abertura.apoio, L.apoioAbertura)}</div>
+    ${mo.modelo === "plantao" ? campo("vaba-molde-fonte", `Fonte (a linha “Fonte:” do Plantão, até ${L.fonte})`, mo.fonte, L.fonte) : ""}
+    <h4>Os trechos (o robô troca de trecho pelo tempo da fala)</h4>
+    <div id="vaba-molde-cenas">${cenas}</div>
+    ${ed ? `<div class="acoes">${mo.cenas.length < L.cenas ? `<button class="btn peq sec" type="button" data-acao="vaba-molde-mais">+ Trecho</button>` : ""}
+      <button class="btn peq sec" type="button" data-acao="vaba-molde-padrao">Recomeçar com os textos da peça</button></div>` : ""}
+    <div id="vaba-molde-confere">${htmlConfereMoldeVideo(v, r)}</div>
+    ${longo ? `<div class="aviso alerta" id="vaba-molde-longo">A fala tem ${segVideo(fala)} s: o molde vale até ${MOLDE_FALA_MAX_S / 60} minutos de fala; acima disso o reel sai sem o molde, com aviso.</div>` : ""}
+    ${muitas && !longo ? `<div class="aviso alerta" id="vaba-molde-muitas">A fala tem ${segVideo(fala)} s: cabem ${Math.max(1, Math.floor(fala / MOLDE_CENA_MIN_S))} trechos (cada um fica ao menos ${segVideo(MOLDE_CENA_MIN_S)} s); os do fim ficam de fora.</div>` : ""}
+    </div></div>`;
+}
+/* o crédito que a música escolhida exige na legenda do post ("" sem música ou sem crédito) */
+const creditoMoldeVideo = r => { const id = r.molde?.musica, x = id && Array.isArray(abaVideo().musicas) ? abaVideo().musicas.find(m => m.id === id) : null;
+  return x?.exige_credito ? textoDe(x.credito) : ""; };
+const minSegVideo = s => { const t = Math.round(Number(s) || 0); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+/* a conferência ao vivo: os textos cabem? os termos da publicidade? (o mesmo arranjo do robô) */
+function htmlConfereMoldeVideo(v, r){
+  if(!r.molde) return "";
+  const falta = moldeFaltaVideo(r), cabe = conferirMoldeVideo(r), termos = termosDoEditor(r).filter(([l]) => l === "nos textos do molde");
+  const out = [];
+  if(falta) out.push(`<div class="aviso erro">${h(falta)}</div>`);
+  if(termos.length) out.push(`<div class="aviso erro">${h(msgTermosPeca(termos, "montar"))}</div>`);
+  if(cabe?.ganchoNaoCabe) out.push(`<div class="aviso alerta">O texto do gancho não cabe no lugar do texto deste modelo: o reel sai sem ele (encurte na seção “Gancho”).</div>`);
+  if(!out.length) out.push(`<p class="sub vaba-molde-ok">${cabe ? "✓ Os textos cabem no modelo." : "Os textos são conferidos de novo na montagem."}</p>`);
+  return out.join("");
+}
+/* a prévia animada: a grande (o modelo escolhido) e as 7 miniaturas, um laço só (uma miniatura por quadro, revezando) */
+const MOLDE_PREVIA = {base:null, logos:null, legal:""};
+function moldeBaseVideo(){
+  if(MOLDE_PREVIA.base) return MOLDE_PREVIA.base;
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1920; const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 0, 1920); g.addColorStop(0, "#5B6B82"); g.addColorStop(1, "#2A3446"); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+  x.fillStyle = "#93A1B5"; x.beginPath(); x.ellipse(540, 820, 175, 215, 0, 0, Math.PI * 2); x.fill();                    // a silhueta (nunca um rosto)
+  x.beginPath(); x.ellipse(540, 1420, 420, 330, 0, Math.PI, 0); x.lineTo(960, 1920); x.lineTo(120, 1920); x.fill();
+  x.fillStyle = "rgba(4,24,56,0.86)"; x.beginPath(); x.roundRect(110, 1400, 860, 150, 28); x.fill();                    // a legenda gravada (embaixo)
+  x.fillStyle = "#FFFFFF"; x.font = "800 50px Montserrat, 'DM Sans', Arial"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("A legenda gravada fica aqui", 540, 1475);
+  return (MOLDE_PREVIA.base = c);
+}
+function logosMoldeVideo(){
+  if(!MOLDE_PREVIA.logos){
+    const carregar = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+    MOLDE_PREVIA.logos = {cor:null, branco:null};
+    Promise.all([carregar("radar-logo-artecon.png"), carregar("radar-logo-artecon-branco.png")]).then(([cor, branco]) => { MOLDE_PREVIA.logos.cor = cor; MOLDE_PREVIA.logos.branco = branco; });
+  }
+  return MOLDE_PREVIA.logos;
+}
+function desenharMoldeVideo(mo, r, img, t, legal){
+  const M = window.MOLDE_REEL, n = mo.cenas.length, D = Math.max(6, n * 3), lg = logosMoldeVideo();
+  M.iniciar({...mo, cenas:M.dividir(mo.cenas, D), gancho:ganchoDaPreviaMolde(r), legal, logoCor:lg.cor, logoBranco:lg.branco});
+  const ciclo = M.ABERTURA_S + D + (mo.final === "molde" ? 1.5 : 0.6), tl = t % ciclo;
+  return tl < M.ABERTURA_S ? M.abertura(img, tl) : M.quadro(img, tl - M.ABERTURA_S, 0.5 + 0.5 * Math.sin(t * 9));
+}
+function animarMoldeVideo(){
+  const a = abaVideo(); if(a.moldeLaco || !window.MOLDE_REEL || !$("#vaba-molde-canvas")) return;
+  const t0 = performance.now(); let k = 0, ultimo = 0;
+  const passo = agora => {
+    const cv = $("#vaba-molde-canvas"), v = a.v, r = v && a.rascunhos[v.id];
+    if(!cv || !r?.molde || E.aba !== "video"){ a.moldeLaco = null; return; }
+    a.moldeLaco = requestAnimationFrame(passo);
+    if(document.hidden || agora - ultimo < 33) return;                      // até 30 quadros por segundo
+    ultimo = agora;
+    const t = (agora - t0) / 1000, pl = $("#vaba-player"), comVideo = pl && pl.readyState >= 2 && !abVideo(v);
+    const img = comVideo ? pl : moldeBaseVideo(), legal = (r.refazer ? linhasCartela(v.fala_pessoa) : textosVideo(v.cartela_linhas))[0] || "";
+    const mo = moldeNormal(r.molde); if(!mo.cenas.length) mo.cenas = [{texto:"…"}];
+    if(!mo.abertura.titulo) mo.abertura.titulo = "…";
+    try{
+      cv.getContext("2d").drawImage(desenharMoldeVideo(mo, r, img, t, legal), 0, 0, cv.width, cv.height);
+      const minis = document.querySelectorAll(".vaba-molde-mini"), mc = minis[k++ % Math.max(1, minis.length)];
+      if(mc) mc.getContext("2d").drawImage(desenharMoldeVideo({...mo, modelo:mc.dataset.modelo}, r, img, t + 0.4, legal), 0, 0, mc.width, mc.height);
+    }catch(e){ /* um quadro que falha (o vídeo trocando de link) não para o laço */ }
+  };
+  a.moldeLaco = requestAnimationFrame(passo);
+}
 /* O rodapé: o resumo, a duração e os botões (só o administrador, com o vídeo editável) */
 function htmlRodapeAbaVideo(){
   const a = abaVideo(), v = a.v;
@@ -2224,6 +2449,7 @@ function redesenharEditorVideo(){
   if(rod) rod.innerHTML = htmlRodapeAbaVideo();
   window.scrollTo(0, y);
   atualizarTempoVideo();
+  animarMoldeVideo();
 }
 /* só o rodapé, a amostra e as recusas (enquanto digita: o campo não perde o foco) */
 function atualizarRodapeVideo(){
@@ -2238,6 +2464,7 @@ function atualizarRodapeVideo(){
   const msg = lugar => { const t = termos.filter(([l]) => l === lugar); return t.length ? `<div class="aviso erro">${h(msgTermosPeca(t, "montar"))}</div>` : ""; };
   if(g) g.innerHTML = msg("no texto do gancho");
   if(x) x.innerHTML = msg("no texto extra da cartela");
+  const mc = $("#vaba-molde-confere"); if(mc) mc.innerHTML = htmlConfereMoldeVideo(v, r);      // v0.165.0
 }
 
 /* ------------------------------------------------------------- o player e a prévia */
@@ -2257,9 +2484,10 @@ async function abrirPreviaAbaVideo(silencioso){
 /* o instante do player nos textos (o tempo, a palavra atual, o cursor da linha do tempo e a capa "agora") */
 function atualizarTempoVideo(){
   const a = abaVideo(), pl = $("#vaba-player"); if(!pl || !a.v) return;
-  const t = pl.currentTime || 0, m = mapaVideo(a.v), el = $("#vaba-tempo"), agora = $("#vaba-capa-agora"), cur = $("#vaba-cursor");
-  if(el) el.textContent = `${segVideo(t)} s${Number.isFinite(pl.duration) ? ` de ${segVideo(pl.duration)} s` : ""}`;
-  if(agora) agora.textContent = segVideo(t);
+  // v0.165.0: no vídeo no molde, a fala começa depois da abertura (ab): o relatório conta o tempo da fala, o player o do vídeo
+  const ab = abVideo(a.v), tv = pl.currentTime || 0, t = tv - ab, m = mapaVideo(a.v), el = $("#vaba-tempo"), agora = $("#vaba-capa-agora"), cur = $("#vaba-cursor");
+  if(el) el.textContent = `${segVideo(tv)} s${Number.isFinite(pl.duration) ? ` de ${segVideo(pl.duration)} s` : ""}${ab ? (t < 0 ? " · abertura do molde" : ` · fala aos ${segVideo(t)} s`) : ""}`;
+  if(agora) agora.textContent = segVideo(Math.max(0, t));
   if(cur && m){ const total = falaDoVideoS(m) + numVideo(m.pad_q || 0) / ABA_VIDEO_FPS + cartelaSVideo() - 0.4; cur.style.left = Math.max(0, Math.min(100, 100 * t / total)) + "%"; }
   const us = listaVideo(objVideo(a.v.relatorio).unidades);
   document.querySelectorAll("#vaba-palavras .vaba-p").forEach((b, i) => b.classList.toggle("atual", !!us[i] && t >= us[i].a && t < us[i].b + 0.05));
@@ -2299,6 +2527,13 @@ function ligarEditorVideo(){
     if(t.id.startsWith("vaba-capa-linha-")) r().capa.linhas[Number(t.id.slice(-1))] = t.value;      // v0.78.0
     if(t.id === "vaba-capa-categoria") r().capa.categoria = t.value;
     if(t.id === "vaba-capa-subtitulo") r().capa.subtitulo = t.value;
+    // v0.165.0: os textos do molde
+    const mo = abaVideo().rascunhos[a.v.id]?.molde, mt = /^vaba-molde-(texto|destaque|rotulo|apoio)-(\d)$/.exec(t.id), mi = /^vaba-molde-item-(\d)-(\d)$/.exec(t.id);
+    if(mo && mt && mo.cenas[Number(mt[2])]) r().molde.cenas[Number(mt[2])][mt[1]] = t.value;
+    if(mo && mi && mo.cenas[Number(mi[1])]) r().molde.cenas[Number(mi[1])].itens[Number(mi[2])] = t.value;
+    if(mo && t.id === "vaba-molde-titulo") r().molde.abertura.titulo = t.value;
+    if(mo && t.id === "vaba-molde-ab-apoio") r().molde.abertura.apoio = t.value;
+    if(mo && t.id === "vaba-molde-fonte") r().molde.fonte = t.value;
     atualizarRodapeVideo();
   });
   box.addEventListener("change", ev => {
@@ -2312,7 +2547,18 @@ function ligarEditorVideo(){
     else if(t.name === "vaba-posicao") rr.posicao = t.value;
     else if(t.name === "vaba-cor") rr.cor = t.value;
     else if(t.id === "vaba-compacta") rr.compacta = t.checked;
-    else if(t.id === "vaba-sem-gancho"){ rr.sem_gancho = t.checked; const g = $("#vaba-gancho"); if(g) g.disabled = t.checked; }
+    else if(t.id === "vaba-sem-gancho"){ rr.sem_gancho = t.checked; const g = $("#vaba-gancho"); if(g) g.disabled = t.checked; const mg = $("#vaba-molde-gancho"); if(mg) mg.checked = !t.checked; }
+    // v0.165.0: o molde do reel
+    else if(t.id === "vaba-molde-ligado"){
+      if(t.checked) rr.molde = rr.moldeGuardado || moldePadraoVideo(a.v, a.peca);
+      else { rr.moldeGuardado = rr.molde; rr.molde = null; }
+      return redesenharEditorVideo();
+    }
+    else if(t.name === "vaba-molde-modelo" && rr.molde){ rr.molde.modelo = MOLDE_MODELOS.includes(t.value) ? t.value : "tela-cheia"; return redesenharEditorVideo(); }
+    else if(t.id === "vaba-molde-camera" && rr.molde) rr.molde.camera = t.checked;
+    else if(t.id === "vaba-molde-gancho"){ rr.sem_gancho = !t.checked; return redesenharEditorVideo(); }
+    else if(t.id === "vaba-molde-musica" && rr.molde){ const n = Number(t.value); rr.molde.musica = Number.isInteger(n) && n > 0 ? n : null; return redesenharEditorVideo(); }
+    else if(t.name === "vaba-molde-final" && rr.molde){ rr.molde.final = t.value === "molde" ? "molde" : "cartela"; return redesenharEditorVideo(); }
     else if(t.id === "vaba-refazer"){ rr.refazer = t.checked; return redesenharEditorVideo(); }
     else if(t.name === "vaba-extra"){ rr.extra.modo = t.value; const x = $("#vaba-extra-texto"); if(x) x.disabled = t.value !== "proprio"; }
     else return;
@@ -2324,7 +2570,7 @@ function ligarEditorVideo(){
     const barra = ev.target.closest?.("#vaba-linha"), pl = $("#vaba-player"), m = mapaVideo(abaVideo().v);
     if(!barra || !pl || !m) return;
     const c = barra.getBoundingClientRect(), total = falaDoVideoS(m) + numVideo(m.pad_q || 0) / ABA_VIDEO_FPS + cartelaSVideo() - 0.4;
-    pl.currentTime = Math.max(0, Math.min(total, total * (ev.clientX - c.left) / Math.max(1, c.width)));
+    pl.currentTime = abVideo(abaVideo().v) + Math.max(0, Math.min(total, total * (ev.clientX - c.left) / Math.max(1, c.width)));
   });
 }
 /* Depois de desenhar (index.html, desenhar()): liga o editor e o player; enquanto o vídeo está na fila ou com o robô, sonda */
@@ -2335,6 +2581,7 @@ function depoisDeDesenharAbaVideo(atraso){
   ligarEditorVideo();
   ligarPlayerAbaVideo();
   atualizarTempoVideo();
+  animarMoldeVideo();       // v0.165.0: a prévia animada do molde (se a seção está na tela)
   polirRedesenhar();        // v0.58.0: restaura a fila do polimento (vídeos sem roteiro) depois de cada render da aba
   const v = a.v;
   if(!a.id || !v || !$("#vaba-editor") || !["na_fila", "processando"].includes(v.situacao)) return;
@@ -2408,7 +2655,7 @@ const ACOES_ABA_VIDEO = {
   "vaba-publicar"(el){ E.aba = "pauta"; E.pauta.peca = Number(el.dataset.id); E.pauta.vista = "semana"; E.pauta.nova = null; abaVideo().id = null; window.scrollTo(0, 0); return desenhar(); },
   "vaba-palavra"(el){
     const a = abaVideo(), i = Number(el.dataset.i), pl = $("#vaba-player");
-    if(pl && Number.isFinite(Number(el.dataset.a))) pl.currentTime = Number(el.dataset.a);
+    if(pl && Number.isFinite(Number(el.dataset.a))) pl.currentTime = Number(el.dataset.a) + abVideo(a.v);
     if(!editavelVideo(a.v, a.peca)) return;
     a.selecao = a.selecao && a.selecao[0] === a.selecao[1] && a.selecao[0] !== i ? [Math.min(a.selecao[0], i), Math.max(a.selecao[0], i)] : [i, i];
     redesenharEditorVideo();
@@ -2423,15 +2670,15 @@ const ACOES_ABA_VIDEO = {
     if(!u) throw new ErroApi("Selecione uma palavra.");
     const m = mapaVideo(v), t = Math.min(u.b + 0.45, prox ? prox.a - 0.05 : u.b + 0.45, falaDoVideoS(m) - 1e-6), q = qDoVideo(m, Math.max(u.b, t));
     rascunhoMexidoVideo(v).fim_q = q === null ? null : q + 1; abaVideo().selecao = null; redesenharEditorVideo(); },
-  "vaba-marcar-de"(){ const v = editavelDaAba(), q = qDoVideo(mapaVideo(v), playerDaAba().currentTime);
+  "vaba-marcar-de"(){ const v = editavelDaAba(), q = qDoVideo(mapaVideo(v), falaNoPlayer(v, playerDaAba()));
     if(q === null) throw new ErroApi("A cartela fica sempre (identificação legal)."); abaVideo().marca = q; redesenharEditorVideo(); },
-  "vaba-marcar-ate"(){ const v = editavelDaAba(), a = abaVideo(), q = qDoVideo(mapaVideo(v), playerDaAba().currentTime);
+  "vaba-marcar-ate"(){ const v = editavelDaAba(), a = abaVideo(), q = qDoVideo(mapaVideo(v), falaNoPlayer(v, playerDaAba()));
     if(a.marca === null || a.marca === undefined) throw new ErroApi("Marque antes o começo do corte.");
     if(q === null) throw new ErroApi("A cartela fica sempre (identificação legal).");
     const c = [Math.min(a.marca, q), Math.max(a.marca, q) + 1]; a.marca = null; acrescentarCorteVideo(v, c); },
-  "vaba-comecar-aqui"(){ const v = editavelDaAba(), q = qDoVideo(mapaVideo(v), playerDaAba().currentTime);
+  "vaba-comecar-aqui"(){ const v = editavelDaAba(), q = qDoVideo(mapaVideo(v), falaNoPlayer(v, playerDaAba()));
     if(q === null) throw new ErroApi("A cartela fica sempre (identificação legal)."); rascunhoMexidoVideo(v).inicio_q = q; redesenharEditorVideo(); },
-  "vaba-terminar-aqui"(){ const v = editavelDaAba(), q = qDoVideo(mapaVideo(v), playerDaAba().currentTime);
+  "vaba-terminar-aqui"(){ const v = editavelDaAba(), q = qDoVideo(mapaVideo(v), falaNoPlayer(v, playerDaAba()));
     if(q === null) throw new ErroApi("A cartela fica sempre (identificação legal)."); rascunhoMexidoVideo(v).fim_q = q; redesenharEditorVideo(); },
   "vaba-desfazer"(el){ const v = editavelDaAba(), r = rascunhoMexidoVideo(v), antes = objVideo(v.ajustes);
     if(el.dataset.marca === "inicio_q" || el.dataset.marca === "fim_q") r[el.dataset.marca] = inteiroVideo(antes[el.dataset.marca]);
@@ -2461,13 +2708,29 @@ const ACOES_ABA_VIDEO = {
     r.legenda[i] = ws.join(" ");
     redesenharEditorVideo();
   },
-  "vaba-ouvir"(el){ const pl = playerDaAba(); pl.currentTime = Math.max(0, Number(el.dataset.em) - 2); pl.scrollIntoView({block:"nearest"}); pl.play?.().catch(() => {}); },
+  "vaba-ouvir"(el){ const pl = playerDaAba(); pl.currentTime = Math.max(0, Number(el.dataset.em) + abVideo(abaVideo().v) - 2); pl.scrollIntoView({block:"nearest"}); pl.play?.().catch(() => {}); },
   "vaba-passo"(el){ const pl = playerDaAba(), passo = Number(el.dataset.passo);
     if(!passo){ if(pl.paused) pl.play?.().catch(() => {}); else pl.pause(); return; }
     pl.pause(); pl.currentTime = Math.max(0, Math.min(Number.isFinite(pl.duration) ? pl.duration : 1e9, pl.currentTime + passo)); },
-  "vaba-capa-aqui"(){ const v = editavelDaAba(), q = qDoVideo(mapaVideo(v), playerDaAba().currentTime);
+  "vaba-capa-aqui"(){ const v = editavelDaAba(), q = qDoVideo(mapaVideo(v), falaNoPlayer(v, playerDaAba()));
     if(q === null) throw new ErroApi("A capa é um quadro da fala: a cartela não vira capa."); rascunhoMexidoVideo(v).capa_q = q; redesenharEditorVideo(); },
   "vaba-capa-tirar"(){ const v = editavelDaAba(); rascunhoMexidoVideo(v).capa_q = null; redesenharEditorVideo(); },
+  /* v0.165.0: o molde do reel — mais um trecho, tirar um, recomeçar com os textos da peça e ouvir a música escolhida */
+  "vaba-molde-mais"(){ const v = editavelDaAba(), r = rascunhoMexidoVideo(v); if(!r.molde || r.molde.cenas.length >= MOLDE_LIMITES.cenas) return;
+    const u = r.molde.cenas[r.molde.cenas.length - 1] || {};
+    r.molde.cenas.push({texto:"", destaque:"", rotulo:textoDe(u.rotulo), apoio:"", itens:["", "", ""]}); redesenharEditorVideo();
+    $(`#vaba-molde-texto-${r.molde.cenas.length - 1}`)?.focus(); },
+  "vaba-molde-tirar"(el){ const v = editavelDaAba(), r = rascunhoMexidoVideo(v), i = Number(el.dataset.cena);
+    if(!r.molde || r.molde.cenas.length <= 1 || !Number.isInteger(i) || !r.molde.cenas[i]) return; r.molde.cenas.splice(i, 1); redesenharEditorVideo(); },
+  "vaba-molde-padrao"(){ const a = abaVideo(), v = editavelDaAba(), r = rascunhoMexidoVideo(v); if(!r.molde) return;
+    if(!confirm("Trocar os textos do molde pelos que vêm da peça (o título da capa, o roteiro e os cartões)? O modelo, a câmera, a música e o final ficam.")) return;
+    const novo = moldePadraoVideo(v, a.peca); r.molde = {...novo, modelo:r.molde.modelo, camera:r.molde.camera, musica:r.molde.musica, final:r.molde.final, fonte:r.molde.fonte};
+    redesenharEditorVideo(); },
+  async "vaba-molde-ouvir"(){ const v = videoDaAba(), r = rascunhoVideo(v), id = r.molde?.musica, caixa = $("#vaba-molde-som");
+    if(!id || !caixa) throw new ErroApi("Escolha uma música da lista para ouvir.");
+    const x = await funcaoVideo("musica_ouvir", {musica:id});
+    if(typeof linkMusicaOk === "function" ? !linkMusicaOk(x?.url) : !linkVideoOk(x?.url)) throw new ErroApi("O corretor devolveu um link fora do esperado.");
+    caixa.innerHTML = `<audio controls autoplay preload="auto" src="${h(x.url)}" aria-label="Ouvir a música escolhida"></audio>`; },
   /* v0.80.0 (v0.81.0: um clique só, pedido do dono): no vídeo JÁ GRAVADO (antes da v0.78 a capa não nascia no envio),
      o botão gera o título com a mesma IA do envio e JÁ MANDA MONTAR — o robô desenha a capa-arte no molde e refaz a
      legenda no estilo atual (karaokê). Depois é só aprovar. capaValida limpa e, com termo vetado ou IA fora do ar,
@@ -2674,7 +2937,7 @@ const ACOES_VENDA = {
 const NAVEGACAO_ABA_VIDEO = ["video-aba", "vaba-filtro", "vaba-abrir", "vaba-voltar", "vaba-avulso-novo", "vaba-avulso-cancelar", "vaba-peca", "vaba-palavra", "vaba-limpar-selecao", "vaba-cortar",
   "vaba-comecar-palavra", "vaba-terminar-palavra", "vaba-marcar-de", "vaba-marcar-ate", "vaba-comecar-aqui", "vaba-terminar-aqui", "vaba-desfazer",
   "vaba-desfazer-salvo", "vaba-refazer-salvo", "vaba-desfazer-bloco", "vaba-ouvir", "vaba-passo", "vaba-capa-aqui", "vaba-capa-tirar", "vaba-capa-ver",
-  "vaba-cortar-divergencia", "vaba-cortar-fora", "vaba-descartar"];
+  "vaba-cortar-divergencia", "vaba-cortar-fora", "vaba-descartar", "vaba-molde-mais", "vaba-molde-tirar", "vaba-molde-padrao"];
 
 /* v0.81.0: o caminho único do "Montar de novo" (o botão do rodapé e o da capa com IA): as conferências da tela, a
    pergunta de confirmação e o pedido ao banco (radar_video_editar). Devolve o recado do acionamento do robô, ou
@@ -2693,11 +2956,14 @@ async function montarDeNovoVideo(pergunta, forcar){
   for(const [i, motivo] of Object.entries(recusas)) throw new ErroApi(`Legenda (aos ${segVideo(numVideo(blocos[Number(i)]?.em_s) ?? 0)} s): ${MOTIVOS_LEGENDA[motivo] || motivo}.`);
   const termos = termosDoEditor(r);
   if(termos.length) throw new ErroApi(msgTermosPeca(termos, "montar"));
+  const faltaMolde = moldeFaltaVideo(r);                      // v0.165.0: o molde (o banco confere tudo de novo)
+  if(faltaMolde) throw new ErroApi(faltaMolde);
   if(m && aj.capa_q !== undefined && !quadroFicaVideo(m, aj, aj.capa_q)) throw new ErroApi("A capa caiu num trecho cortado: escolha outro quadro.");
   if(r.refazer && faltaIdentificacao().length) throw new ErroApi(`A cartela leva a identificação legal: falta ${faltaIdentificacao().join(" e ")} em Configurações → Assinatura.`);
   const gancho = ganchoDoEditor(v, r);
   if(!confirm(pergunta + " Não transcreve de novo (não gasta minutos do mês) e leva alguns minutos." + (v.peca_id === null ? "" : " Enquanto o robô monta, o reel não pode ser aprovado.")
     + (gancho !== null && gancho !== "" && v.peca_id !== null ? " O texto do gancho também muda na peça." : "")
+    + (creditoMoldeVideo(r) ? ` A música escolhida pede crédito: ponha na legenda do post, antes de publicar, “${creditoMoldeVideo(r)}”.` : "")
     + (dur !== null && dur > limiteDuracaoVideo() ? ` O vídeo fica com cerca de ${segVideo(dur)} s, acima da meta de ${segVideo(limiteDuracaoVideo())} s${dur > 90 ? " (acima de 90 s, o reel sai só no Instagram)" : ""}.` : ""))) return null;
   await rpc("radar_video_editar", {p_id:v.id, p_sha256:v.sha256, p_ajustes:aj, p_cartela:cartelaDoEditor(v, r), p_gancho:gancho});
   const robo = await acionarCorretor();
@@ -2820,7 +3086,7 @@ const VIDEO = {
     "video-clipe-ver-fechar"(){ const cx = $("#clipe-previa"); if(cx){ URL.revokeObjectURL(cx.dataset.url || ""); cx.remove(); } },
     "video-ouvir"(el){ const pl = $("#video-player");
       if(!pl){ recado("Abra a prévia (“Ver o vídeo corrigido”) para ouvir o trecho.", "aviso"); $("#video-previa")?.scrollIntoView({block:"nearest"}); return; }
-      pl.currentTime = Math.max(0, Number(el.dataset.em) - 1.5); pl.scrollIntoView({block:"nearest"}); pl.play?.().catch(() => {}); },
+      pl.currentTime = Math.max(0, Number(el.dataset.em) + abVideo(estadoVideo().atual) - 1.5); pl.scrollIntoView({block:"nearest"}); pl.play?.().catch(() => {}); },
     /* Enviar a gravação: o banco confere tudo ANTES (radar_video_criar, pela função) e só então os clipes sobem, um de cada vez */
     async "video-enviar"(){
       const {f, p} = pecaDoVideo();

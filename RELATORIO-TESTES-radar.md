@@ -1,4 +1,18 @@
-# Radar Artecon — Relatório de testes (v0.164.0)
+# Radar Artecon — Relatório de testes (v0.165.0)
+
+**v0.165.0 — O Molde do reel na aba Vídeo (só a tela)**
+(13/12/2026): `test_radar_telas.py` — (1) a seção “🎞️ Molde do reel” começa desligada; ligada, traz os textos da peça (a abertura com
+o assunto cortado na palavra, até 40 letras; de 1 a 6 trechos com o texto do roteiro), as 7 miniaturas na ordem aprovada e a prévia
+grande, que se mexem (o canvas muda de um instante para outro; nenhuma miniatura fica vazia); só as músicas prontas e ativas aparecem;
+a Lista pede os 3 ícones e o Plantão a fonte; o destaque que não é pedaço do texto, os termos da publicidade (“resultado garantido”) e o
+texto que não cabe são apontados antes de montar, e o montar recusa; câmera, gancho (o mesmo do “Sem texto do gancho”), música (com o
+aviso do crédito que a licença pede, também na confirmação), final no molde (a cartela avisa) e trechos a mais e a menos; o
+radar_video_editar grava o molde inteiro, na forma do banco (sem os ícones fora da Lista e sem a fonte fora do Plantão). (2) O molde já
+salvo volta igual e sem “mudança” (o jsonb reordena as chaves); desligar e montar grava os ajustes sem o molde; ligar de novo devolve os
+textos. (3) No vídeo montado no molde, a tela soma a abertura (relatorio.molde.abertura_s) nos tempos do player e nos pulos da prévia.
+(4) No celular (375 px), com o molde ligado na Lista, sem rolagem lateral e sem id repetido. O servidor dos testes entrega o
+`radar-molde-reel.js`, que entra na lista de scripts da tela e nos caminhos do workflow dos testes.
+
 
 **v0.164.0 — O reel com a gravação dentro do molde (banco, função radar-video e robô do corretor)**
 (13/12/2026): `test_radar_video_molde.py` — (1) banco: a migração roda duas vezes, a reversão desfaz (as três funções redefinidas

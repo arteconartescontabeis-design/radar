@@ -124,6 +124,8 @@ class Servidor(BaseHTTPRequestHandler):
             return self._responder(200, (RAIZ / "radar-video.js").read_bytes(), "application/javascript; charset=utf-8")
         if u.path == "/radar-stories.js":                       # v0.146.0: o Story animado (24 moldes), depois do radar-video.js
             return self._responder(200, (RAIZ / "radar-stories.js").read_bytes(), "application/javascript; charset=utf-8")
+        if u.path == "/radar-molde-reel.js":                    # v0.165.0: os 7 moldes do reel (a prévia da aba Vídeo; o robô usa o mesmo)
+            return self._responder(200, (RAIZ / "radar-molde-reel.js").read_bytes(), "application/javascript; charset=utf-8")
         if u.path == "/radar-setor.js":                         # v0.34.0: a aba Setor, depois do radar-video.js
             return self._responder(200, (RAIZ / "radar-setor.js").read_bytes(), "application/javascript; charset=utf-8")
         if u.path == "/radar-respostas.js":                     # v0.35.0: a aba Respostas, depois do radar-setor.js
@@ -403,14 +405,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.164.0"
+    assert pagina.inner_text(".versao") == "v0.165.0"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.164.0" and data == "13/12/2026" and len(itens) == 2
+    assert topo == pagina.evaluate("VERSAO") == "0.165.0" and data == "13/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2478,7 +2480,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.164.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.165.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3407,7 +3409,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.164.0" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.165.0" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -14032,6 +14034,156 @@ def test_aba_video_gancho_e_texto_extra_passam_pelos_termos_e_mudam_a_peca(pagin
     assert db.execute("select chamada from radar_pauta_pecas where id = %s", (pid,)).fetchone()[0] == "Prazo novo do Simples"
 
 
+MOLDE_SHOT = os.environ.get("RADAR_MOLDE_SHOT")         # v0.165.0: a captura da seção (só para conferir à vista; nada vai ao repositório)
+
+
+def _musica_tela(db, nome="Acorde de teste", ativa=True, situacao="pronta", credito=False):
+    return db.execute("""insert into radar_musicas (nome, estilo, fonte, licenca, link_licenca, sha256, bytes, duracao_s, situacao, ativa,
+                                                    exige_credito, credito)
+                         values (%s, 'corporativa', 'Mixkit', 'Mixkit Free License', 'https://mixkit.co/license/', %s, 20000, 64, %s, %s, %s, %s)
+                         returning id""", (nome, hashlib.sha256(nome.encode()).hexdigest(), situacao, ativa, credito,
+                                           "Música: Acorde de teste — Mixkit" if credito else "")).fetchone()[0]
+
+
+def test_aba_video_molde_liga_previa_animada_textos_da_peca_e_monta(pagina, vtela):
+    """v0.165.0: a seção “Molde do reel” da aba Vídeo. Desligada, o reel sai como sempre. Ligada, os textos vêm sozinhos da peça (o título
+    da capa ou o assunto na abertura; o “Texto na tela” do roteiro em cada trecho), as 7 miniaturas e a prévia grande se mexem (o mesmo
+    radar-molde-reel.js do robô, com uma silhueta no lugar da pessoa), e câmera, gancho, música e final ligam e desligam. A tela confere
+    antes de montar (o destaque é um pedaço do texto, os termos da publicidade, o texto que não cabe) e o molde vai inteiro ao
+    radar_video_editar; aberto de novo, o editor mostra o molde salvo sem “mudança”."""
+    db, fv = vtela
+    mus = _musica_tela(db, credito=True)
+    _musica_tela(db, nome="Desativada", ativa=False)
+    _musica_tela(db, nome="Ainda enviando", situacao="enviando")
+    pid, _, vid, _ = reel_com_video(db, fv, relatorio=relatorio_editor())
+    db.execute("update radar_pauta_pecas set assunto = 'Simples Nacional: o prazo de opção para 2027 e a multa de quem perde' where id = %s", (pid,))
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_aba_video(pagina, vid)
+    assert "desligado" in pagina.inner_text("#vaba-sec-molde summary")
+    pagina.click("#vaba-sec-molde summary")
+    assert pagina.locator("#vaba-molde-canvas").count() == 0
+    pagina.check("#vaba-molde-ligado")
+    pagina.wait_for_selector("#vaba-molde-canvas")
+    assert pagina.locator(".vaba-molde-mini").count() == 7
+    assert pagina.eval_on_selector_all("input[name=vaba-molde-modelo]", "els => els.map(e => e.value)") == [
+        "tela-cheia", "moldura", "cartao", "cartao-escuro", "lista", "plantao", "janela"]
+    assert pagina.is_checked("input[name=vaba-molde-modelo][value=tela-cheia]") and pagina.is_checked("#vaba-molde-camera")
+    assert pagina.is_checked("input[name=vaba-molde-final][value=cartela]")
+    # os textos da peça: a abertura (o assunto, cortado na palavra) e os trechos do roteiro
+    assunto = db.execute("select assunto from radar_pauta_pecas where id = %s", (pid,)).fetchone()[0]
+    titulo = pagina.input_value("#vaba-molde-titulo")
+    assert titulo and len(titulo) <= 40 and assunto.startswith(titulo)
+    n = pagina.locator(".vaba-molde-cena").count()
+    assert 1 <= n <= 6 and all(pagina.input_value(f"#vaba-molde-texto-{i}") for i in range(n))
+    # as músicas: só as prontas e ativas
+    assert pagina.eval_on_selector_all("#vaba-molde-musica option", "els => els.map(e => e.textContent)") == ["Sem música", "Acorde de teste (corporativa, 1:04)"]
+    # a prévia e as miniaturas se mexem (o canvas muda de um instante para outro e não fica vazio)
+    soma = "sel => { const c = document.querySelector(sel), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for(let i = 0; i < d.length; i += 97) s += d[i]; return s; }"
+    a1 = pagina.evaluate(soma, "#vaba-molde-canvas"); pagina.wait_for_timeout(700); a2 = pagina.evaluate(soma, "#vaba-molde-canvas")
+    assert a1 > 0 and a1 != a2
+    pagina.wait_for_function("() => [...document.querySelectorAll('.vaba-molde-mini')].every(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; "
+                             "for(let i = 3; i < d.length; i += 4) if(d[i]) return true; return false; })", timeout=5000)
+    assert "✓ Os textos cabem no modelo." in pagina.inner_text("#vaba-molde-confere")
+    # a Lista pede os 3 ícones; o Plantão, a fonte
+    pagina.click(".vaba-molde-mod:has(input[value='lista'])")
+    pagina.wait_for_selector("#vaba-molde-item-0-0")
+    pagina.fill("#vaba-molde-item-0-0", "Prazo")
+    assert "os ícones do trecho 1 são 3" in pagina.inner_text("#vaba-molde-confere")
+    pagina.fill("#vaba-molde-item-0-1", "Multa")
+    pagina.fill("#vaba-molde-item-0-2", "Simples")
+    pagina.click(".vaba-molde-mod:has(input[value='plantao'])")
+    pagina.wait_for_selector("#vaba-molde-fonte")
+    assert pagina.locator("#vaba-molde-item-0-0").count() == 0
+    pagina.fill("#vaba-molde-fonte", "Receita Federal")
+    pagina.click(".vaba-molde-mod:has(input[value='cartao'])")
+    # o destaque é um pedaço do texto; os termos da publicidade travam; o texto longo demais não cabe
+    pagina.fill("#vaba-molde-texto-0", "O prazo do Simples muda em janeiro")
+    pagina.fill("#vaba-molde-destaque-0", "fevereiro")
+    assert "o destaque do trecho 1 tem de ser um pedaço do texto dele" in pagina.inner_text("#vaba-molde-confere")
+    pagina.fill("#vaba-molde-destaque-0", "Simples")
+    pagina.fill("#vaba-molde-ab-apoio", "Resultado garantido")
+    assert "nos textos do molde" in pagina.inner_text("#vaba-molde-confere")
+    limpar_recados(pagina)
+    pagina.click("[data-acao=vaba-montar]")
+    pagina.wait_for_selector("#recado .erro >> text=Troque antes de montar:")
+    pagina.fill("#vaba-molde-ab-apoio", "O que muda para a sua empresa")
+    assert "✓" in pagina.inner_text("#vaba-molde-confere")
+    # câmera desligada, música, final no molde (a cartela avisa) e o gancho pelo botão do molde
+    pagina.uncheck("#vaba-molde-camera")
+    pagina.select_option("#vaba-molde-musica", str(mus))
+    pagina.wait_for_selector("[data-acao=vaba-molde-ouvir]:not([disabled])")
+    assert "Música: Acorde de teste — Mixkit" in pagina.inner_text("#vaba-molde-credito")       # a licença pede crédito na legenda do post
+    pagina.check("input[name=vaba-molde-final][value=molde]")
+    pagina.wait_for_selector("#vaba-cartela-molde", state="attached")
+    pagina.uncheck("#vaba-molde-gancho")
+    assert pagina.is_checked("#vaba-sem-gancho")
+    pagina.check("#vaba-molde-gancho")
+    assert not pagina.is_checked("#vaba-sem-gancho")
+    # trechos: mais um, tirar um
+    antes = pagina.locator(".vaba-molde-cena").count()
+    if antes < 6:
+        pagina.click("[data-acao=vaba-molde-mais]")
+        assert pagina.locator(".vaba-molde-cena").count() == antes + 1
+        pagina.click(f"[data-acao=vaba-molde-tirar][data-cena='{antes}']")
+    assert pagina.locator(".vaba-molde-cena").count() == antes
+    assert "no molde Cartão" in pagina.inner_text("#vaba-resumo")
+    if MOLDE_SHOT:
+        pagina.wait_for_timeout(1200)
+        pagina.locator("#vaba-sec-molde").screenshot(path=MOLDE_SHOT)
+    confirmacoes(pagina)
+    montar_na_aba(pagina)
+    assert "pede crédito" in pagina.evaluate("() => window.__perguntas")[-1]
+    molde = db.execute("select ajustes->'molde' from radar_videos where id = %s", (vid,)).fetchone()[0]
+    assert molde["modelo"] == "cartao" and molde["camera"] is False and molde["musica"] == mus and molde["final"] == "molde"
+    assert molde["abertura"] == {"titulo": titulo, "apoio": "O que muda para a sua empresa"}
+    assert molde["cenas"][0] == {"texto": "O prazo do Simples muda em janeiro", "destaque": "Simples", **({"rotulo": molde["cenas"][0]["rotulo"]} if "rotulo" in molde["cenas"][0] else {})}
+    assert "fonte" not in molde and all("itens" not in c for c in molde["cenas"]) and len(molde["cenas"]) == antes
+
+
+def test_aba_video_molde_salvo_volta_igual_e_desligar_tira(pagina, vtela):
+    """v0.165.0: o molde já salvo nos ajustes aparece ligado, com os textos salvos, e sem “mudança” (o jsonb do banco reordena as
+    chaves); desligar e montar manda os ajustes sem a chave molde (o reel volta a sair sem molde); ligar de novo devolve os textos de antes."""
+    db, fv = vtela
+    molde = {"modelo": "janela", "camera": True, "musica": None, "final": "cartela", "abertura": {"titulo": "Prazo novo"},
+             "cenas": [{"texto": "O prazo muda em janeiro", "destaque": "janeiro"}, {"texto": "Confira o que fazer agora", "rotulo": "Simples"}]}
+    pid, _, vid, _ = reel_com_video(db, fv, relatorio=relatorio_editor())
+    db.execute("update radar_videos set ajustes = %s::jsonb where id = %s", (json.dumps({"molde": molde}), vid))
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_aba_video(pagina, vid)
+    assert "Janela" in pagina.inner_text("#vaba-sec-molde summary")
+    assert pagina.inner_text("#vaba-resumo") == "Nenhuma mudança ainda."
+    pagina.click("#vaba-sec-molde summary")
+    assert pagina.is_checked("#vaba-molde-ligado") and pagina.is_checked("input[name=vaba-molde-modelo][value=janela]")
+    assert pagina.input_value("#vaba-molde-texto-1") == "Confira o que fazer agora" and pagina.input_value("#vaba-molde-rotulo-1") == "Simples"
+    assert pagina.input_value("#vaba-molde-destaque-0") == "janeiro"
+    pagina.uncheck("#vaba-molde-ligado")
+    assert "sem o molde" in pagina.inner_text("#vaba-resumo")
+    pagina.check("#vaba-molde-ligado")
+    assert pagina.input_value("#vaba-molde-texto-1") == "Confira o que fazer agora"
+    assert pagina.inner_text("#vaba-resumo") == "Nenhuma mudança ainda."
+    pagina.uncheck("#vaba-molde-ligado")
+    confirmacoes(pagina)
+    montar_na_aba(pagina)
+    assert db.execute("select ajustes from radar_videos where id = %s", (vid,)).fetchone()[0] == {}
+
+
+def test_aba_video_molde_no_video_montado_conta_o_tempo_da_fala(pagina, vtela):
+    """v0.165.0: no vídeo montado no molde, a fala começa depois da abertura (relatorio.molde.abertura_s): o player mostra o tempo do
+    vídeo e o da fala; marcar no player e tocar numa palavra usam o tempo da fala (o relatório e o mapa contam a fala)."""
+    db, fv = vtela
+    rel = relatorio_editor(molde={"modelo": "tela-cheia", "camera": True, "final": "cartela", "musica": None, "abertura_s": 1.6, "cenas": []})
+    pid, _, vid, _ = reel_com_video(db, fv, relatorio=rel)
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_aba_video(pagina, vid)
+    assert pagina.evaluate(f"() => abVideo(abaVideo().v)") == 1.6
+    assert pagina.evaluate("() => pulosDaPreviaVideo({...abaVideo().v}, {...rascunhoVideo(abaVideo().v), inicio_q: 45})")[0][0] == 1.6
+    pagina.click("#vaba-sec-molde summary")
+    assert "Este vídeo está no molde agora" in pagina.inner_text("#vaba-sec-molde")
+
+
 def test_aba_video_capa_e_baixar_a_capa_na_peca_aprovada(pagina, vtela, mp4_sintetico):
     if not mp4_sintetico:
         pytest.skip("ffmpeg com o VP9 não instalado")
@@ -14178,6 +14330,11 @@ def test_aba_video_no_celular_375_px_sem_rolagem_lateral(navegador, vtela):
         abrir_aba_video(pg, vid)
         for s in ("estilo", "legenda", "gancho", "cartela", "capa"):   # v0.101.0: “estilo” (Legenda) antes de “legenda” (texto aninhado)
             pg.click(f"#vaba-sec-{s} summary")
+        pg.click("#vaba-sec-molde summary")                        # v0.165.0: o molde ligado (a prévia em cima, os campos embaixo)
+        pg.check("#vaba-molde-ligado")
+        pg.wait_for_selector("#vaba-molde-canvas")
+        pg.click(".vaba-molde-mod:has(input[value='lista'])")
+        pg.wait_for_selector("#vaba-molde-item-0-0")
         pg.click("#vaba-palavras .vaba-p[data-i='8']")
         pg.click("[data-acao=vaba-cortar]")
         assert sem_rolagem_lateral(pg), "editor"

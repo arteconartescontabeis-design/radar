@@ -1,4 +1,4 @@
-# Radar Artecon — v0.164.0
+# Radar Artecon — v0.165.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,13 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.165.0 **traz o Molde do reel na aba Vídeo**: a escolha de um dos 7 modelos com a prévia animada (e as 7 miniaturas se
+mexendo), a câmera e o gancho de ligar e desligar, a música da biblioteca (com Ouvir), o final (cartela ou no molde) e os textos de
+cada trecho, que vêm sozinhos da peça e se editam ali. "Montar de novo" grava a escolha e o robô (o da v0.164.0) monta. Só a tela.
+
+A v0.164.0 **monta o reel com a gravação dentro do molde** (o robô do corretor, o banco e a função radar-video; a escolha na tela veio
+na v0.165.0).
 
 A v0.162.1 **corrige o robô da Busca no DOU**: os links dos arquivos do INLABS vêm em http:// e o robô descartava todo resultado;
 agora guarda (em https). Só o robô.
@@ -3409,6 +3416,25 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.164.0 para a v0.165.0** (**só a tela**; o Molde do reel na aba Vídeo). Supõe a v0.164.0 instalada (o banco, a função e o
+robô dela). Nada muda no banco, nas funções Edge nem no robô; o `RADAR_VIDEO_COMMIT` pode ficar no commit da v0.164.0. Nesta ordem:
+
+1. **Tela:** publique a versão no repositório (`main`): o `index.html` com os demais `.js` — agora a tela também carrega o
+   `radar-molde-reel.js` da raiz (o mesmo desenho que o robô grava). Espere o "Radar — testes" ficar verde no commit do merge.
+2. **Ctrl+F5** em todos os aparelhos. A aba Versões mostra a v0.165.0.
+3. Confira num reel de teste: aba Vídeo → abra o vídeo → **🎞️ Molde do reel** → marque "Montar este reel no molde da Artecon". A
+   prévia e as 7 miniaturas se mexem; os textos já vêm da peça (a abertura com o título da capa ou o assunto; os trechos com o "Texto na
+   tela" do roteiro). Escolha o modelo, a música (Ouvir toca o MP3 da biblioteca) e o final, e aperte **Montar de novo com estas
+   mudanças**. Quando o robô terminar, o vídeo abre com a abertura de 1,6 s, os textos trocando pelo tempo da fala, a legenda
+   embaixo e o final escolhido; o player mostra também o tempo da fala.
+
+Como funciona: a escolha vai em `radar_videos.ajustes.molde` pelo `radar_video_editar` de sempre (o banco confere a forma e o boletim
+pago; a tela confere antes o destaque, os 3 ícones da Lista, os termos da publicidade e se o texto cabe no modelo, com o mesmo arranjo do
+robô). Desligar o molde e montar de novo volta o reel ao de sempre. Quando a licença da música pede crédito, a tela mostra o texto do
+crédito e lembra na confirmação: ponha-o na legenda do post antes de publicar (a legenda ainda não o recebe sozinha).
+
+Para desfazer: a tela da v0.164.0 (os vídeos já montados no molde continuam como estão; o robô continua aceitando o molde salvo).
 
 **Da v0.163.0 para a v0.164.0** (**banco, função radar-video, robô do corretor e tela**; o reel com a gravação dentro do molde — o robô
 monta; a escolha na tela vem na v0.165.0). Supõe a v0.163.0 instalada. **Nenhum segredo novo**; nada de chave pelo chat. Nesta ordem:
