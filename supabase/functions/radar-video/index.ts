@@ -1,5 +1,7 @@
 // =====================================================================
-// RADAR ARTECON — Edge Function "radar-video" (v0.44.0: aceita também o tipo video/webm — a gravação do teleprompter pelo
+// RADAR ARTECON — Edge Function "radar-video" (v0.163.0: + a BIBLIOTECA DE MÚSICAS dos reels — musica_enviar, musica_concluida e
+// musica_ouvir: o MP3 vai ao mesmo bucket privado, em musicas/<id>/<sha256>.mp3, com o token de envio de um caminho só, e o bucket
+// passa a aceitar audio/mpeg. Antes, v0.44.0: aceita também o tipo video/webm — a gravação do teleprompter pelo
 // navegador; quem confere o conteúdo do arquivo continua sendo o robô, com a sondagem endurecida. Antes, v0.40.0: nenhuma
 // mudança aqui — a versão acompanhava o robô, que ganhou o juiz de
 // sentido e os avisos de arquivo fraco; o "Aceitar — quis dizer o mesmo" é função do banco, radar_video_aceitar, chamada pela tela;
@@ -45,6 +47,13 @@
 //                          vídeo pronto, registrado), com o nome avulso-<data de hoje>.mp4 (e a capa, se houver)
 //          acionar        → aciona o robô (workflow_dispatch de radar-video.yml no repositório privado), só com pedido na fila e
 //                          com pausa de 30 s; responde sempre 200 {acionado, motivo?, mensagem}
+//          musica_enviar  {nome, estilo, fonte, licenca, exige_credito, credito, link_licenca, sha256, bytes, duracao_s} → v0.163.0: a
+//                          música nova da biblioteca dos reels. O banco confere tudo ANTES (radar_musica_criar: o papel, os campos, o
+//                          arquivo repetido) e só então sai o token de envio (2 h, um caminho só, sem upsert) de musicas/<id>/<sha256>.mp3;
+//                          devolve {id, caminho, url, cache_s}: o navegador manda o MP3 por PUT no url
+//          musica_concluida {musica} → confere o MP3 no armazenamento (tamanho declarado e audio/mpeg) e põe a música na lista
+//                          (radar_musica_enviada)
+//          musica_ouvir   {musica} → o link de 600 s da música pronta (radar_musica_para_ouvir: toda a equipe ouve)
 //          diagnostico    (só o administrador) → o bucket privado (corrige se estiver público), o token do GitHub e o workflow, a
 //                          fila e a cota do mês. Nunca mostra valor de segredo
 //   robô   pegar          → o próximo pedido (radar_video_pegar), os links de leitura dos clipes (600 s) e, se houver, da transcrição
@@ -85,7 +94,7 @@
 // A transcrição é do robô (ajustes do dono): os segredos da Azure ficam no repositório privado, não aqui.
 // =====================================================================
 
-const VERSAO = "0.47.0";
+const VERSAO = "0.163.0";
 const env = (nome: string, padrao = "") => Deno.env.get(nome) ?? padrao;
 
 const SUPABASE_URL = env("SUPABASE_URL").replace(/\/+$/, "");
@@ -105,7 +114,7 @@ const BUCKET = "radar-videos";
 // prazos dos links, fixos aqui (quem chama não escolhe); cada objeto sobe com cacheControl de 60 s (a tela e o robô mandam), então a
 // validade efetiva vai até o prazo + 60 s
 const LINK_PREVIA_S = 600, LINK_BAIXAR_S = 300, LINK_ROBO_S = 600, CACHE_S = 60;
-const TIPOS = ["video/mp4", "video/quicktime", "video/webm", "application/json", "image/jpeg"];   // v0.44.0: + a gravação do teleprompter pelo navegador
+const TIPOS = ["video/mp4", "video/quicktime", "video/webm", "application/json", "image/jpeg", "audio/mpeg"];   // v0.44.0: + a gravação do teleprompter pelo navegador; v0.163.0: + o MP3 da biblioteca de músicas
 const TEMPO_ARMAZENAMENTO_MS = Number(env("RADAR_VIDEO_ARMAZENAMENTO_MS", "15000"));
 const LIMITE_LIMPEZA_MS = 110_000;                                // a limpeza para antes do corte de ~150 s do Supabase
 const MAX_PEDIDO = 256 * 1024;                                    // o corpo do pedido (o relatório tem até 60.000 caracteres)
@@ -242,7 +251,7 @@ async function armazenamento(metodo: string, caminho: string, corpo?: unknown): 
 async function garantirBucket(): Promise<"ok" | "criado" | "corrigido"> {
   const g = await armazenamento("GET", `bucket/${BUCKET}`);
   if (g.ok) {
-    if (g.dados?.public === false) return "ok";
+    if (g.dados?.public === false) return await tiposDoBucket(g.dados) ? "corrigido" : "ok";
     const u = await armazenamento("PUT", `bucket/${BUCKET}`, { public: false });
     if (!u.ok) {
       throw new Erro(502, `O armazenamento "${BUCKET}" está público e não foi possível deixá-lo privado (${u.status}): no Supabase → Storage, ` +
@@ -256,6 +265,17 @@ async function garantirBucket(): Promise<"ok" | "criado" | "corrigido"> {
   if (c.status === 409 || String(c.dados?.statusCode ?? "") === "409") return garantirBucket();     // criado agora por outro pedido
   throw new Erro(502, `Não foi possível criar o armazenamento dos vídeos (${c.status}). Nada foi enviado: tente de novo em alguns ` +
     "minutos; se repetir, o administrador confere em Supabase → Storage.");
+}
+
+/** v0.163.0: o bucket criado antes aceita só os tipos daquela versão (sem o audio/mpeg da biblioteca de músicas): acrescenta os que
+ *  faltam (só o allowed_mime_types; o resto fica como está). Bucket sem lista de tipos aceita tudo: não mexe. Devolve se mudou. */
+async function tiposDoBucket(b: any): Promise<boolean> {
+  const atuais = Array.isArray(b?.allowed_mime_types) ? b.allowed_mime_types.map(String) : null;
+  if (!atuais || TIPOS.every((t) => atuais.includes(t))) return false;
+  const u = await armazenamento("PUT", `bucket/${BUCKET}`, { public: false, allowed_mime_types: [...new Set([...atuais, ...TIPOS])] });
+  if (!u.ok) throw new Erro(502, `O armazenamento "${BUCKET}" não aceitou o tipo novo (${u.status}). Nada foi enviado: tente de novo em alguns minutos.`);
+  console.log("radar-video: o bucket passou a aceitar os tipos novos");
+  return true;
 }
 
 /** Token de envio (2 h, um caminho só, sem upsert: o mesmo caminho dá "já existe") — o navegador manda por TUS com x-signature; o robô,
@@ -460,6 +480,53 @@ async function envioConcluido(sessao: string, id: string) {
   return { id, situacao: "na_fila", robo: await acionarRobo() };
 }
 
+// ------------------------------------------------------------------ tela: a biblioteca de músicas (v0.163.0)
+const MUSICA = (id: number, sha: string) => `musicas/${id}/${sha}.mp3`;
+function idMusica(x: unknown): number {
+  const n = Number(x);
+  if (!Number.isSafeInteger(n) || n < 1) throw new Erro(400, "Informe a música (número).");
+  return n;
+}
+const textoCurto = (x: unknown, max: number) => typeof x === "string" ? x.slice(0, max) : null;
+
+async function musicaEnviar(sessao: string, p: any) {
+  const sha = String(p?.sha256 ?? "");
+  if (!SHA.test(sha)) throw new Erro(400, "O arquivo da música não foi lido direito: escolha o MP3 de novo.");
+  await garantirBucket();                                   // o armazenamento antes do registro, como no envio do vídeo
+  const duracao = Number(p?.duracao_s);
+  const id = idMusica(await banco(sessao, "POST", "rpc/radar_musica_criar", {
+    p_nome: textoCurto(p?.nome, 200), p_estilo: textoCurto(p?.estilo, 40), p_fonte: textoCurto(p?.fonte, 200),
+    p_licenca: textoCurto(p?.licenca, 300), p_exige_credito: p?.exige_credito === true, p_credito: textoCurto(p?.credito, 600),
+    p_link: textoCurto(p?.link_licenca, 800), p_sha256: sha, p_bytes: Number.isSafeInteger(Number(p?.bytes)) ? Number(p.bytes) : null,
+    p_duracao: Number.isFinite(duracao) ? duracao : null,
+  }));
+  const e = await banco(sessao, "POST", "rpc/radar_musica_para_envio", { p_id: id });
+  if (e?.caminho !== MUSICA(id, sha)) throw new Erro(502, "O banco devolveu um caminho fora do esperado.");
+  const { caminho, url } = await tokenDeEnvio(e.caminho);
+  return { id, caminho, url, cache_s: CACHE_S };
+}
+
+async function musicaConcluida(sessao: string, id: number) {
+  const e = await banco(sessao, "POST", "rpc/radar_musica_para_envio", { p_id: id });
+  const m = /^musicas\/(\d+)\/([0-9a-f]{64})\.mp3$/.exec(String(e?.caminho ?? ""));
+  if (!m || Number(m[1]) !== id) throw new Erro(502, "O banco devolveu um caminho fora do esperado.");
+  if (e?.situacao === "pronta") return { id, situacao: "pronta" };
+  const { arquivos } = await listar(`musicas/${id}`);
+  const a = arquivos.find((x) => x.nome === `${m[2]}.mp3`);
+  if (!a) throw new Erro(409, "O MP3 ainda não chegou ao armazenamento: envie a música de novo.");
+  if (a.bytes !== Number(e?.bytes) || a.tipo !== "audio/mpeg") {
+    throw new Erro(409, "O MP3 chegou diferente do que a tela declarou (tamanho ou tipo): envie a música de novo.");
+  }
+  await banco(sessao, "POST", "rpc/radar_musica_enviada", { p_id: id });
+  return { id, situacao: "pronta" };
+}
+
+async function musicaOuvir(sessao: string, id: number) {
+  const caminho = String(await banco(sessao, "POST", "rpc/radar_musica_para_ouvir", { p_id: id }) ?? "");
+  if (!new RegExp(`^musicas/${id}/[0-9a-f]{64}\\.mp3$`).test(caminho)) throw new Erro(502, "O banco devolveu um caminho fora do esperado.");
+  return { id, url: await linkDeLeitura(caminho, LINK_PREVIA_S) };
+}
+
 async function previa(sessao: string, id: string) {
   const r = await banco(sessao, "POST", "rpc/radar_video_para_previa", { p_id: id });
   const sha = String(r?.sha256 ?? "");
@@ -661,7 +728,8 @@ async function limpar(servico: Record<string, string>, inicio: number) {
 }
 
 // ------------------------------------------------------------------ pedido
-const ACOES_TELA = ["envio_iniciar", "envio_iniciar_avulso", "envio_renovar", "envio_concluido", "previa", "baixar", "baixar_avulso", "acionar", "diagnostico"];
+const ACOES_TELA = ["envio_iniciar", "envio_iniciar_avulso", "envio_renovar", "envio_concluido", "previa", "baixar", "baixar_avulso", "acionar", "diagnostico",
+  "musica_enviar", "musica_concluida", "musica_ouvir"];          // v0.163.0: a biblioteca de músicas dos reels
 const ACOES_ROBO = ["pegar", "links", "audio", "parcial", "concluir", "falhar"];
 const ACOES_AGENDA = ["acionar", "limpar", "agenda_teste"];
 
@@ -710,6 +778,9 @@ async function tratar(req: Request): Promise<Response> {
       case "baixar": r = await baixar(sessao, inteiro(pedido?.peca, 1, Number.MAX_SAFE_INTEGER, "a peça"), String(pedido?.lido ?? "")); break;
       case "baixar_avulso": r = await baixarAvulso(sessao, id); break;
       case "acionar": r = await acionarRobo(); break;
+      case "musica_enviar": r = await musicaEnviar(sessao, pedido); id = String(r.id); break;
+      case "musica_concluida": id = String(idMusica(pedido?.musica)); r = await musicaConcluida(sessao, Number(id)); break;
+      case "musica_ouvir": id = String(idMusica(pedido?.musica)); r = await musicaOuvir(sessao, Number(id)); break;
       case "diagnostico":
         if (papel !== "admin") throw new Erro(403, "Só o administrador vê o diagnóstico do corretor de vídeo.");
         r = await diagnostico(sessao); break;

@@ -45,7 +45,7 @@
 // dados. A resposta ao administrador traz os tempos de cada etapa.
 // =====================================================================
 
-const VERSAO = "0.162.0";            // v0.162.0: + as 3 tabelas da Busca no DOU na cópia; v0.141.0: + radar_redes_seguidores na cópia (o crescimento de seguidores); v0.128.0: + radar_metricas na cópia (métricas da conta própria, reservada; v0.125.0); v0.63.0: + radar_fotos_acervo na cópia (o acervo de fotos da Artecon); v0.60.0: + radar_venda_roteiros; v0.57.0: + radar_polimento_uso; v0.35.0: + as 3 tabelas do Módulo Respostas Automáticas
+const VERSAO = "0.163.0";            // v0.163.0: + radar_musicas na cópia (a biblioteca de músicas dos reels: os dados de cada música; os MP3 ficam no bucket privado radar-videos); v0.162.0: + as 3 tabelas da Busca no DOU na cópia; v0.141.0: + radar_redes_seguidores na cópia (o crescimento de seguidores); v0.128.0: + radar_metricas na cópia (métricas da conta própria, reservada; v0.125.0); v0.63.0: + radar_fotos_acervo na cópia (o acervo de fotos da Artecon); v0.60.0: + radar_venda_roteiros; v0.57.0: + radar_polimento_uso; v0.35.0: + as 3 tabelas do Módulo Respostas Automáticas
 const env = (nome: string, padrao = "") => Deno.env.get(nome) ?? padrao;
 
 const SUPABASE_URL = env("SUPABASE_URL").replace(/\/+$/, "");
@@ -76,7 +76,9 @@ const TABELAS = [
   "radar_ia_uso", "radar_imagens", "radar_informativo_itens", "radar_informativos", "radar_instalacoes", "radar_itc_lidos",
   "radar_lembretes",
   // v0.125.0: métricas da conta própria (reservada; nenhum dado pessoal, nenhuma chave — vai à cópia como as demais)
-  "radar_metricas", "radar_normas", "radar_pauta_pecas", "radar_perfis", "radar_pessoas", "radar_pessoas_termos",
+  "radar_metricas",
+  // v0.163.0: a biblioteca de músicas dos reels (nome, estilo, fonte, licença, crédito e link de cada música; os MP3 não vão)
+  "radar_musicas", "radar_normas", "radar_pauta_pecas", "radar_perfis", "radar_pessoas", "radar_pessoas_termos",
   // v0.57.0: o uso do corretor de polimento (minutos e custo por chamada; nenhuma chave, nenhum dado pessoal)
   "radar_polimento_uso", "radar_redes_envios", "radar_redes_seguidores",
   // v0.35.0: as 3 do Módulo Respostas Automáticas (gatilhos, registro dos comentários e contas ligadas: sem token nenhum)

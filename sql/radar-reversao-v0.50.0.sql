@@ -92,6 +92,15 @@ begin
   end if;
 exception when others then null;
 end $$;
+-- v0.163.0: a biblioteca de músicas dos reels (os MP3 ficam no bucket privado radar-videos, em musicas/: apague à mão se for o caso)
+drop table if exists public.radar_musicas cascade;
+drop function if exists public.radar_musica_campos_falta(text, text, text, text, boolean, text, text);
+drop function if exists public.radar_musica_criar(text, text, text, text, boolean, text, text, text, int, numeric);
+drop function if exists public.radar_musica_para_envio(bigint);
+drop function if exists public.radar_musica_enviada(bigint);
+drop function if exists public.radar_musica_para_ouvir(bigint);
+drop function if exists public.radar_musica_editar(bigint, text, text, text, text, boolean, text, text);
+drop function if exists public.radar_musica_ativar(bigint, boolean);
 -- v0.162.0: a Busca no DOU (aba Legislação)
 drop table if exists public.radar_dou_resultados, public.radar_dou_buscas, public.radar_dou_monitoramentos cascade;
 drop function if exists public.radar_fn_dou_monitoramento();

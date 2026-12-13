@@ -76,6 +76,9 @@ th{white-space:nowrap;text-align:left;font-size:.78rem;text-transform:uppercase;
 th.ordenavel{cursor:pointer;user-select:none} th.ordenavel:hover{color:var(--ouro,#B8860B)} th.ordenavel::after{content:"\2195";opacity:.35;margin-left:4px;font-size:.72rem} th.ordenavel.ord-asc::after{content:"\2191";opacity:1} th.ordenavel.ord-desc::after{content:"\2193";opacity:1}
 td{border-bottom:1px solid var(--linha);padding:8px;vertical-align:top}
 .rolagem{overflow-x:auto}
+/* v0.163.0: a biblioteca de músicas (Configurações): no celular, a tabela rola de lado em vez de espremer as colunas */
+table.musicas{min-width:760px}
+table.musicas tr.musica-desativada td{opacity:.75}
 td.email{min-width:170px}
 .selo{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.75rem;font-weight:700;white-space:nowrap;background:var(--azul-claro);color:var(--marinho)}
 /* varredura geral (v0.22.0): o selo com texto longo (o motivo do termo, a cartela que mudou) quebra a linha: no celular estourava o cartão */
@@ -600,22 +603,25 @@ label.video-check{display:flex;gap:6px;align-items:flex-start;font-weight:400;fo
 <div id="recado" role="status" aria-live="polite"></div>
 
 <script src="radar-config.js"></script>
-<script src="radar-pauta.js?v=0.162.1"></script>
-<script src="radar-video.js?v=0.162.1"></script>
-<script src="radar-stories.js?v=0.162.1"></script>
-<script src="radar-setor.js?v=0.162.1"></script>
-<script src="radar-respostas.js?v=0.162.1"></script>
+<script src="radar-pauta.js?v=0.163.0"></script>
+<script src="radar-video.js?v=0.163.0"></script>
+<script src="radar-stories.js?v=0.163.0"></script>
+<script src="radar-setor.js?v=0.163.0"></script>
+<script src="radar-respostas.js?v=0.163.0"></script>
 <script>
 "use strict";
 /* ====================================================================
    RADAR ARTECON — Central de Curadoria
    ==================================================================== */
-const VERSAO = "0.162.1";
+const VERSAO = "0.163.0";
 const FUNCAO_MINIMA = "0.62.0";     // versão da função radar-ia que este painel exige (v0.62.0: o kit com o formato combinado — redes_formato — e o “só os cartões” — so_cartoes — do botão do passo 3: com a função antiga, o botão refaria o kit inteiro; o resto do painel funciona com a antiga, só sem a economia dos cartões; v0.39.0: modelos novos por padrão, cache das instruções e a foto real do banco de imagens — foto_buscar e foto_baixar; v0.25.0: a imagem com aparência de foto e a descrição até 500 caracteres; v0.25.1 não sobe: a tela aceita o kit com e sem a arte; v0.26.0 não sobe: o Preparar só usa ações que a função tem desde a 0.24.0 — fundamentar, verificar, gerar, revisar com a Conferência e kit; v0.27.0 não sobe: o cronograma da Pauta só lê o banco; v0.28.0 não sobe: a peça nova e a marca de sócio(a) são do banco e da tela; v0.28.1 não sobe: só a trava da peça, na tela; v0.29.0 não sobe: os lembretes são do banco, do robô e da radar-redes; v0.30.0 não sobe: o 13º, as anuais e o aviso de prorrogação são do banco, da tela e do robô dos avisos; v0.31.0 não sobe: as fontes novas são do robô da coleta e do banco; v0.32.0 não sobe: o quadro de vencimentos e a cópia no OneDrive são do banco, da tela, do robô dos lembretes e da função nova radar-copia; v0.42.0 não sobe: os cartões do carrossel saem no kit da função nova, mas a tela olha o kit gravado — sem cartões, a opção de carrossel pede para gerar o kit de novo; v0.43.0 não sobe: a nova tentativa automática é do banco e da radar-redes; v0.44.0 não sobe: o teleprompter é da tela, e o WEBM dele é do banco, do robô e da função radar-video; v0.45.0 não sobe: a busca de foto em dois bancos é da função nova, mas a antiga continua respondendo só com o Pixabay — a tela aceita os dois; a hora marcada e o título na ilustração são do banco e da tela; v0.46.0 não sobe: o termo de imagem com assinatura na tela é do banco e da tela)
 const REDES_MINIMA = "0.46.0";      // versão da função radar-redes que este painel exige (v0.46.0: o reel agendado — a função publica o vídeo aprovado por contêiner REELS/video_reels; v0.45.0: a notícia com hora marcada sai pela agenda — a função de antes recusaria o pedido da agenda — e a agenda aciona o robô do site na hora certa; v0.43.0: a nova tentativa automática da notícia sai pela agenda; v0.42.0: o carrossel — a função publica as lâminas que o banco devolve; antes, v0.21.0: a peça da Pauta e a agenda do banco; v0.44.0 não subiu: nada mudou na radar-redes; v0.46.0 não subiu: o termo com assinatura é do banco e da tela)
 const versaoMenor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for(let i = 0; i < 3; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const VERSOES = [
+  ["0.163.0", "13/12/2026", [
+    "<b>Músicas dos reels, em Administração → Configurações</b>: a biblioteca de músicas que os reels com a gravação dentro do molde vão usar (abertura e fundo, nas próximas versões). Envie o MP3 (até 20 MB, de 10 segundos a 15 minutos) com o nome, o estilo, a fonte, a licença, o link da licença (a prova de que o uso é permitido) e, quando a licença exige, o texto do crédito, que vai sozinho na legenda do post do reel que usar a música. A fonte escolhida (Mixkit, Pixabay, Kevin MacLeod, YouTube Audio Library, Uppbeat, Epidemic Sound, Artlist) já sugere a licença, o link e o crédito. Cada música pode ser ouvida, editada e desativada (sai da lista de escolha; os reels já feitos continuam como estão), e o mesmo arquivo não entra duas vezes. O MP3 fica no armazenamento privado do corretor de vídeo. Só música instrumental com licença de uso comercial: música de artista conhecido o Instagram silencia ou bloqueia.",
+    "Administrador: muda o BANCO (rode no Supabase → SQL Editor o sql/radar-musicas-v0.163.0.sql; pode rodar de novo), as FUNÇÕES radar-video (v0.163.0: o envio, a conferência e o link de ouvir das músicas; acrescenta o tipo MP3 ao bucket privado) e radar-copia (v0.163.0: a cópia mensal leva a tabela nova) e a TELA. O robô do corretor não muda (o RADAR_VIDEO_COMMIT fica como está)."]],
   ["0.162.1", "11/12/2026", [
     "<b>Busca no DOU: o robô passa a guardar o que encontra</b>. No primeiro teste em produção, o robô leu os arquivos oficiais (1.350 atos da Seção 1 e 7.425 da Seção 3 em 3 dias), mas não guardou nenhum resultado: o link da página do Diário Oficial vem dos arquivos do INLABS com “http://” e o robô só aceitava “https://”, então descartava tudo o que achava. Agora o link é guardado em https e os resultados aparecem na aba Legislação.",
     "Administrador: muda só o ROBÔ (robo/radar_dou_busca.py), publicado com a tela. Nada muda no banco nem nas funções Edge."]],
@@ -2596,6 +2602,7 @@ const TELAS = {
       ${situacaoLembretes(lemb, conf.lembretes?.valor)}
       ${quadroVencimentos(venc)}${painelCopia(copiaBanco, copiaFuncao)}
       ${await painelAcervo()}
+      ${await painelMusicas()}
       <h2 style="margin-top:22px">Informativo Mensal</h2><p class="sub">Dados usados no Informativo Mensal. Valem para as próximas edições; as já criadas não mudam sozinhas.</p>
       ${bloco("obrigacoes", "Agenda de obrigações", `Lista de obrigações e a regra de vencimento de cada uma. <b>regra</b>: “quinto_dia_util” (sábado conta; se cair no sábado, antecipa), “dia” (com <b>dia</b> de 1 a 31 e <b>ajuste</b> “antecipa”, “posterga” ou “nenhum” quando cai em dia não útil) ou “ultimo_dia_util”. Opcionais, para a agenda da semana da Pauta (publicada nas redes): <b>redes</b> false tira a obrigação dessa agenda (ex.: o “Honorário contábil”, que é interno) e <b>fonte</b> é a fonte oficial da regra de vencimento, no formato curto “norma, artigo — endereço oficial”, até 300 caracteres (vai às informações conferidas da agenda da semana da Pauta; sem ela, a peça da agenda espera alguém escrever a fonte).
         <b>mes</b> (opcional, de 1 a 12): a obrigação é anual e só entra na agenda desse mês (ex.: a DEFIS: <code>"dia": 31, "mes": 3, "ajuste": "nenhum"</code>); sem “mes”, vence todo mês.
@@ -5099,6 +5106,21 @@ const ACOES = {
       : r.cortes.length ? `<div class="aviso ${r.cortes.includes("identificacao") ? "erro" : "alerta"}">${h(msgCortePeca(i + 1, r.cortes))}</div>` : "").join("");
   },
   "carrossel-previa-fechar"(){ $("#carrossel-previa")?.remove(); },
+  /* v0.163.0: a biblioteca de músicas dos reels (Configurações → “Músicas dos reels”) */
+  async "musica-ouvir"(el){
+    const id = Number(el.dataset.id), caixa = $(`#musica-som-${id}`); if(!caixa) return;
+    const r = await funcaoVideo("musica_ouvir", {musica:id}).catch(e => { throw semFuncaoMusica(e); });
+    if(!linkMusicaOk(r?.url)) throw new ErroApi("O corretor devolveu um link fora do esperado.");
+    caixa.innerHTML = `<audio controls autoplay preload="auto" src="${h(r.url)}" style="width:240px;margin-top:4px" aria-label="Ouvir a música"></audio>`;
+  },
+  "musica-editar"(el){ E.musicas = {...(E.musicas || {}), editar:Number(el.dataset.id)}; return desenhar(); },
+  "musica-cancelar"(){ E.musicas = {...(E.musicas || {}), editar:null}; return desenhar(); },
+  async "musica-ativar"(el){
+    const ativa = el.dataset.ativa === "1";
+    await rpc("radar_musica_ativar", {p_id:Number(el.dataset.id), p_ativa:ativa});
+    await desenhar(); recado(ativa ? "A música voltou à lista de escolha dos reels." : "A música saiu da lista de escolha dos reels (os reels já feitos continuam como estão).");
+  },
+  "musica-desativadas"(){ E.musicas = {...(E.musicas || {}), desativadas:!(E.musicas || {}).desativadas}; return desenhar(); },
   /* v0.63.0: ver e tirar uma foto do acervo (Configurações → “Fotos da Artecon”) */
   async "acervo-ver"(el){
     const [img] = await ler("radar_imagens", {select:"dados", id:"eq." + Number(el.dataset.imagem)});
@@ -6987,6 +7009,98 @@ async function painelAcervo(){
       : grupoHtml("ambiente", "Ambiente (sem rosto)", "as capas das publicações normais")
         + grupoHtml("socios", "Sócios (com rosto)", "escolher à mão, quando a publicação fala da equipe")}</div>`;
 }
+/* v0.163.0: a BIBLIOTECA DE MÚSICAS dos reels (Configurações → “Músicas dos reels”). A equipe envia o MP3 com o nome, o estilo, a fonte,
+   a licença, se exige crédito (o texto vai sozinho na legenda do post do reel que usar a música) e o link da licença. O arquivo vai pela
+   função radar-video ao bucket PRIVADO (musicas/<id>/<sha256>.mp3): o banco confere tudo antes (radar_musica_criar) e a função confere o
+   arquivo depois (tamanho e tipo). Ouvir: um link de 10 minutos, pedido à função. Nada de música popular: só licença de uso comercial. */
+const ESTILOS_MUSICA = {lofi:"Lo-fi", corporativa:"Corporativa", eletronica:"Eletrônica / tecnologia", noticia:"Notícia / jornal",
+  piano:"Piano / calma", hiphop:"Hip-hop leve", inspiradora:"Inspiradora", impacto:"Impacto (abertura)", outra:"Outra"};
+/* a fonte escolhida sugere a licença, o crédito e o link (só preenche o que está vazio; tudo pode ser trocado) */
+const FONTES_MUSICA = {
+  "Mixkit": {licenca:"Mixkit Free License", credito:false, link:"https://mixkit.co/license/#musicFree"},
+  "Pixabay": {licenca:"Pixabay Content License", credito:false, link:"https://pixabay.com/service/license-summary/"},
+  "Kevin MacLeod (incompetech)": {licenca:"CC BY 4.0", credito:true, link:"https://incompetech.com/music/royalty-free/licenses/",
+    texto:n => `Música: “${n}” — Kevin MacLeod (incompetech.com), licença CC BY 4.0`},
+  "YouTube Audio Library": {licenca:"YouTube Audio Library", credito:false, link:"https://support.google.com/youtube/answer/3376882"},
+  "Uppbeat": {licenca:"Uppbeat (plano gratuito, com crédito)", credito:true, link:"https://uppbeat.io/licensing", texto:n => `Música: “${n}” — Uppbeat (uppbeat.io)`},
+  "Epidemic Sound": {licenca:"Epidemic Sound (assinatura)", credito:false, link:"https://www.epidemicsound.com/licensing/"},
+  "Artlist": {licenca:"Artlist (assinatura)", credito:false, link:"https://artlist.io/license"}};
+const MUSICA_MIN_BYTES = 10240, MUSICA_MAX_BYTES = 20 * 1024 * 1024;
+const minSeg = s => { const t = Math.round(Number(s) || 0); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+async function listaMusicas(){
+  try{ return await ler("radar_musicas", {select:"id,nome,estilo,fonte,licenca,exige_credito,credito,link_licenca,bytes,duracao_s,ativa", order:"nome.asc"}); }
+  catch(e){ if(e.status === 404 || /radar_musicas/.test(e.message || "")) return null; throw e; }
+}
+function camposMusica(m){
+  const k = m ? m.id : "nova";
+  return `<div class="grade">
+      <div><label for="mus-nome-${k}">Nome da música</label><input id="mus-nome-${k}" type="text" name="nome" maxlength="80" value="${h(m?.nome || "")}" placeholder="Ex.: Running Out of Time"></div>
+      <div><label for="mus-estilo-${k}">Estilo</label><select id="mus-estilo-${k}" name="estilo">${opcoes(ESTILOS_MUSICA, m?.estilo || "corporativa")}</select></div>
+      <div><label for="mus-fonte-${k}">Fonte (de onde veio)</label><input id="mus-fonte-${k}" type="text" name="fonte" maxlength="80" list="musica-fontes" value="${h(m?.fonte || "")}" placeholder="Ex.: Mixkit" data-musica-fonte></div>
+    </div>
+    <div class="grade">
+      <div><label for="mus-licenca-${k}">Licença</label><input id="mus-licenca-${k}" type="text" name="licenca" maxlength="120" value="${h(m?.licenca || "")}" placeholder="Ex.: Mixkit Free License"></div>
+      <div style="grid-column:span 2"><label for="mus-link-${k}">Link da licença (a prova de que o uso é permitido)</label><input id="mus-link-${k}" type="text" inputmode="url" name="link_licenca" maxlength="500" value="${h(m?.link_licenca || "")}" placeholder="https://…"></div>
+    </div>
+    <label class="video-check"><input type="checkbox" name="exige_credito"${m?.exige_credito ? " checked" : ""}> a licença exige crédito (o texto abaixo entra sozinho na legenda do post)</label>
+    <label for="mus-credito-${k}">Texto do crédito</label><input id="mus-credito-${k}" type="text" name="credito" maxlength="300" style="width:100%" value="${h(m?.credito || "")}" placeholder="Ex.: Música: “Investigations” — Kevin MacLeod (incompetech.com), licença CC BY 4.0">`;
+}
+async function painelMusicas(){
+  const lista = await listaMusicas(), ed = podeEditar(), M = (E.musicas ||= {editar:null, desativadas:false});
+  const topo = `<div class="painel" id="painel-musicas"><h2>Músicas dos reels</h2>
+    <p class="sub">A biblioteca de músicas dos reels: a música vai <b>dentro do vídeo</b> (o Radar publica pela API, e o Instagram não deixa conta de empresa usar a biblioteca de músicas populares). Envie só música <b>instrumental</b> com licença que permite <b>uso comercial nas redes</b> — Mixkit, Pixabay, YouTube Audio Library, Kevin MacLeod (incompetech), Uppbeat, Epidemic Sound, Artlist… — e guarde o link da licença. <b>Música de artista conhecido não pode</b>: o Instagram silencia ou bloqueia o reel. Quando a licença exige crédito, o texto do crédito vai sozinho na legenda do post. <span id="musica-andamento"></span></p>`;
+  if(lista === null) return topo + `<div class="aviso alerta">O banco ainda não tem a biblioteca de músicas: rode no Supabase (SQL Editor) o <b>sql/radar-musicas-v0.163.0.sql</b> e recarregue a página.</div></div>`;
+  const ativas = lista.filter(m => m.ativa), desligadas = lista.filter(m => !m.ativa), mostrar = M.desativadas ? lista : ativas;
+  const form = ed ? `<details class="musica-nova"${lista.length ? "" : " open"}><summary><b>Enviar música</b></summary>
+    <form data-form="musica" style="margin-top:8px">
+      <label for="mus-arquivo">Arquivo MP3 (até 20 MB, de 10 segundos a 15 minutos)</label><input id="mus-arquivo" type="file" name="arquivo" accept="audio/mpeg,.mp3" data-musica-arquivo>
+      ${camposMusica(null)}
+      <div class="acoes"><button class="btn">Enviar música</button></div></form></details>
+    <datalist id="musica-fontes">${Object.keys(FONTES_MUSICA).map(f => `<option value="${h(f)}">`).join("")}</datalist>` : "";
+  const linha = m => M.editar === m.id && ed ? `<tr data-id="${m.id}"><td colspan="6"><form data-form="musicaEditar" data-id="${m.id}">${camposMusica(m)}
+      <p class="sub">O arquivo não muda (outro arquivo é outra música: envie como nova).</p>
+      <div class="acoes"><button class="btn">Salvar</button><button class="btn sec" type="button" data-acao="musica-cancelar">Cancelar</button></div></form></td></tr>` : `
+    <tr data-id="${m.id}"${m.ativa ? "" : ` class="musica-desativada"`}><td>${h(m.nome)}${m.ativa ? "" : ` ${selo("desativada", "")}`}<br><span class="sub">nº ${m.id} · ${minSeg(m.duracao_s)}</span></td>
+      <td>${h(ESTILOS_MUSICA[m.estilo] || m.estilo)}</td><td>${h(m.fonte)}<br><span class="sub">${h(m.licenca)}</span></td>
+      <td>${m.exige_credito ? `${selo("exige crédito", "alerta")}<br><span class="sub">${h(m.credito)}</span>` : `<span class="sub">sem crédito</span>`}</td>
+      <td style="white-space:nowrap"><a href="${h(m.link_licenca)}" target="_blank" rel="noopener noreferrer">ver licença</a></td>
+      <td><div class="acoes" style="margin:0"><button class="btn peq sec" type="button" data-acao="musica-ouvir" data-id="${m.id}">Ouvir</button>
+        ${ed ? `<button class="btn peq sec" type="button" data-acao="musica-editar" data-id="${m.id}">Editar</button>
+        <button class="btn peq sec" type="button" data-acao="musica-ativar" data-id="${m.id}" data-ativa="${m.ativa ? "0" : "1"}">${m.ativa ? "Desativar" : "Reativar"}</button>` : ""}</div>
+        <div id="musica-som-${m.id}"></div></td></tr>`;
+  return topo + form + `<p class="sub" style="margin:10px 0 4px">${ativas.length} música(s) ativa(s)${desligadas.length ? ` · ${desligadas.length} desativada(s) — <button class="link" type="button" data-acao="musica-desativadas">${M.desativadas ? "esconder" : "mostrar"} as desativadas</button>` : ""}. A desativada sai da lista de escolha dos reels, e os reels já feitos com ela continuam como estão.</p>
+    ${mostrar.length ? `<div class="rolagem"><table class="musicas"><thead><tr><th>Música</th><th>Estilo</th><th>Fonte e licença</th><th>Crédito</th><th>Prova</th><th></th></tr></thead>
+      <tbody>${mostrar.map(linha).join("")}</tbody></table></div>` : `<p class="sub">Nenhuma música na biblioteca ainda.</p>`}</div>`;
+}
+/* o que o formulário da música diz (a mesma regra do banco, radar_musica_campos_falta: o banco confere de novo) */
+function dadosMusica(f){
+  return {nome:f.nome.value.trim(), estilo:f.estilo.value, fonte:f.fonte.value.trim(), licenca:f.licenca.value.trim(),
+          exige_credito:f.exige_credito.checked, credito:f.exige_credito.checked ? f.credito.value.trim() : "", link_licenca:f.link_licenca.value.trim()};
+}
+function problemaMusica(d){
+  const ruim = t => /[<>{}\\]/.test(t);
+  if(d.nome.length < 2 || d.nome.length > 80 || ruim(d.nome)) return "Escreva o nome da música (de 2 a 80 caracteres, sem < > { } nem \\).";
+  if(!ESTILOS_MUSICA[d.estilo]) return "Escolha o estilo da música.";
+  if(d.fonte.length < 2 || ruim(d.fonte)) return "Informe a fonte da música (ex.: Mixkit, Pixabay, Kevin MacLeod).";
+  if(d.licenca.length < 2 || ruim(d.licenca)) return "Informe a licença da música (ex.: Mixkit Free License, CC BY 4.0).";
+  if(d.exige_credito && d.credito.length < 3) return "A licença exige crédito: escreva o texto do crédito (ele vai na legenda do post).";
+  if(ruim(d.credito)) return "O texto do crédito não pode ter < > { } nem \\.";
+  if(!/^https:\/\/[^\s<>"'`\\]+$/.test(d.link_licenca) || d.link_licenca.length < 12) return "Informe o link da licença (começa com https://), para guardar a prova de que o uso é permitido.";
+  return "";
+}
+/* a duração do MP3, lida pelo próprio navegador (sem enviar nada) */
+function duracaoAudio(arquivo){
+  return new Promise(ok => {
+    const u = URL.createObjectURL(arquivo), a = new Audio(); let feito = false;
+    const fim = v => { if(feito) return; feito = true; URL.revokeObjectURL(u); a.removeAttribute("src"); ok(v); };
+    a.preload = "metadata"; a.onloadedmetadata = () => fim(Number.isFinite(a.duration) ? a.duration : null); a.onerror = () => fim(null);
+    setTimeout(() => fim(null), 15000); a.src = u;
+  });
+}
+const urlEnvioMusicaOk = u => typeof u === "string" && /^https?:\/\/[!-~]+$/.test(u) && !/["'<>`\\]/.test(u) && u.startsWith(URL_BASE + "/storage/v1/object/upload/sign/radar-videos/musicas/");
+const linkMusicaOk = u => typeof u === "string" && /^https?:\/\/[!-~]+$/.test(u) && !/["'<>`\\]/.test(u) && u.startsWith(URL_BASE + "/storage/v1/object/sign/radar-videos/musicas/");
+const semFuncaoMusica = e => /ação desconhecida/i.test(e.message || "")
+  ? new ErroApi("A função radar-video instalada ainda não tem a biblioteca de músicas: o administrador faz o Deploy da radar-video desta versão (passo a passo no LEIAME).", e.status) : e;
 function quadroVencimentos(venc){
   const topo = `<div class="painel" id="vencimentos"><h2>Vencimentos de chaves e contas</h2>`;
   if(venc.erro) return topo + `<div class="aviso alerta">${venc.erro.status === 404
@@ -7109,6 +7223,41 @@ const FORMS = {
     await rpc("radar_vencimentos_renovei", {p_id:Number(f.dataset.id), p_nova:nova});
     E.venc = {editar:null, renovar:null}; await desenhar();
     recado(`Vencimento renovado: nova data ${diaBR(nova)}. Se o segredo mudou, confira que trocou no Supabase.`);
+  },
+  /* v0.163.0: a música nova da biblioteca dos reels: a tela confere o arquivo (MP3, tamanho, duração) e calcula o sha256; a função
+     radar-video pede ao banco (que confere tudo de novo) e devolve o endereço de envio; o MP3 sobe direto ao armazenamento privado */
+  async musica(f){
+    const a = f.arquivo.files?.[0];
+    if(!a){ recado("Escolha o arquivo MP3 da música.", true); return; }
+    const d = dadosMusica(f), problema = problemaMusica(d); if(problema){ recado(problema, true); return; }
+    if(!/\.mp3$/i.test(a.name) && a.type !== "audio/mpeg"){ recado("Use um arquivo MP3.", true); return; }
+    if(a.size < MUSICA_MIN_BYTES || a.size > MUSICA_MAX_BYTES){ recado("O MP3 tem de ter de 10 KB a 20 MB.", true); return; }
+    const andamento = $("#musica-andamento"), passo = t => { if(andamento) andamento.textContent = t; };
+    try{
+      passo("Lendo a música…");
+      const dados = await a.arrayBuffer(), b = new Uint8Array(dados, 0, 3);
+      if(!((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0))){ recado("Este arquivo não é um MP3 (abra no computador para conferir e exporte de novo como MP3).", true); return; }
+      const dur = await duracaoAudio(a);
+      if(!(dur >= 10 && dur <= 900)){ recado(dur === null ? "Não deu para ler a duração deste MP3: confira o arquivo e tente de novo." : "A música tem de ter de 10 segundos a 15 minutos.", true); return; }
+      const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", dados))].map(x => x.toString(16).padStart(2, "0")).join("");
+      passo("Enviando a música…");
+      const r = await funcaoVideo("musica_enviar", {...d, sha256:sha, bytes:a.size, duracao_s:Math.round(dur * 10) / 10}).catch(e => { throw semFuncaoMusica(e); });
+      if(!urlEnvioMusicaOk(r?.url) || !Number.isSafeInteger(r?.id)) throw new ErroApi("O corretor devolveu um endereço de envio fora do esperado: nada foi enviado.");
+      let resp;
+      try{ resp = await fetch(r.url, {method:"PUT", headers:{"Content-Type":"audio/mpeg", "cache-control":"max-age=60", "x-upsert":"false"}, body:a}); }
+      catch(e){ throw new ErroApi("O MP3 não chegou ao armazenamento (sem resposta). Confira a internet e envie de novo."); }
+      if(!resp.ok) throw new ErroApi(`O armazenamento não recebeu o MP3 (${resp.status}): envie de novo.`);
+      passo("Conferindo…");
+      await funcaoVideo("musica_concluida", {musica:r.id});
+    }finally{ passo(""); }
+    E.musicas = {...(E.musicas || {}), editar:null}; f.reset(); await desenhar();
+    recado(`A música “${d.nome}” entrou na biblioteca.` + (d.exige_credito ? " O crédito vai na legenda do post do reel que usar esta música." : ""));
+  },
+  async musicaEditar(f){
+    const d = dadosMusica(f), problema = problemaMusica(d); if(problema){ recado(problema, true); return; }
+    await rpc("radar_musica_editar", {p_id:Number(f.dataset.id), p_nome:d.nome, p_estilo:d.estilo, p_fonte:d.fonte, p_licenca:d.licenca,
+      p_exige_credito:d.exige_credito, p_credito:d.credito, p_link:d.link_licenca});
+    E.musicas = {...(E.musicas || {}), editar:null}; await desenhar(); recado("Música salva.");
   },
   async config(f){
     let valor; try{ valor = JSON.parse(f.valor.value); }catch(e){ recado("O conteúdo não é um JSON válido: " + e.message, true); return; }
@@ -7497,6 +7646,12 @@ document.addEventListener("change", ev => {
   if(ev.target.matches?.("[data-foto-peca], [data-csv-pauta]")){
     if(OCUPADO){ ev.target.value = ""; recado("Aguarde a ação em andamento terminar e escolha o arquivo de novo.", true); return; }
     executar(ev.target.dataset.fotoPeca ? enviarFotosPeca : lerCsvPauta, false, ev.target); return; }
+  // v0.163.0: a música nova — o nome do arquivo sugere o nome, e a fonte sugere a licença, o crédito e o link (só o que está vazio)
+  if(ev.target.matches?.("[data-musica-arquivo]")){ const f = ev.target.form, a = ev.target.files?.[0];
+    if(f && a && !f.nome.value.trim()) f.nome.value = a.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/[<>{}\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80); }
+  if(ev.target.matches?.("[data-musica-fonte]")){ const f = ev.target.form, s = Object.prototype.hasOwnProperty.call(FONTES_MUSICA, ev.target.value) ? FONTES_MUSICA[ev.target.value] : null;
+    if(f && s){ if(!f.licenca.value.trim()) f.licenca.value = s.licenca; if(!f.link_licenca.value.trim()) f.link_licenca.value = s.link;
+      if(s.credito && !f.credito.value.trim()){ f.exige_credito.checked = true; f.credito.value = s.texto(f.nome.value.trim() || "nome da música"); } } }
   // v0.63.0: as fotos do acervo da Artecon (Configurações → “Fotos da Artecon”), também uma ação por vez
   if(ev.target.matches?.("[data-acervo-grupo]")){
     if(OCUPADO){ ev.target.value = ""; recado("Aguarde a ação em andamento terminar e escolha as fotos de novo.", true); return; }

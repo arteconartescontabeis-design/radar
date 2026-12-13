@@ -1,4 +1,4 @@
-# Radar Artecon — v0.162.1
+# Radar Artecon — v0.163.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -3409,6 +3409,22 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.162.1 para a v0.163.0** (**banco, funções e tela**; a biblioteca de músicas dos reels). Supõe a v0.162.1 instalada. Nesta ordem:
+
+1. **Banco:** Supabase → SQL Editor → rode o `sql/radar-musicas-v0.163.0.sql` (uma tabela nova com RLS, `radar_musicas`, e as funções
+   dela; não apaga nada; pode rodar de novo). A evidência no fim mostra `radar_musicas | t | 1`.
+2. **Funções:** publique a `radar-video` v0.163.0 (`supabase/functions/radar-video/index.ts`, **Verify JWT desligado**, como já está):
+   as ações novas `musica_enviar`, `musica_concluida` e `musica_ouvir`; no primeiro envio ela acrescenta o tipo `audio/mpeg` aos tipos
+   aceitos do bucket privado `radar-videos` (sem tirar os outros e sem deixá-lo público). Publique também a `radar-copia` v0.163.0 (a
+   cópia mensal passa a levar a tabela nova). O robô do corretor **não muda**: o `RADAR_VIDEO_COMMIT` fica como está.
+3. **Tela:** publique o `index.html` com os demais `.js`; aperte **Ctrl+F5**.
+4. Confira: Administração → Configurações → **Músicas dos reels** → “Enviar música”: escolha um MP3 (ex.: um do Mixkit), escolha a fonte
+   (a licença e o link vêm sozinhos), envie; a música aparece na lista e o “Ouvir” toca. Sem o passo 2, a tela avisa que falta o Deploy
+   da `radar-video`; sem o passo 1, que falta o SQL.
+
+Para desfazer: `sql/radar-musicas-reversao.sql` (apaga a lista de músicas; os MP3 ficam em `radar-videos/musicas/` no Storage, para
+apagar à mão) e a tela da v0.162.1.
 
 **Da v0.162.0 para a v0.162.1** (**só o robô**). Publique o `robo/radar_dou_busca.py` com a tela (Ctrl+F5). Confira: Notícias →
 Legislação → Busca no DOU → peça uma busca livre de um termo comum (ex.: “Receita Federal”, últimos 7 dias): ela fica “pronta” com

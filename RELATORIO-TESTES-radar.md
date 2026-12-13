@@ -1,4 +1,20 @@
-# Radar Artecon — Relatório de testes (v0.162.1)
+# Radar Artecon — Relatório de testes (v0.163.0)
+
+**v0.163.0 — A biblioteca de músicas dos reels (banco, função radar-video e tela)**
+(13/12/2026): `test_musicas_v163.py` — (1) banco: a migração roda duas vezes e a reversão desfaz (e reinstala); o leitor e o visitante
+não enviam; cada campo fora da regra dá a mesma mensagem que a tela mostra (nome, estilo, fonte, crédito exigido, link https); o sha256,
+o tamanho (10 KB a 20 MB) e a duração (10 s a 15 min) são conferidos; a música “enviando” ninguém vê nem ouve; o mesmo arquivo antes de
+terminar recomeça o envio, e depois de pronta é recusado com o nome e o número da que já existe; o crédito só fica quando a licença
+exige; o leitor lê a lista sem o sha256 nem quem enviou e não muda nada; o administrador edita e desativa; o limite de 300 músicas.
+(2) A função radar-video de verdade (Deno): o leitor e o visitante não usam; o campo errado e o sha256 errado não geram token; o token é
+de um caminho só, sem upsert; o bucket antigo ganha o tipo audio/mpeg sem perder os outros e sem ficar público; o arquivo que não chegou,
+com outro tamanho ou com outro tipo não entra; a conclusão repetida não muda nada; o link de ouvir é de 600 s daquele arquivo; o caminho
+fora do esperado que o banco devolvesse dá 502; os registros sem token nem link. (3) A tela com um MP3 de verdade (um tom de 12 s gerado
+pelo ffmpeg): o arquivo que não é MP3 não sai da tela; o nome vem do arquivo e a fonte Mixkit sugere a licença e o link; o MP3 chega ao
+armazenamento igual ao enviado, com o sha256 e a duração lidos pelo navegador; ouvir, editar (o crédito exigido), desativar e reativar;
+o mesmo arquivo de novo é recusado sem enviar nada; sem a tabela, o painel diz qual SQL rodar; com a função antiga, o recado pede o
+Deploy. As contagens de tabelas (46 → 47) em `test_radar_banco.py`, `test_radar_vencimentos.py`, `test_radar_lembretes.py` e
+`test_radar_funcao_copia.py`; as versões da `radar-video` (0.163.0, e o `ROBO` do relatório igual) e da `radar-copia` (0.163.0).
 
 **v0.162.1 — Busca no DOU: o link do INLABS em http (só o robô)**
 (11/12/2026): o teste em produção leu 1.350 atos da Seção 1 e 7.425 da Seção 3 (os nomes DO3/DO3E confirmados), mas guardou zero: o
