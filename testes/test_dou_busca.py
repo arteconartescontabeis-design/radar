@@ -193,7 +193,8 @@ def test_rodada_do_robo_grava_monitoramentos_e_responde_a_busca_livre(dou, api_p
     r = D.rodar(banco, hoje=HOJE, baixar=baixar)
     assert r == {"monitoramentos": 2, "buscas": 1, "novos": 2}
     res = dou.execute("""select coalesce(m.nome, 'busca ' || r.busca_id), r.inlabs_id, r.secao from radar_dou_resultados r
-                         left join radar_dou_monitoramentos m on m.id = r.monitoramento_id order by 1, 2""").fetchall()
+                         left join radar_dou_monitoramentos m on m.id = r.monitoramento_id
+                        order by coalesce(m.nome, 'busca ' || r.busca_id) collate "C", 2""").fetchall()     # "C": a mesma ordem em qualquer banco (o do GitHub não separa maiúsculas)
     assert res == [("CONFAZ", "11", "DO1"), ("Simples", "10", "DO1"), ("busca 1", "11", "DO1"), ("busca 1", "12", "DO3")], res
     b = dou.execute("select situacao, achados, atos_lidos, concluida_em is not null from radar_dou_buscas where id = 1").fetchone()
     assert b == ("pronta", 2, 3, True)
