@@ -56,7 +56,8 @@ _FUNCAO = re.compile(r"https://([a-z0-9]{20})\.supabase\.co/functions/v1/radar-v
 _LOCAL = re.compile(r"http://127\.0\.0\.1:\d{2,5}(?:/[A-Za-z0-9_./-]*)?")
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 # (v0.33.0: até 140 depois do id — quadros/<id>/<sha256 do vídeo>/capa-<sha256 da capa>.jpg tem 138)
-_CAMINHO = re.compile(r"(bruto|trabalho|corrigido|quadros)/[0-9a-f-]{36}/[A-Za-z0-9_./-]{1,140}")
+_CAMINHO = re.compile(r"(bruto|trabalho|corrigido|quadros)/[0-9a-f-]{36}/[A-Za-z0-9_./-]{1,140}"
+                      r"|musicas/[1-9][0-9]{0,9}/[0-9a-f]{64}\.mp3")       # v0.164.0: + a música do molde (só leitura)
 _PERDIDO = "este pedido não está mais com o robô"           # RADAR316 de radar_video_do_robo (a função tira o código)
 _dormir = time.sleep                                        # os testes trocam
 
@@ -173,7 +174,8 @@ class Conversa:
         return resposta if isinstance(resposta, dict) else {"ok": resposta}
 
     def pegar(self) -> dict | None:
-        """O próximo pedido, conferido: {pedido, partes: [{n, tipo, bytes, url}], palavras: url|None}; None sem pedido."""
+        """O próximo pedido, conferido: {pedido, partes: [{n, tipo, bytes, url}], palavras: url|None, musica: {id, bytes, sha256, caminho,
+        url}|None (v0.164.0)}; None sem pedido."""
         r = self.chamar("pegar", repetir=False)
         p = r.get("pedido")
         if p is None:
@@ -190,7 +192,7 @@ class Conversa:
         if pedido["modo"] == "montagem":
             g = pedido["palavras_tentativa"]
             palavras = self._link(links.get("palavras"), f"trabalho/{pedido['id']}/{g}/palavras.json") if g else None
-        return {"pedido": pedido, "partes": partes, "palavras": palavras}
+        return {"pedido": pedido, "partes": partes, "palavras": palavras, "musica": _musica(links.get("musica"), self._link)}
 
     def links(self, vid: str, t: int, ler=(), gravar=()) -> dict:
         """{ler: {caminho: url}, gravar: {caminho: url}}, só dos caminhos pedidos e conferidos. v0.46.0: um caminho de gravar que
@@ -346,6 +348,23 @@ def _codigo(status: int, dados: bytes) -> str | None:
     if status in (404, 409, 429) or status >= 500:
         return "storage"
     return "robo_recusado"
+
+
+def _musica(m, link) -> dict | None:
+    """v0.164.0: o MP3 da música do molde ({id, bytes, sha256, url}), conferido; fora da forma, None (o reel sai sem música e avisa —
+    a música é opcional, não para o vídeo)."""
+    if not isinstance(m, dict):
+        return None
+    mid, tam, sha = m.get("id"), m.get("bytes"), m.get("sha256")
+    if isinstance(mid, bool) or not isinstance(mid, int) or not 1 <= mid <= 2147483647 or isinstance(tam, bool) \
+            or not isinstance(tam, int) or not 10240 <= tam <= 20 * 1024 * 1024 or not isinstance(sha, str) \
+            or not re.fullmatch(r"[0-9a-f]{64}", sha):
+        return None
+    caminho = f"musicas/{mid}/{sha}.mp3"
+    try:
+        return {"id": mid, "bytes": tam, "sha256": sha, "caminho": caminho, "url": link(m.get("url"), caminho)}
+    except ErroVideo:
+        return None
 
 
 def _inteiro(x, minimo: int, maximo: int) -> int:

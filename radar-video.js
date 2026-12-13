@@ -44,7 +44,7 @@
    entrar na lista; o Safari grava MP4, que já entrava. Banco: radar_video_criar e radar_video_criar_avulso aceitam 'video/webm'
    (setup v0.44.0); função radar-video v0.44.0 (a lista TIPOS). As letras grandes do aplicativo ficam no index.html.
    ==================================================================== */
-const VIDEO_VERSAO = "0.163.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const VIDEO_VERSAO = "0.164.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 const VIDEO_PEDACO = 6 * 1024 * 1024;                 // TUS do Supabase: pedaços de 6 MiB (“must be set to 6MB”), o último menor
 const VIDEO_MAX_CLIPES = 12, VIDEO_MAX_BYTES = 500 * 1024 * 1024, VIDEO_MAX_SEGUNDOS = 960;   // v0.33.0: o Instagram aceita reel de 15 min pela API; 960 s dão folga
 // o envio retomável: o caminho com o token assinado (a rota "/sign" do Storage confere o x-signature, sem sessão); o segundo é a reserva
@@ -93,7 +93,11 @@ const ERROS_VIDEO = {
   ffmpeg_tempo:"a montagem do vídeo passou do tempo: tente de novo", medida_falhou:"a medida do som falhou: tente de novo",
   // v0.33.0: a aba Vídeo
   robo_desatualizado:"o robô do repositório privado ainda está no commit antigo e não aplica as mudanças da aba Vídeo: o administrador troca a variável RADAR_VIDEO_COMMIT do repositório radar-video pelo commit desta versão (LEIAME) e usa Tentar de novo",
-  edicao_curta:"os cortes da aba Vídeo deixaram menos de 2 s de fala: desfaça os cortes do editor e monte de novo"};
+  edicao_curta:"os cortes da aba Vídeo deixaram menos de 2 s de fala: desfaça os cortes do editor e monte de novo",
+  // v0.164.0: o reel no molde
+  molde_texto:"um texto do molde não coube no modelo escolhido, nem na letra mínima: encurte o texto do trecho (ou troque o modelo) e monte de novo",
+  navegador_ausente:"o robô não encontrou o navegador que desenha o molde: avise o responsável pelo robô (ou monte sem o molde)",
+  navegador_falhou:"o navegador que desenha o molde parou no meio: use “Tentar de novo”; se repetir, monte sem o molde e avise o responsável pelo robô"};
 const ERRO_INTERNO_VIDEO = "erro interno do corretor: tente de novo; se repetir, avise o administrador";
 const AVISOS_VIDEO = {
   fala_diferente_do_roteiro:"A fala ficou muito diferente do roteiro (menos de 60% do roteiro foi reconhecido): ouça a prévia e confira a fala para conferência.",
@@ -102,6 +106,10 @@ const AVISOS_VIDEO = {
   relatorio_resumido:"O relatório ficou grande e foi resumido (as divergências estão todas aqui).",
   transcricao_vazia:"A transcrição não reconheceu nenhuma palavra: os cortes foram feitos só pelos silêncios; ouça a prévia antes de aprovar.",
   boletim_pago:"A fala tem frase igual à do boletim pago (ITC): grave de novo com palavras próprias.",
+  // v0.164.0: o reel no molde
+  molde_longo:"O reel tem mais de 3 minutos de fala: saiu sem o molde (como sempre). Para usar o molde, corte a gravação.",
+  molde_cenas_cortadas:"A fala ficou curta para todos os trechos do molde (cada um fica pelo menos 2,5 s na tela): os últimos ficaram de fora.",
+  musica_indisponivel:"A música escolhida não pôde ser usada (foi desativada ou o arquivo não confere com o da biblioteca): o reel saiu sem música.",
   gancho_nao_cabe:"O texto do gancho não coube na tela e ficou de fora: encurte o texto do gancho ou marque “Sem o texto do gancho”.",
   lista_resumida:"As listas do relatório ficaram longas e foram resumidas.",
   capa_movida:"A capa escolhida caiu num trecho cortado e foi para o quadro mais perto: confira na aba Vídeo.",

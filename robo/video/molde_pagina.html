@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Radar Artecon — corretor de vídeo (v0.164.0): a página que o robô abre no navegador sem rede (navegador.py) para desenhar o reel no
+     molde. Tudo vem do próprio robô, pela interceptação (nada da internet): o radar-molde-reel.js da raiz do repositório (o mesmo da
+     prévia da tela), o molde_robo.js (o lado do robô), as fontes do robo/video/fontes e os logotipos da raiz. Os quadros da gravação chegam em /q/<n>.jpg. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://molde.radar.invalid; font-src https://molde.radar.invalid; img-src https://molde.radar.invalid; style-src 'unsafe-inline'; connect-src 'none'">
+<style>
+@font-face { font-family: Montserrat; src: url(/fontes/Montserrat-Variavel.ttf) format("truetype"); font-weight: 100 900; font-style: normal; }
+@font-face { font-family: "DM Sans"; src: url(/fontes/DMSans-Medium.ttf) format("truetype"); font-weight: 500; }
+@font-face { font-family: "DM Sans"; src: url(/fontes/DMSans-Bold.ttf) format("truetype"); font-weight: 700; }
+html, body { margin: 0; background: #000; }
+</style>
+<script src="/radar-molde-reel.js"></script>
+</head>
+<body>
+<script src="/molde_robo.js"></script>
+</body>
+</html>

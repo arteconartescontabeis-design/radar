@@ -166,9 +166,103 @@ def _render(infos: list[dict], plano: dict, pastas: isolado.Pastas, cfg: dict, m
         "/sai/reel.mp4"], pastas, isolado.TEMPO_MONTAR)
 
 
-def quadros(fala_s: float, pastas: isolado.Pastas) -> list[int]:
-    """Os 4 quadros do relatório (a 15, 40, 65 e 90% da fala), tirados da saída (que já não tem metadados)."""
-    tempos = [round(fala_s * f, 3) for f in (0.15, 0.40, 0.65, 0.90)]
+# ------------------------------------------------------------------ v0.164.0: o reel NO MOLDE (molde.py)
+# Cor: os quadros intermediários são JPEG (BT.601, faixa cheia, como o navegador lê e grava); a saída volta a BT.709 na faixa de TV.
+PARA_JPEG = "scale=in_color_matrix=bt709:in_range=tv:out_color_matrix=bt601:out_range=pc,format=yuvj420p"
+DE_JPEG = "scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p"
+
+
+def _corpo(infos: list[dict], plano: dict, pastas: isolado.Pastas, cfg: dict, medida: dict, cores: dict) -> int:
+    """A fala com a legenda em quadros (sai/mq/00001.jpg…, sem a cartela) e a voz no volume final (sai/voz.wav). Devolve os quadros."""
+    locais = cortes.por_clipe(plano, infos)
+    usados = [i for i in infos if i["n"] in locais]
+    fala = (plano["fala_q"] + plano.get("pad_q", 0)) / FPS
+    (pastas.sai / "mq").mkdir(exist_ok=True)
+    if isolado.modo() == "docker":
+        (pastas.sai / "mq").chmod(0o777)
+    entradas, grafo = [], []
+    for k, i in enumerate(usados):
+        entradas += [*entrada(i), "-i", f"/ent/{i['n']}"]
+        sel = "+".join(f"between(n,{a},{b - 1})" for a, b in locais[i["n"]])
+        grafo.append(f"[{k}:v:0]fps=fps={FPS}:start_time=0,select='{sel}',setpts=N/({FPS}*TB),"
+                     + ",".join(x for x in [_corte_9x16(i["w"], i["h"]), _conversao(i), "setsar=1", cores[i["n"]]] if x) + f"[v{k}]")
+    ka = len(usados)
+    entradas += ["-i", "/sai/audio_limpo.wav"]
+    alvo = f"I={float(cfg.get('lufs', -14)):g}:TP={PICO_ALVO:g}:LRA=11"
+    grafo += [
+        "".join(f"[v{k}]" for k in range(len(usados))) + f"concat=n={len(usados)}:v=1:a=0"
+        + (f",tpad=stop_mode=clone:stop_duration={plano['pad_q'] / FPS:.4f}" if plano.get("pad_q") else "")
+        + f",ass=filename='/sai/legenda.ass':fontsdir='/fontes',{PARA_JPEG}[fala]",
+        f"[{ka}:a]loudnorm={alvo}:measured_I={medida['input_i']}:measured_TP={medida['input_tp']}:measured_LRA={medida['input_lra']}:"
+        f"measured_thresh={medida['input_thresh']}:offset={medida['target_offset']}:linear=true,aresample={audio.SR},"
+        f"apad=whole_len={round(fala * audio.SR)},atrim=end_sample={round(fala * audio.SR)},"
+        f"aformat=sample_fmts=flt:sample_rates={audio.SR}:channel_layouts=stereo[voz]"]
+    isolado.rodar("montar", "ffmpeg", [
+        "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *entradas, "-filter_complex", ";".join(grafo),
+        "-map", "[fala]", "-q:v", "2", "-start_number", "1", "-map_metadata", "-1", "/sai/mq/%05d.jpg",
+        "-map", "[voz]", "-c:a", "pcm_f32le", "-map_metadata", "-1", "/sai/voz.wav"], pastas, isolado.TEMPO_MONTAR)
+    n = len(list((pastas.sai / "mq").glob("*.jpg")))
+    if n < 1:
+        raise ErroVideo("ffmpeg_falhou", "montar")
+    return n
+
+
+def _mistura(pastas: isolado.Pastas, abertura_s: float, total_s: float, ganho_db: float | None) -> None:
+    """sai/mix_pre.wav: a voz depois da abertura e, com música, a música por baixo (mais alta na abertura, abaixando sozinha quando a
+    pessoa fala), do tamanho do vídeo inteiro."""
+    import molde
+    n = round(total_s * audio.SR)
+    voz = (f"[0:a]adelay={round(abertura_s * 1000)}:all=1,apad=whole_len={n},atrim=end_sample={n},"
+           f"aformat=sample_fmts=flt:sample_rates={audio.SR}:channel_layouts=stereo")
+    entradas = ["-i", "/sai/voz.wav"]
+    if ganho_db is None:
+        grafo = voz + "[a]"
+    else:
+        entradas += ["-stream_loop", "-1", "-i", "/ent/musica"]
+        g_ab, g_fala = 10 ** (ganho_db / 20), 10 ** ((ganho_db + molde.MUSICA_FALA_DB) / 20)
+        troca = abertura_s - 0.2
+        grafo = (voz + ",asplit=2[v1][v2];"
+                 f"[1:a:0]aresample={audio.SR},aformat=sample_fmts=flt:sample_rates={audio.SR}:channel_layouts=stereo,"
+                 f"atrim=end_sample={n},asetpts=N/SR/TB,"
+                 f"volume='{g_ab:.5f}+({g_fala:.5f}-{g_ab:.5f})*min(1,max(0,(t-{troca:.3f})/0.5))':eval=frame,"
+                 f"afade=t=in:d=0.3,afade=t=out:st={max(0.0, total_s - 1.2):.3f}:d=1.2[m];"
+                 f"[m][v1]{molde.DUCK}[md];[md][v2]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95:level=false[a]")
+    isolado.rodar("mistura", "ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", *entradas, "-filter_complex", grafo,
+                                        "-map", "[a]", "-map_metadata", "-1", "-c:a", "pcm_f32le", "-ar", str(audio.SR),
+                                        "/sai/mix_pre.wav"], pastas, isolado.TEMPO_SONDAR * 3)
+
+
+def _final_molde(pastas: isolado.Pastas, cfg: dict, n_quadros: int, final: str, medida: dict, preset: str, taxa: tuple[str, str],
+                 total_s: float) -> None:
+    """sai/reel.mp4 a partir de sai/mo/ (os quadros no molde) e da mistura; no final "cartela", a cartela de sempre depois do molde."""
+    cartela_s = float(cfg.get("cartela_s", 3))
+    entradas = ["-framerate", str(FPS), "-start_number", "1", "-i", "/sai/mo/%05d.jpg", "-i", "/sai/mix_pre.wav"]
+    grafo = [f"[0:v]{DE_JPEG},setsar=1,settb=1/{FPS}" + ("[mol]" if final == "cartela" else "[v]")]
+    if final == "cartela":
+        entradas += ["-loop", "1", "-framerate", str(FPS), "-t", f"{cartela_s:.3f}", "-i", "/sai/cartela.png"]
+        grafo += [f"[2:v]scale={LARG}:{ALT}:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1,fps={FPS},"
+                  f"settb=1/{FPS}[cart]",
+                  f"[mol][cart]xfade=transition=fade:duration={TRANSICAO}:offset={n_quadros / FPS - TRANSICAO:.4f},format=yuv420p[v]"]
+    alvo = f"I={float(cfg.get('lufs', -14)):g}:TP={PICO_ALVO:g}:LRA=11"
+    n = round(total_s * audio.SR)
+    grafo.append(f"[1:a]loudnorm={alvo}:measured_I={medida['input_i']}:measured_TP={medida['input_tp']}:measured_LRA={medida['input_lra']}:"
+                 f"measured_thresh={medida['input_thresh']}:offset={medida['target_offset']}:linear=true,aresample={audio.SR},"
+                 f"apad=whole_len={n},atrim=end_sample={n},aformat=sample_fmts=fltp:sample_rates={audio.SR}:channel_layouts=stereo,"
+                 f"atrim=start_sample={AAC_AQUECIMENTO},asetpts=N/SR/TB[a]")
+    isolado.rodar("montar", "ffmpeg", [
+        "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *entradas, "-filter_complex", ";".join(grafo),
+        "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", preset, "-crf", "20", "-profile:v", "high", "-level:v", "4.1",
+        "-maxrate", taxa[0], "-bufsize", taxa[1], "-g", str(2 * FPS), "-pix_fmt", "yuv420p", "-r", str(FPS),
+        "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
+        "-c:a", "aac", "-b:a", "128k", "-ar", str(audio.SR), "-ac", "2",
+        "-map_metadata", "-1", "-map_chapters", "-1", "-movflags", "+faststart+negative_cts_offsets", "-use_editlist", "0",
+        "/sai/reel.mp4"], pastas, isolado.TEMPO_MONTAR)
+
+
+def quadros(fala_s: float, pastas: isolado.Pastas, inicio_s: float = 0.0) -> list[int]:
+    """Os 4 quadros do relatório (a 15, 40, 65 e 90% da fala), tirados da saída (que já não tem metadados). v0.164.0: no molde, a fala
+    começa depois da abertura (inicio_s)."""
+    tempos = [round(inicio_s + fala_s * f, 3) for f in (0.15, 0.40, 0.65, 0.90)]
     args = ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"]
     for t in tempos:
         args += ["-ss", f"{t:.3f}", "-i", "/sai/reel.mp4"]
@@ -201,7 +295,7 @@ def capa(infos: list[dict], plano: dict, capa_q: int, pastas: isolado.Pastas, co
 
 
 def montar(infos: list[dict], plano: dict, pastas: isolado.Pastas, cfg: dict, preset: str = "medium", capa_q: int | None = None,
-           capa_auto: bool = False) -> dict:
+           capa_auto: bool = False, molde=None) -> dict:
     """Monta sai/reel.mp4 e os quadros (e, com capa_q ou capa_auto, a capa). Devolve o pedaço do relatório: {saida, imagem,
     audio, quadros_ms, capa?}; com capa_auto e sem capa_q, o quadro da capa é escolhido sozinho (o mais nítido)."""
     if not plano.get("trechos"):
@@ -213,12 +307,36 @@ def montar(infos: list[dict], plano: dict, pastas: isolado.Pastas, cfg: dict, pr
     usados = cortes.por_clipe(plano, infos)
     luzes = {i["n"]: medir_luz(i, pastas) for i in infos if i["n"] in usados}
     cores = {n: ajuste_cor(l) for n, l in luzes.items()}
-    for taxa in TAXAS:
-        _render(infos, plano, pastas, cfg, medida, cores, preset, taxa)
-        tamanho = (pastas.sai / "reel.mp4").stat().st_size
-        if tamanho <= LIMITE_BYTES:
-            break
     cartela_s = float(cfg.get("cartela_s", 3))
+    inicio_s, info_molde = 0.0, None
+    if molde is not None:
+        # v0.164.0: o reel no molde. molde: {desenhar(n_fala) → info, final, ganho_db (None = sem música)}
+        import molde as mol
+        n_fala = _corpo(infos, plano, pastas, cfg, medida, cores)
+        final_q = round(mol.FINAL_MOLDE_S * FPS) if molde["final"] == "molde" else 0
+        info_molde = molde["desenhar"](n_fala, final_q)
+        n_quadros = mol.ABERTURA_Q + n_fala + final_q
+        if info_molde.get("quadros") != n_quadros:
+            raise ErroVideo("conferencia_falhou", "montar", ["molde"])
+        inicio_s = mol.ABERTURA_S
+        total_s = n_quadros / FPS + (cartela_s - TRANSICAO if molde["final"] == "cartela" else 0.0)
+        _mistura(pastas, inicio_s, total_s, molde.get("ganho_db"))
+        medida_mix = audio.loudnorm_medir("/sai/mix_pre.wav", pastas, f"I={lufs:g}:TP={PICO_ALVO:g}:LRA=11")
+        for taxa in TAXAS:
+            _final_molde(pastas, cfg, n_quadros, molde["final"], medida_mix, preset, taxa, total_s)
+            tamanho = (pastas.sai / "reel.mp4").stat().st_size
+            if tamanho <= LIMITE_BYTES:
+                break
+        for f in (pastas.sai / "mo").glob("*.jpg"):
+            f.unlink(missing_ok=True)
+        info_molde = {**info_molde, "abertura_s": inicio_s, "final_s": round(final_q / FPS, 2), "total_s": round(total_s, 2),
+                      "linear": medida_mix["linear"]}
+    else:
+        for taxa in TAXAS:
+            _render(infos, plano, pastas, cfg, medida, cores, preset, taxa)
+            tamanho = (pastas.sai / "reel.mp4").stat().st_size
+            if tamanho <= LIMITE_BYTES:
+                break
     # v0.46.0: com a capa-arte (capa_auto) e sem capa_q do editor, o quadro é ESCOLHIDO SOZINHO — desenha cada candidato e
     # fica com o mais nítido (capa_arte.nitidez). v0.47.0: os candidatos saem das PAUSAS (áudio baixo = boca fechada), não
     # mais do meio da fala; entre eles, ainda vence a nitidez. Sem o WAV (energia vazia), volta ao meio dos trechos.
@@ -240,12 +358,22 @@ def montar(infos: list[dict], plano: dict, pastas: isolado.Pastas, cfg: dict, pr
             extra = {}
     else:
         extra = {"capa": capa(infos, plano, capa_q, pastas, cores)} if isinstance(capa_q, int) and not isinstance(capa_q, bool) else {}
-    return {**extra, "saida": {"duracao_s": round(fala + cartela_s - TRANSICAO, 2), "fala_s": round(fala, 2), "cartela_s": cartela_s,
-                      "transicao_s": TRANSICAO, "mb": round(tamanho / 1024 / 1024, 1), "taxa": taxa[0]},
+    if inicio_s and "capa" in extra:                           # v0.164.0: no molde, a fala começa depois da abertura
+        extra["capa"]["em_ms"] += round(inicio_s * 1000)
+    if info_molde is not None:
+        saida = {"duracao_s": info_molde["total_s"], "fala_s": round(fala, 2), "abertura_s": inicio_s,
+                 "cartela_s": cartela_s if molde["final"] == "cartela" else 0.0,
+                 "transicao_s": TRANSICAO if molde["final"] == "cartela" else 0.0, "final_molde_s": info_molde["final_s"],
+                 "mb": round(tamanho / 1024 / 1024, 1), "taxa": taxa[0]}
+        extra["molde_montagem"] = info_molde
+    else:
+        saida = {"duracao_s": round(fala + cartela_s - TRANSICAO, 2), "fala_s": round(fala, 2), "cartela_s": cartela_s,
+                 "transicao_s": TRANSICAO, "mb": round(tamanho / 1024 / 1024, 1), "taxa": taxa[0]}
+    return {**extra, "saida": saida,
             "imagem": {"luz": {n: {k: (round(v, 1) if v is not None else None) for k, v in l.items()} for n, l in luzes.items()}},
             "audio": {"ruido_antes_db": ruido_relativo("/sai/fala48k.wav", pastas),
                       "ruido_depois_db": ruido_relativo("/sai/audio_limpo.wav", pastas), "linear": medida["linear"]},
-            "quadros_ms": quadros(fala, pastas)}
+            "quadros_ms": quadros(fala, pastas, inicio_s)}
 
 
 def ruido_relativo(wav: str, pastas: isolado.Pastas) -> float:

@@ -1,4 +1,25 @@
-# Radar Artecon — Relatório de testes (v0.163.0)
+# Radar Artecon — Relatório de testes (v0.164.0)
+
+**v0.164.0 — O reel com a gravação dentro do molde (banco, função radar-video e robô do corretor)**
+(13/12/2026): `test_radar_video_molde.py` — (1) banco: a migração roda duas vezes, a reversão desfaz (as três funções redefinidas
+voltam a ser as de antes) e reinstala; o corpo da migração está no setup e as funções novas na reversão do setup; cada forma errada do
+molde dá a sua mensagem (RADAR310: modelo, câmera, música, final, abertura, fonte, 1 a 6 cenas, texto, destaque que não é pedaço do
+texto, itens que não são 3, campo desconhecido, { } \ < > e quebra de linha), no ajustar e no editar da aba Vídeo; os 7 modelos e o
+"molde": null passam; um texto do molde copiado do boletim pago é recusado (RADAR303) nos dois; a música do pedido só o papel interno
+lê (a equipe e o visitante não), só na rodada do robô (RADAR316), e só a pronta e ativa. (2) A função radar-video de verdade (Deno): o
+pegar leva o link da música do molde (o caminho musicas/<id>/<sha256>.mp3); o MP3 que sumiu do armazenamento ou a música desativada não
+param o pedido (vem sem música); o robô não pede a música pelo links. (3) O robô por partes: a escolha normalizada e, fora da forma,
+sem molde; as cenas trocam no começo de frase mais perto (até 30% do tamanho da cena), com no mínimo 2,5 s, começando no fim do gancho e
+cortando as do fim quando não há tempo; a conversa confere o id, o tamanho e o sha256 da música; a paleta do molde é a mesma dos
+Stories. (4) O navegador (Chromium sem rede): os 7 modelos, com e sem câmera, desenham a abertura e as cenas com o gancho — o centro da
+gravação (o rosto) fica sem nada por cima; o texto que não cabe e o gancho que não cabe são apontados; a página não alcança a internet,
+um servidor local, o localhost nem um arquivo do disco (a CSP recusa todo fetch e, mesmo sem ela, a interceptação só entrega os arquivos
+da lista; o servidor local não recebe nada); sem o navegador, o erro é navegador_ausente. (5) De ponta a ponta (a radar-video e a Azure
+simuladas, o vídeo sintético e um acorde em MP3): o Plantão com o gancho, a música e o final no molde sai com a abertura de 1,6 s + a
+fala + 1,5 s, sem cartela, na conferência de sempre (h264 High, 30 fps, AAC 48 kHz, -14 LUFS ±1), com a legenda embaixo e o gancho fora
+do libass, a música tocando na abertura e o log sem os textos; a Tela cheia sem câmera, com a música que não confere (sha256), sai sem
+música, com o aviso, e com a cartela de sempre; acima do teto de fala, sai sem o molde (molde_longo). As versões da `radar-video`
+(0.164.0, e o `ROBO` do relatório igual) e da tela.
 
 **v0.163.0 — A biblioteca de músicas dos reels (banco, função radar-video e tela)**
 (13/12/2026): `test_musicas_v163.py` — (1) banco: a migração roda duas vezes e a reversão desfaz (e reinstala); o leitor e o visitante

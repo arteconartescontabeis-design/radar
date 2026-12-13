@@ -92,6 +92,11 @@ begin
   end if;
 exception when others then null;
 end $$;
+-- v0.164.0: o reel no molde (as funções novas; radar_video_ajustes_falta e radar_video_ajustar saem com as outras do corretor)
+drop function if exists public.radar_video_musica_do_pedido(uuid, int);
+drop function if exists public.radar_video_molde_falta(jsonb);
+drop function if exists public.radar_video_molde_textos(jsonb);
+drop function if exists public.radar_video_molde_texto_ok(jsonb, int, int);
 -- v0.163.0: a biblioteca de músicas dos reels (os MP3 ficam no bucket privado radar-videos, em musicas/: apague à mão se for o caso)
 drop table if exists public.radar_musicas cascade;
 drop function if exists public.radar_musica_campos_falta(text, text, text, text, boolean, text, text);

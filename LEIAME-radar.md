@@ -3410,6 +3410,37 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
 
 ## Atualizações futuras
 
+**Da v0.163.0 para a v0.164.0** (**banco, função radar-video, robô do corretor e tela**; o reel com a gravação dentro do molde — o robô
+monta; a escolha na tela vem na v0.165.0). Supõe a v0.163.0 instalada. **Nenhum segredo novo**; nada de chave pelo chat. Nesta ordem:
+
+1. **Banco:** Supabase → SQL Editor → rode o `sql/radar-molde-reel-v0.164.0.sql` (quatro funções novas — a forma do molde, os textos
+   dele e a música do pedido, esta só para a função — e três redefinidas: `radar_video_ajustes_falta`, `radar_video_ajustar` e
+   `radar_video_editar` passam a aceitar e conferir `ajustes.molde`, inclusive os textos contra o boletim pago; nenhuma tabela muda,
+   nada é apagado; pode rodar de novo). A evidência no fim lista as 4 funções novas.
+2. **Função:** publique a `radar-video` v0.164.0 (`supabase/functions/radar-video/index.ts`, **Verify JWT desligado**, como já está):
+   no `pegar`, quando o pedido tem música no molde, ela manda ao robô o link de 600 s do MP3 (só se a música ainda estiver pronta e
+   ativa; senão o reel sai sem música, com o aviso). Configurações → Corretor de vídeo → "Testar o corretor de vídeo" mostra
+   **"Função radar-video v0.164.0"**. A `radar-copia` não muda.
+3. **Tela e robô:** publique a versão no repositório (`main`): o `index.html` com os demais `.js` e o código do robô
+   (`robo/video/`: `molde.py`, `navegador.py`, `molde_pagina.html`, `molde_robo.js`, `fontes/Montserrat-Variavel.ttf`) e o
+   `radar-molde-reel.js` da raiz (o desenho dos 7 moldes, o mesmo que a prévia da tela vai usar). Espere o "Radar — testes" ficar
+   verde no commit do merge.
+4. **Logo depois**, troque o commit do robô no repositório **privado** `radar-video` (o passo a passo está em "Da v0.32.0 para a
+   v0.33.0", passo 4): anote o valor antigo do **`RADAR_VIDEO_COMMIT`** e cole o SHA (40 caracteres) do commit desta versão; depois,
+   Actions → "Radar — corretor de vídeo" → **Run workflow** (sem vídeo na fila, termina verde em cerca de 1 minuto). O workflow
+   (`radar-video.yml`) e os segredos **não mudam**: o robô usa o Google Chrome que já vem no runner do GitHub (ubuntu-24.04), sem rede
+   — só lê os arquivos do próprio robô —, e o ffmpeg continua no contêiner. Sem molde escolhido, o reel sai exatamente como antes.
+5. **Ctrl+F5** em todos os aparelhos. A aba Versões mostra a v0.164.0.
+6. Confira: um reel de teste montado de novo (aba Vídeo → "Montar de novo") sai igual ao de antes, e o relatório não fala de molde. O
+   reel no molde se confere na v0.165.0, quando a tela ganha a escolha do modelo, da música, da câmera, do gancho e do final.
+
+Para desfazer: `sql/radar-molde-reel-reversao.sql` (tira a escolha do molde dos pedidos, volta as três funções redefinidas e apaga as
+quatro novas), o `RADAR_VIDEO_COMMIT` anterior (o que você anotou), o Deploy da `radar-video` v0.163.0 e a tela da v0.163.0.
+
+Observações para a v0.165.0 (a tela): os tempos do relatório (as unidades e o mapa da legenda) continuam contados do começo da fala; no
+vídeo com o molde, a fala começa depois da abertura (`molde.abertura_s`, 1,6 s), e a tela soma esse tempo. A estimativa de duração do
+banco (`radar_video_edicao_duracao`) ainda não conta a abertura nem o final no molde.
+
 **Da v0.162.1 para a v0.163.0** (**banco, funções e tela**; a biblioteca de músicas dos reels). Supõe a v0.162.1 instalada. Nesta ordem:
 
 1. **Banco:** Supabase → SQL Editor → rode o `sql/radar-musicas-v0.163.0.sql` (uma tabela nova com RLS, `radar_musicas`, e as funções

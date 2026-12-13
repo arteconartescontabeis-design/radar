@@ -44,7 +44,7 @@ import cortes
 import sondar
 from sondar import FPS
 
-ROBO = "0.163.0"
+ROBO = "0.164.0"
 VERSAO = 2
 LIMITE = 55000                         # folga sobre os 60000 (o jsonb::text do Postgres separa com ", " e ": ", como o json.dumps)
 LISTAS = ("fora_do_roteiro", "omitido", "trocas", "sugestoes", "cortes")
@@ -224,6 +224,29 @@ def final(al: dict, plano: dict, infos: list[dict], montagem: dict, conferencia:
                                      "subtitulo": str(capa["arte"].get("subtitulo") or "")}}
                            if isinstance(capa.get("arte"), dict) else {}),               # v0.46.0: a capa-arte do molde
                         **({"sha256": str(capa["sha256"])} if capa.get("sha256") else {})}} if capa else {})}
+    return caber(rel)
+
+
+def com_molde(rel: dict, dados: dict | None, montagem: dict | None, avisos: list[str]) -> dict:
+    """v0.164.0: o reel no molde no relatório — o modelo, a câmera, a música, o final, o tempo de cada cena (no vídeo: a fala começa
+    depois da abertura, abertura_s) e se o gancho foi para o molde; os avisos (molde_longo, molde_cenas_cortadas, musica_indisponivel,
+    gancho_nao_cabe) entram na lista de sempre. Só números, códigos e o modelo: os textos do molde já estão no pedido."""
+    rel = dict(rel)
+    av = set(rel.get("avisos") or []) | set(avisos)
+    if dados is not None:
+        mm = montagem or {}
+        if mm.get("gancho_fora"):
+            av.add("gancho_nao_cabe")
+        rel["molde"] = {"modelo": dados["modelo"], "camera": bool(dados["camera"]), "final": dados["final"],
+                        "musica": dados["musica"] if "musica_indisponivel" not in av else None,
+                        "musica_escolhida": dados["musica"], "abertura_s": mm.get("abertura_s"),
+                        "final_molde_s": mm.get("final_s"), "gancho": bool(mm.get("gancho")),
+                        "cenas": [[str(c[0])[:8], float(c[1]), float(c[2])] for c in (mm.get("cenas") or [])[:8]
+                                  if isinstance(c, list) and len(c) == 3],
+                        "quadros": mm.get("quadros"), "sandbox": bool(mm.get("sandbox")), "linear": mm.get("linear")}
+        if isinstance(rel.get("legenda"), dict):
+            rel["legenda"] = {**rel["legenda"], "posicao": "baixo", "gancho": bool(mm.get("gancho"))}
+    rel["avisos"] = sorted(av)
     return caber(rel)
 
 

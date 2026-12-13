@@ -50,6 +50,7 @@ class FuncaoFalsa:
         self.final: dict[str, dict] = {}
         self.pedidos: dict[str, dict] = {}
         self.cabecalhos_ruins = 0
+        self.musicas: dict[int, str] = {}                # v0.164.0: id da música → caminho musicas/<id>/<sha256>.mp3 (pronta e ativa)
         f = self
 
         class Atende(BaseHTTPRequestHandler):
@@ -150,8 +151,15 @@ class FuncaoFalsa:
             p["tentativa"] = t
             self.em_curso = (vid, t)
             g = p.get("palavras_tentativa")
-            return 200, {"pedido": p, "links": {"partes": [{**x, "url": self._ler(f"bruto/{vid}/{x['n']}")} for x in p["partes"]],
-                                                "palavras": self._ler(f"trabalho/{vid}/{g}/palavras.json") if g else None},
+            links = {"partes": [{**x, "url": self._ler(f"bruto/{vid}/{x['n']}")} for x in p["partes"]],
+                     "palavras": self._ler(f"trabalho/{vid}/{g}/palavras.json") if g else None}
+            # v0.164.0: a música do molde (radar_video_musica_do_pedido): só a da biblioteca, pronta e ativa
+            mid = ((p.get("ajustes") or {}).get("molde") or {}).get("musica")
+            if isinstance(mid, int) and mid in self.musicas:
+                cam = self.musicas[mid]
+                links["musica"] = {"id": mid, "bytes": len(self.objetos[cam]["dados"]), "sha256": cam.rsplit("/", 1)[1][:-4],
+                                   "url": self._ler(cam)}
+            return 200, {"pedido": p, "links": links,
                          "envio_palavras": self._gravar(f"trabalho/{vid}/{t}/palavras.json") if p["modo"] == "completo" else None,
                          "expira_s": 600, "cache_s": 60}
         vid, t = c.get("id"), c.get("tentativa")

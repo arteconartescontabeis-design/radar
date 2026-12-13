@@ -205,6 +205,18 @@ def pegar(trab: Trabalho) -> int:
         for parte in r["partes"]:
             total += _baixar(conversa, pedido, f"bruto/{pedido['id']}/{parte['n']}", parte["url"], trab.ent / str(parte["n"]),
                              parte["bytes"])
+        # v0.164.0: a música do molde (opcional): falhou o download ou o arquivo não é o da biblioteca (sha256), o reel sai sem música
+        # e o relatório avisa (musica.json: {id, ok}); nunca para o vídeo
+        musica = r.get("musica")
+        if musica:
+            destino = trab.ent / "musica"
+            try:
+                ok = conversa.baixar(musica["url"], destino, musica["bytes"]) == musica["bytes"] and _sha256(destino) == musica["sha256"]
+            except ErroVideo:
+                ok = False
+            if not ok:
+                destino.unlink(missing_ok=True)
+            trab.gravar("musica", {"id": musica["id"], "ok": ok})
         if pedido["modo"] == "montagem":
             if not r["palavras"]:
                 raise ErroVideo("palavras_invalidas", "pegar")
@@ -358,9 +370,35 @@ def montar(trab: Trabalho) -> int:
         al, plano, infos = estado["al"], estado["plano"], estado["infos"]
         estilo = ajustes.get("estilo") if ajustes.get("estilo") in legenda.ESTILOS else "normal"
         gancho = None if ajustes.get("sem_gancho") is True else pedido.get("gancho")
+        # v0.164.0: o reel no molde (molde.py). Com ele, a legenda fica sempre embaixo e o gancho vai para o molde (nunca sobre o rosto)
+        import molde as mol
+        dados_molde, avisos_molde = mol.dados_de(ajustes), []
+        fala_s = (plano["fala_q"] + plano.get("pad_q", 0)) / 30
+        if dados_molde is not None and fala_s > mol.FALA_MAX_S:
+            dados_molde, avisos_molde = None, ["molde_longo"]
+        aparencia_leg = legenda.aparencia({**ajustes, "legenda_posicao": "baixo"} if dados_molde else ajustes)
         leg = legenda.gravar(trab.sai / "legenda.ass", cortes.no_video(plano, al["legenda"]),
-                             [g for g in cfg.get("glossario") or [] if isinstance(g, str)], estilo, gancho or None,
-                             aparencia=legenda.aparencia(ajustes))
+                             [g for g in cfg.get("glossario") or [] if isinstance(g, str)], estilo,
+                             None if dados_molde else (gancho or None), aparencia=aparencia_leg)
+        molde_cb = None
+        if dados_molde is not None:
+            g_txt = " ".join(str(gancho or "").split())
+            g_s = legenda.GANCHO["ate_s"] if g_txt else 0.0
+            tempos, cortadas = mol.planejar(len(dados_molde["cenas"]), leg["lista"], fala_s, g_s)
+            if cortadas:
+                dados_molde["cenas"] = dados_molde["cenas"][:len(tempos)]
+                avisos_molde.append("molde_cenas_cortadas")
+            ganho = None
+            if dados_molde["musica"] is not None:
+                baixada = trab.ler("musica") or {}
+                ganho = mol.ganho_musica(pastas) if baixada.get("ok") and mol.tem_musica(pastas) else None
+                if ganho is None:
+                    avisos_molde.append("musica_indisponivel")
+            legal = str((pedido.get("cartela_linhas") or [""])[0])[:160]
+
+            def _desenhar(n_fala, final_q, _m=dados_molde, _t=tempos, _g=(g_txt, g_s) if g_txt else None, _l=legal):
+                return mol.desenhar(pastas, _m, _t, n_fala, mol.niveis(pastas, "/sai/voz.wav", n_fala), _l, _g, final_q)
+            molde_cb = {"final": dados_molde["final"], "ganho_db": ganho, "desenhar": _desenhar}
         # v0.33.0: o texto extra DESTA cartela (o editor; "" = sem) ou o das Configurações; o relatório leva o que foi gravado
         propria = isinstance(ajustes.get("cartela_extra"), str)
         extra = str(ajustes["cartela_extra"] if propria else cfg.get("cartela_extra") or "")[:120]
@@ -370,7 +408,7 @@ def montar(trab: Trabalho) -> int:
         # editor (capa_q) ou no escolhido sozinho (capa_auto) — e vira a arte do molde; sem ela, tudo como antes
         import capa_arte
         capa_dados = capa_arte.dados_de(ajustes)
-        m = montagem.montar(infos, plano, pastas, cfg, preset=PRESET, capa_q=capa_q, capa_auto=capa_dados is not None)
+        m = montagem.montar(infos, plano, pastas, cfg, preset=PRESET, capa_q=capa_q, capa_auto=capa_dados is not None, molde=molde_cb)
         if "capa" in m:
             if not (trab.sai / "capa.jpg").is_file():
                 raise ErroVideo("conferencia_falhou", "montar", ["capa"])
@@ -382,6 +420,8 @@ def montar(trab: Trabalho) -> int:
         conf = conferir.conferir(pastas, cfg)
         rel = relatorio.final(al, plano, infos, m, conf, leg, estado.get("transcricao"), pedido["modo"], {**cfg, "cartela_extra": extra},
                               cartela_propria=propria)
+        if dados_molde is not None or avisos_molde:
+            rel = relatorio.com_molde(rel, dados_molde, m.get("molde_montagem"), avisos_molde)
         for k in range(1, 5):
             if not (trab.sai / f"q{k}.jpg").is_file():
                 raise ErroVideo("conferencia_falhou", "montar", ["quadros"])

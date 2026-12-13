@@ -58,7 +58,8 @@
 //                          fila e a cota do mês. Nunca mostra valor de segredo
 //   robô   pegar          → o próximo pedido (radar_video_pegar), os links de leitura dos clipes (600 s) e, se houver, da transcrição
 //                          guardada (palavras.json, para montar sem transcrever de novo) e, no modo completo, o token de envio de
-//                          trabalho/<id>/<t>/palavras.json. Sem pedido: {pedido: null}
+//                          trabalho/<id>/<t>/palavras.json; v0.164.0: e o da música do molde (links.musica), se escolhida e
+//                          ainda pronta e ativa na biblioteca. Sem pedido: {pedido: null}
 //          links          {id, tentativa, ler:[caminhos], gravar:[caminhos]} → links de leitura (600 s) e tokens de envio por caminho,
 //                          só os do pedido: ler bruto/<id>/<n> e trabalho/<id>/<t guardada>/palavras.json; gravar
 //                          trabalho/<id>/<t>/palavras.json, corrigido/<id>/<sha256>.mp4 (só se ainda não existe: nunca se
@@ -94,7 +95,7 @@
 // A transcrição é do robô (ajustes do dono): os segredos da Azure ficam no repositório privado, não aqui.
 // =====================================================================
 
-const VERSAO = "0.163.0";
+const VERSAO = "0.164.0";
 const env = (nome: string, padrao = "") => Deno.env.get(nome) ?? padrao;
 
 const SUPABASE_URL = env("SUPABASE_URL").replace(/\/+$/, "");
@@ -615,7 +616,19 @@ async function pegar(servico: Record<string, string>) {
       partes.push({ n, tipo: x.tipo, bytes: x.bytes, url: await linkDeLeitura(`bruto/${id}/${n}`, LINK_ROBO_S) });
     }
     const guardada = p.palavras_tentativa ? inteiro(p.palavras_tentativa, 1, 200, "a transcrição") : 0;
-    return { pedido: p, links: { partes, palavras: guardada ? await linkDeLeitura(`trabalho/${id}/${guardada}/palavras.json`, LINK_ROBO_S) : null },
+    // v0.164.0: o reel no molde com música — o link do MP3 escolhido (só se ainda estiver pronto e ativo na biblioteca; sem ele, o robô
+    // monta sem música e avisa). A função antiga do banco (sem radar_video_musica_do_pedido) dá erro aqui: o reel segue sem música.
+    let musica = null;
+    if (p.ajustes?.molde?.musica) {
+      const m = await banco(servico, "POST", "rpc/radar_video_musica_do_pedido", { p_id: id, p_tentativa: t }).catch(() => null);
+      const c = /^musicas\/(\d+)\/([0-9a-f]{64})\.mp3$/.exec(String(m?.caminho ?? ""));
+      if (c && Number(c[1]) === Number(m.id) && c[2] === m.sha256 && Number.isSafeInteger(Number(m.bytes))) {
+        // o link que não sai (o arquivo sumiu do armazenamento): o reel sai sem música; nunca para o pedido
+        const url = await linkDeLeitura(m.caminho, LINK_ROBO_S).catch(() => null);
+        if (url) musica = { id: Number(m.id), bytes: Number(m.bytes), sha256: m.sha256, url };
+      }
+    }
+    return { pedido: p, links: { partes, musica, palavras: guardada ? await linkDeLeitura(`trabalho/${id}/${guardada}/palavras.json`, LINK_ROBO_S) : null },
              envio_palavras: p.modo === "completo" ? await tokenDeEnvio(`trabalho/${id}/${t}/palavras.json`) : null,
              expira_s: LINK_ROBO_S, cache_s: CACHE_S };
   } catch (e) {
