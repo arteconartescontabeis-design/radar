@@ -1,4 +1,4 @@
-# Radar Artecon — v0.163.0
+# Radar Artecon — v0.164.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 

@@ -353,12 +353,10 @@ begin
   return jsonb_build_object('id', v.id, 'modo', v_modo, 'duracao_s', public.radar_video_edicao_duracao(v, v_aj));
 end $$;
 
-revoke all on function public.radar_video_molde_texto_ok(jsonb, int, int) from public, anon;
-revoke all on function public.radar_video_molde_falta(jsonb) from public, anon;
-revoke all on function public.radar_video_molde_textos(jsonb) from public, anon;
-grant execute on function public.radar_video_molde_texto_ok(jsonb, int, int) to authenticated, service_role;
-grant execute on function public.radar_video_molde_falta(jsonb) to authenticated, service_role;
-grant execute on function public.radar_video_molde_textos(jsonb) to authenticated, service_role;
+-- as auxiliares ficam só com o dono (o ajustar e o editar, security definer, chamam como dono)
+revoke all on function public.radar_video_molde_texto_ok(jsonb, int, int) from public, anon, authenticated, service_role;
+revoke all on function public.radar_video_molde_falta(jsonb) from public, anon, authenticated, service_role;
+revoke all on function public.radar_video_molde_textos(jsonb) from public, anon, authenticated, service_role;
 revoke all on function public.radar_video_musica_do_pedido(uuid, int) from public, anon, authenticated;
 grant execute on function public.radar_video_musica_do_pedido(uuid, int) to service_role;
 

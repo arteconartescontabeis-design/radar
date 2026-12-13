@@ -362,7 +362,8 @@ def test_workflow_dos_testes_roda_os_testes_do_video():
     assert "pip install --require-hashes --no-deps -r robo/video/requirements.txt" in codigo
     assert re.search(r"(?m)^\s+- run: python -m pytest testes -q\s*$", codigo)                       # a pasta inteira: os do vídeo juntos
     assert sorted(p.name for p in (RAIZ / "testes").glob("test_radar_video_*.py")) == [
-        "test_radar_video_alinhar.py", "test_radar_video_banco.py", "test_radar_video_corrigir.py", "test_radar_video_robo.py",
+        "test_radar_video_alinhar.py", "test_radar_video_banco.py", "test_radar_video_corrigir.py", "test_radar_video_molde.py",
+        "test_radar_video_robo.py",
         "test_radar_video_transcrever.py"]
 
 

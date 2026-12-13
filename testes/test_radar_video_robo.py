@@ -536,7 +536,13 @@ def test_codigo_do_robo_isolado_e_sem_ia(monkeypatch):
     assert {"isolado.py", "sondar.py", "audio.py", "cortes.py", "legenda.py", "cartela.py", "montar.py", "conferir.py", "segredo.py",
             "alinhar.py", "numeros.py", "relatorio.py", "transcrever.py", "corrigir.py", "conversa.py", "juiz.py"} <= set(fontes)
     for nome, codigo in fontes.items():
-        if nome != "isolado.py":
+        if nome == "navegador.py":
+            # v0.164.0: a única outra exceção, de propósito: o navegador sem rede que desenha o molde — um processo só (o Chrome, pelo
+            # Python mínimo que liga o tubo do DevTools), sem shell, com a rede fechada e a interceptação de todo pedido
+            assert len(re.findall(r"\bPopen\(", codigo)) == 1 and "shell=True" not in codigo and not re.search(r"os\.system|os\.popen|pty\.", codigo)
+            assert "--proxy-server=http://127.0.0.1:9" in codigo and "MAP * ~NOTFOUND" in codigo and '"Fetch.enable"' in codigo
+            assert 'os.execv(sys.argv[3],sys.argv[3:])' in codigo and "/bin/sh" not in codigo
+        elif nome != "isolado.py":
             assert not re.search(r"\bsubprocess\b|os\.system|os\.popen|\bPopen\b|os\.exec|pty\.", codigo), nome
         if nome != "segredo.py":
             assert "print(" not in codigo, nome                                            # o log é só pelo segredo.log

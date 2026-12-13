@@ -19,7 +19,9 @@ simuladas, o vídeo sintético e um acorde em MP3): o Plantão com o gancho, a m
 fala + 1,5 s, sem cartela, na conferência de sempre (h264 High, 30 fps, AAC 48 kHz, -14 LUFS ±1), com a legenda embaixo e o gancho fora
 do libass, a música tocando na abertura e o log sem os textos; a Tela cheia sem câmera, com a música que não confere (sha256), sai sem
 música, com o aviso, e com a cartela de sempre; acima do teto de fala, sai sem o molde (molde_longo). As versões da `radar-video`
-(0.164.0, e o `ROBO` do relatório igual) e da tela.
+(0.164.0, e o `ROBO` do relatório igual) e da tela; a contagem das funções do vídeo (47 → 51); as auxiliares do molde só com o dono
+(nem a equipe nem o visitante as chamam); e a regra do robô “só o isolado.py abre processos” ganha uma exceção conferida, o
+`navegador.py` (um processo só, sem shell, com a rede fechada e a interceptação).
 
 **v0.163.0 — A biblioteca de músicas dos reels (banco, função radar-video e tela)**
 (13/12/2026): `test_musicas_v163.py` — (1) banco: a migração roda duas vezes e a reversão desfaz (e reinstala); o leitor e o visitante

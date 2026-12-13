@@ -1096,7 +1096,7 @@ def test_pessoa_com_termo_grava_e_declaracoes_menor_inativa_e_revogacao(corretor
 def test_funcoes_do_video_sem_current_date_com_caminho_e_configuracao_inicial(db):
     funcoes = db.execute("""select p.proname, p.prosrc, p.proconfig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                             where n.nspname = 'public' and (p.proname like 'radar\\_video\\_%' or p.proname = 'radar_pauta_pecas_da_pessoa')""").fetchall()
-    assert len(funcoes) == 47                                    # v0.22.0: + radar_video_cota; v0.33.0: + as 4 do editor; v0.36.0: + criar_avulso e baixar_avulso; v0.40.0: + aceitar
+    assert len(funcoes) == 51                                    # v0.164.0: + as 4 do molde; v0.22.0: + radar_video_cota; v0.33.0: + as 4 do editor; v0.36.0: + criar_avulso e baixar_avulso; v0.40.0: + aceitar
     assert [n for n, src, _ in funcoes if "current_date" in src.lower()] == []                    # "hoje" é o de Brasília
     assert [n for n, _, cfg in funcoes if not cfg] == []
     cfg = db.execute("select valor from radar_config where chave = 'corretor_video'").fetchone()[0]
