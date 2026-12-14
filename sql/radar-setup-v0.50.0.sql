@@ -3348,6 +3348,7 @@ declare
   v_item     jsonb;
   v_pe       public.radar_pessoas%rowtype;
   v_vid      public.radar_videos%rowtype;    -- v0.22.0: o vídeo vivo do reel
+  v_cred     text := '';         -- v0.166.0: o crédito que a licença da música do vídeo exige na legenda ('' sem música ou sem crédito)
   v_marcadas text[];             -- os nomes das pessoas marcadas, sem acento (o xará que não está marcado não é acusado por eles)
   v_forma    text;
   v_n        text;
@@ -3392,6 +3393,18 @@ begin
       v := array_append(v, 'Cartão nº ' || v_i || ': título e texto em formato inválido');
     end if;
   end loop;
+  -- v0.166.0: a música que está no vídeo vivo do reel (a do molde que o robô gravou: relatorio.molde.musica, null quando o MP3 não
+  -- estava disponível) com a licença que exige crédito: o texto do crédito, como está na biblioteca, tem de estar em cada legenda
+  if p.formato = 'reel' then
+    select coalesce(btrim(m.credito), '') into v_cred
+      from (select x.relatorio from public.radar_videos x
+             where x.peca_id = p.id and x.situacao in ('pronto','regravar') order by x.versao desc limit 1) vv
+      join public.radar_musicas m on jsonb_typeof(vv.relatorio->'molde'->'musica') = 'number'
+                                 and (vv.relatorio->'molde'->>'musica') ~ '^[1-9][0-9]{0,9}$'
+                                 and m.id = (vv.relatorio->'molde'->>'musica')::bigint
+     where m.exige_credito;
+    v_cred := coalesce(v_cred, '');
+  end if;
   -- 2. canais e legendas; 3. identificação legal em cada legenda
   if cardinality(v_canais) = 0 then v := array_append(v, 'Escolha ao menos um canal (escreva a legenda do Instagram ou do Facebook)'); end if;
   foreach v_canal in array v_canais loop
@@ -3405,6 +3418,14 @@ begin
       if not v_x = any(v) then v := array_append(v, v_x); end if;
     elsif v_x is not null then
       v := array_append(v, 'Legenda do ' || initcap(v_canal) || ': ' || v_x);
+    end if;
+    -- v0.166.0: o crédito da música; ele mesmo não passa pelas travas de número e de nome (é o texto da licença, não um fato da peça)
+    if v_cred <> '' then
+      if strpos(v_leg, v_cred) = 0 then
+        v := array_append(v, 'Legenda do ' || initcap(v_canal) || ': falta o crédito da música do vídeo, que a licença exige: “' || v_cred
+                             || '” (use “Acrescentar o crédito da música às legendas”)');
+      end if;
+      v_leg := replace(v_leg, v_cred, ' ');
     end if;
     v_textos := array_append(v_textos, v_leg);
   end loop;

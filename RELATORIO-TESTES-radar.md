@@ -1,4 +1,14 @@
-# Radar Artecon — Relatório de testes (v0.165.0)
+# Radar Artecon — Relatório de testes (v0.166.0)
+
+**v0.166.0 — O crédito da música do reel na legenda (banco e tela)**
+(14/12/2026): `test_radar_credito_musica.py` — a migração roda duas vezes, a reversão desfaz (a função volta sem a regra) e reinstala; o
+setup tem o mesmo corpo; só o dono chama a função. Com o vídeo vivo montado no molde com a música de licença que exige crédito, cada
+legenda que vai ao ar sem o texto do crédito dá o ponto “falta o crédito da música do vídeo” (Instagram e Facebook, cada um); com o
+crédito nas duas, nada; o “4.0” do crédito não é número a conferir, mas o mesmo número fora do crédito trava; o canal sem legenda não
+pede. Sem crédito, sem música, com a música que o robô não usou (null no relatório) ou sem molde, nada muda. `test_radar_telas.py` — a
+peça avisa ao lado das legendas com o nome da música e o crédito; o botão pede a legenda escrita, põe o crédito no fim dela uma vez só
+(a vazia fica vazia) e a peça salva passa sem o ponto; sem o crédito, o ponto volta.
+
 
 **v0.165.0 — O Molde do reel na aba Vídeo (só a tela)**
 (13/12/2026): `test_radar_telas.py` — (1) a seção “🎞️ Molde do reel” começa desligada; ligada, traz os textos da peça (a abertura com

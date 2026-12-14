@@ -44,7 +44,7 @@
    entrar na lista; o Safari grava MP4, que já entrava. Banco: radar_video_criar e radar_video_criar_avulso aceitam 'video/webm'
    (setup v0.44.0); função radar-video v0.44.0 (a lista TIPOS). As letras grandes do aplicativo ficam no index.html.
    ==================================================================== */
-const VIDEO_VERSAO = "0.165.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const VIDEO_VERSAO = "0.166.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 const VIDEO_PEDACO = 6 * 1024 * 1024;                 // TUS do Supabase: pedaços de 6 MiB (“must be set to 6MB”), o último menor
 const VIDEO_MAX_CLIPES = 12, VIDEO_MAX_BYTES = 500 * 1024 * 1024, VIDEO_MAX_SEGUNDOS = 960;   // v0.33.0: o Instagram aceita reel de 15 min pela API; 960 s dão folga
 // o envio retomável: o caminho com o token assinado (a rota "/sign" do Storage confere o x-signature, sem sessão); o segundo é a reserva
@@ -273,6 +273,23 @@ async function guardarVideos({atual, envio}){
   const hash = v ? await hashTextoVideo(p.roteiro || "") : null;
   ev.roteiroMudou = !!v && (hash ? hash !== v.roteiro_hash : extrairFala(p.roteiro).fala !== v.fala_roteiro);
   if(ev.previa && (!v || ev.previa.id !== v.id || ev.previa.sha256 !== v.sha256)) ev.previa = null;
+  ev.credito = await creditoDoVideo(v);
+}
+/* v0.166.0: o crédito que a licença da música gravada no vídeo exige na legenda do post (relatorio.molde.musica: a que o robô gravou;
+   null sem música, sem crédito ou sem a biblioteca). O banco exige o mesmo texto na aprovação (radar_pauta_problemas). */
+async function creditoDoVideo(v){
+  const id = objVideo(objVideo(v?.relatorio).molde).musica;
+  if(!v || !["pronto", "regravar"].includes(v.situacao) || !Number.isInteger(id) || id < 1) return null;
+  const [m] = await ler("radar_musicas", {select:"id,nome,exige_credito,credito", id:"eq." + id}).catch(() => []);
+  return m?.exige_credito && textoDe(m.credito) ? {nome:textoDe(m.nome), texto:textoDe(m.credito)} : null;
+}
+/* o aviso do crédito ao lado das legendas da peça (radar-pauta.js), com o botão que acrescenta o texto no fim de cada legenda */
+function htmlCreditoMusica(p, editavel){
+  const ev = estadoVideo(), c = ev.peca === p.id ? ev.credito : null; if(!c) return "";
+  const falta = ["instagram", "facebook"].filter(k => textoDe(p["legenda_" + k]) && !String(p["legenda_" + k]).includes(c.texto));
+  return `<div class="aviso alerta" id="peca-credito-musica">A música do vídeo (“${h(c.nome)}”) tem licença que exige crédito: cada legenda que vai ao ar leva “<b>${h(c.texto)}</b>”. Sem ele, a peça não fica pronta.
+    ${editavel ? `<div class="acoes"><button class="btn peq" type="button" data-acao="peca-credito-musica">Acrescentar o crédito da música às legendas</button>
+      <span class="sub">${falta.length ? "Falta em: " + falta.map(k => k === "instagram" ? "Instagram" : "Facebook").join(" e ") + " (na legenda salva)." : "As legendas salvas já têm o crédito."}</span></div>` : ""}</div>`;
 }
 /* Depois de uma ação do corretor: com a peça sem alteração, a tela inteira (a lista do que falta na peça muda junto); com texto não
    salvo na peça, só o quadro do corretor (relido do banco), sem apagar o que foi digitado; se a pessoa saiu da peça (o envio leva
@@ -2347,7 +2364,7 @@ function htmlMoldeAbaVideo(v, r, ed){
       ${musicas === null ? `<p class="sub" id="vaba-molde-sem-biblioteca">A biblioteca de músicas não abriu: o reel sai sem música (veja Configurações → Músicas dos reels).</p>`
         : `<div class="acoes"><select id="vaba-molde-musica"${dis}><option value="">Sem música</option>${fora}${opcoes}</select>
           <button class="btn peq sec" type="button" data-acao="vaba-molde-ouvir"${escolhida ? "" : " disabled"}>▶ Ouvir</button></div><div id="vaba-molde-som"></div>
-          ${escolhida?.exige_credito ? `<div class="aviso alerta" id="vaba-molde-credito">Esta música pede crédito: ponha na legenda do post, antes de publicar, “${h(escolhida.credito)}”.</div>` : ""}
+          ${escolhida?.exige_credito ? `<div class="aviso alerta" id="vaba-molde-credito">Esta música pede crédito na legenda do post: “${h(escolhida.credito)}”. Depois de montar, a peça mostra o botão que acrescenta o crédito às legendas (sem ele, a peça não fica pronta).</div>` : ""}
           ${!musicas.length ? `<p class="sub">Nenhuma música pronta na biblioteca ainda (Configurações → Músicas dos reels).</p>` : ""}`}</div>
     <fieldset class="checks vaba-molde-final"><legend>Final</legend>
       <label><input type="radio" name="vaba-molde-final" value="cartela"${mo.final === "cartela" ? " checked" : ""}${dis}> A cartela de sempre, depois do molde</label>
@@ -2963,7 +2980,7 @@ async function montarDeNovoVideo(pergunta, forcar){
   const gancho = ganchoDoEditor(v, r);
   if(!confirm(pergunta + " Não transcreve de novo (não gasta minutos do mês) e leva alguns minutos." + (v.peca_id === null ? "" : " Enquanto o robô monta, o reel não pode ser aprovado.")
     + (gancho !== null && gancho !== "" && v.peca_id !== null ? " O texto do gancho também muda na peça." : "")
-    + (creditoMoldeVideo(r) ? ` A música escolhida pede crédito: ponha na legenda do post, antes de publicar, “${creditoMoldeVideo(r)}”.` : "")
+    + (creditoMoldeVideo(r) ? ` A música escolhida pede crédito na legenda do post (“${creditoMoldeVideo(r)}”): na peça, o botão “Acrescentar o crédito da música às legendas” põe o texto, e a peça só fica pronta com ele.` : "")
     + (dur !== null && dur > limiteDuracaoVideo() ? ` O vídeo fica com cerca de ${segVideo(dur)} s, acima da meta de ${segVideo(limiteDuracaoVideo())} s${dur > 90 ? " (acima de 90 s, o reel sai só no Instagram)" : ""}.` : ""))) return null;
   await rpc("radar_video_editar", {p_id:v.id, p_sha256:v.sha256, p_ajustes:aj, p_cartela:cartelaDoEditor(v, r), p_gancho:gancho});
   const robo = await acionarCorretor();

@@ -1,4 +1,4 @@
-# Radar Artecon — v0.165.0
+# Radar Artecon — v0.166.0
 
 Plataforma de Inteligência Contábil e Tributária — Fase 1 enxuta.
 
@@ -11,6 +11,9 @@ A v0.4.0 acrescenta o **Informativo Mensal** no padrão enviado aos clientes (ag
 obrigações, artigos, Fale Conosco e fecho, no papel timbrado, pronto para salvar em PDF),
 **imagem de capa, autor e fonte** nos conteúdos, e os botões para **copiar a notícia para o
 site** da Artecon. É o modo de trabalho até a parte oficial (robô e fontes) estar validada.
+
+A v0.166.0 **põe o crédito da música do reel na legenda**: com a música de licença que exige crédito no vídeo, a peça avisa, um botão
+acrescenta o crédito às legendas e a peça só fica pronta com ele. Banco e tela.
 
 A v0.165.0 **traz o Molde do reel na aba Vídeo**: a escolha de um dos 7 modelos com a prévia animada (e as 7 miniaturas se
 mexendo), a câmera e o gancho de ligar e desligar, a música da biblioteca (com Ouvir), o final (cartela ou no molde) e os textos de
@@ -3416,6 +3419,24 @@ chave do robô, a sessão pelo banco). Faça a troca num dia útil, **antes de d
    confira o passo que faltou.
 
 ## Atualizações futuras
+
+**Da v0.165.0 para a v0.166.0** (**banco e tela**; o crédito da música do reel na legenda). Supõe a v0.165.0 instalada. Nenhum
+segredo novo. As funções Edge e o robô do corretor **não mudam** (o `RADAR_VIDEO_COMMIT` fica como está). Nesta ordem:
+
+1. **Banco:** Supabase → SQL Editor → rode o `sql/radar-credito-musica-v0.166.0.sql` (redefine só a `radar_pauta_problemas`, a lista
+   do que falta na peça, com a regra do crédito; nenhuma tabela muda, nada é apagado; pode rodar de novo). A evidência no fim mostra
+   `radar_pauta_problemas | true`.
+2. **Tela:** publique a versão no repositório (`main`): o `index.html` com os demais `.js`. Espere o "Radar — testes" ficar verde no
+   commit do merge.
+3. **Ctrl+F5** em todos os aparelhos. A aba Versões mostra a v0.166.0.
+4. Confira num reel **de teste** montado no molde com uma música que exige crédito: na peça, ao lado das legendas, o aviso amarelo
+   mostra o crédito; "Acrescentar o crédito da música às legendas" põe o texto no fim de cada legenda escrita; salve e "Salvar e marcar
+   como pronta" passa. Sem o crédito, a lista do que falta diz "falta o crédito da música do vídeo".
+
+Como funciona: a música é a que está no vídeo vivo da peça (`relatorio.molde.musica`, a que o robô gravou); o texto é o `credito` da
+biblioteca, exatamente como está lá (mudar o crédito na biblioteca pede o texto novo nas legendas). O crédito não passa pela trava dos
+números nem pela dos nomes. Para desfazer: `sql/radar-credito-musica-reversao.sql` e a tela da v0.165.0 (as legendas que já têm o
+crédito continuam com ele).
 
 **Da v0.164.0 para a v0.165.0** (**só a tela**; o Molde do reel na aba Vídeo). Supõe a v0.164.0 instalada (o banco, a função e o
 robô dela). Nada muda no banco, nas funções Edge nem no robô; o `RADAR_VIDEO_COMMIT` pode ficar no commit da v0.164.0. Nesta ordem:

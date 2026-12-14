@@ -405,14 +405,14 @@ def test_usuario_sem_perfil_nao_entra(pagina):
 def test_versao_visivel_e_aba_de_versoes(pagina):
     entrar(pagina)
     pagina.wait_for_selector("text=Painel do dia")
-    assert pagina.inner_text(".versao") == "v0.165.0"
+    assert pagina.inner_text(".versao") == "v0.166.0"
     pagina.click(".versao")
     pagina.wait_for_selector("text=Versão em uso")
     assert "Primeira versão das telas" in pagina.inner_text("main")
     assert "v0.1.0" in pagina.inner_text("main") and "v0.2.0" in pagina.inner_text("main")
     # v0.99.0: a entrada do topo é a da versão em uso (varredura: edição da capa + testes verdes), em 2 itens
     topo, data, itens = pagina.evaluate("VERSOES[0]")
-    assert topo == pagina.evaluate("VERSAO") == "0.165.0" and data == "13/12/2026" and len(itens) == 2
+    assert topo == pagina.evaluate("VERSAO") == "0.166.0" and data == "14/12/2026" and len(itens) == 2
     assert itens[-1].startswith("Administrador:")
     # v0.80.0: a entrada seguinte (a varredura) conta ao dono, em 2 itens
     topo, data, itens = pagina.evaluate('VERSOES.find(x => x[0] === "0.80.0")')
@@ -2480,7 +2480,7 @@ def test_regras_aceitam_termo_com_pontuacao_e_funcao_da_versao_anterior_nao_e_an
     # a v0.39.0 mudou a função de IA (modelos novos, cache e a foto do banco de imagens): a v0.36.0 e anteriores passam a ser
     # apontadas como antigas; a v0.39.0 serve
     assert pagina.evaluate("[versaoMenor('0.39.0', FUNCAO_MINIMA), versaoMenor('0.62.0', FUNCAO_MINIMA), versaoMenor('0.10.0', '0.9.9')]") == [True, False, False]
-    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.165.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
+    assert pagina.evaluate("[FUNCAO_MINIMA, REDES_MINIMA, VERSAO]") == ["0.62.0", "0.46.0", "0.166.0"]       # v0.79.0: o reel agendado precisa da radar-redes v0.46.0 (a antiga não conhece o vídeo); a radar-ia exigida continua a 0.62.0
 
 
 def test_listas_longas_carregam_mais_com_o_botao(pagina, limpo):
@@ -3409,7 +3409,7 @@ def test_visual_da_artecon_logotipo_faixa_rodape_e_aba_como_usar(pagina, limpo):
     assert pagina.get_attribute(".topo .logo", "alt") == "Artecon Artes Contábeis"
     assert pagina.locator(".faixa").count() == 1 and pagina.locator(".tricolor").count() == 1
     rodape = pagina.inner_text("footer.rodape")
-    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.165.0" in rodape
+    assert "Rua Livorno, nº 15, Sala 101" in rodape and "www.artecon.cnt.br" in rodape and "v0.166.0" in rodape
     pagina.screenshot(path=str(FOTOS / "27-painel-visual-artecon.png"), full_page=True)
     pagina.click("nav.abas >> text=Como usar")
     pagina.wait_for_selector("h1 >> text=Como usar o Radar")
@@ -14182,6 +14182,43 @@ def test_aba_video_molde_no_video_montado_conta_o_tempo_da_fala(pagina, vtela):
     assert pagina.evaluate("() => pulosDaPreviaVideo({...abaVideo().v}, {...rascunhoVideo(abaVideo().v), inicio_q: 45})")[0][0] == 1.6
     pagina.click("#vaba-sec-molde summary")
     assert "Este vídeo está no molde agora" in pagina.inner_text("#vaba-sec-molde")
+
+
+def test_peca_reel_credito_da_musica_vai_as_legendas_com_um_clique(pagina, vtela):
+    """v0.166.0: o reel montado no molde com música de licença que exige crédito: a peça avisa ao lado das legendas e o botão
+    “Acrescentar o crédito da música às legendas” põe o texto no fim de cada legenda escrita (uma vez só); a pessoa salva. Sem o crédito,
+    a conferência do banco lista o ponto (radar_pauta_problemas)."""
+    db, fv = vtela
+    mus = _musica_tela(db, credito=True)
+    rel = relatorio_editor(molde={"modelo": "tela-cheia", "camera": True, "final": "cartela", "musica": mus, "musica_escolhida": mus, "abertura_s": 1.6})
+    pid, _, vid, _ = reel_com_video(db, fv, relatorio=rel)
+    entrar(pagina, "admin@artecon.test")
+    pagina.wait_for_selector("text=Painel do dia")
+    abrir_video(pagina, db, pid)
+    aviso = pagina.inner_text("#peca-credito-musica")
+    assert "Música: Acorde de teste — Mixkit" in aviso and "Acorde de teste" in aviso
+    pagina.fill("#peca-legenda-instagram", "")
+    pagina.fill("#peca-legenda-facebook", "")
+    limpar_recados(pagina)
+    pagina.click("[data-acao=peca-credito-musica]")
+    pagina.wait_for_selector("#recado >> text=Escreva a legenda antes: o crédito da música vai no fim dela.")
+    pagina.fill("#peca-legenda-instagram", "O prazo do Simples vence no dia 20.")
+    pagina.fill("#peca-legenda-facebook", "")
+    limpar_recados(pagina)
+    pagina.click("[data-acao=peca-credito-musica]")
+    pagina.wait_for_selector("#recado >> text=Crédito da música no fim da legenda. Confira e salve.")
+    assert pagina.input_value("#peca-legenda-instagram") == "O prazo do Simples vence no dia 20.\n\nMúsica: Acorde de teste — Mixkit"
+    assert pagina.input_value("#peca-legenda-facebook") == ""                     # a legenda vazia (o canal que não vai) fica vazia
+    limpar_recados(pagina)
+    pagina.click("[data-acao=peca-credito-musica]")
+    pagina.wait_for_selector("#recado >> text=O crédito da música já está nas legendas.")
+    salvar_peca(pagina)
+    assert db.execute("select legenda_instagram from radar_pauta_pecas where id = %s", (pid,)).fetchone()[0].endswith("Música: Acorde de teste — Mixkit")
+    probs = db.execute("select radar_pauta_problemas(%s, array['instagram'], (select data from radar_pauta_pecas where id = %s))", (pid, pid)).fetchone()[0]
+    assert not [p for p in probs if "crédito da música" in p], probs
+    db.execute("update radar_pauta_pecas set legenda_instagram = 'O prazo do Simples vence no dia 20.' where id = %s", (pid,))
+    probs = db.execute("select radar_pauta_problemas(%s, array['instagram'], (select data from radar_pauta_pecas where id = %s))", (pid, pid)).fetchone()[0]
+    assert [p for p in probs if "crédito da música" in p], probs
 
 
 def test_aba_video_capa_e_baixar_a_capa_na_peca_aprovada(pagina, vtela, mp4_sintetico):

@@ -39,7 +39,7 @@
    v0.44.0: só a versão e o recado do banco. O teleprompter com gravação pelo navegador fica em radar-video.js (o quadro do reel
    desta peça); as letras grandes, no index.html.
    ==================================================================== */
-const PAUTA_VERSAO = "0.165.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
+const PAUTA_VERSAO = "0.166.0";        // igual à VERSAO do index.html; diferente, um dos dois ficou guardado no navegador (Ctrl+F5)
 
 const TIPOS_PAUTA = {noticia:"Notícia do Radar", reel:"Reel da semana", quem_cuida:"Série Quem cuida", agenda:"Agenda da semana",
   bastidor:"Bastidor", educativo:"Educativo", captacao:"Captação", comercial:"Comercial (venda de serviços)", data_equipe:"Data com a equipe", sem_post:"Sem post no feed"};
@@ -713,6 +713,7 @@ async function telaPeca(id){
         <p class="sub">Legenda vazia: o canal não entra. Cada legenda leva no fim a identificação legal: ${faltaIdentificacao().length
           ? `<b>falta ${faltaIdentificacao().join(" e ")} em Configurações → Assinatura</b> (o administrador preenche; sem isso a peça não fica pronta).` : h(linhaIdentificacao()) + "."}</p>
         <div class="peca-legendas">${legenda("instagram")}${legenda("facebook")}</div>
+        ${p.formato === "reel" && typeof htmlCreditoMusica === "function" ? htmlCreditoMusica(p, !desAr) : ""}
         ${comEstilo ? blocoStory(p, ed, travada) : ""}
         ${blocoArtePeca(p, ed)}
         <div id="peca-conferencia" class="peca-conferencia" hidden></div>` : ""}
@@ -1720,7 +1721,7 @@ async function relatoriosDosReels(){
 const PAUTA = {
   // não gravam nada: navegação e mudanças só na tela (o que grava é feito uma ação por vez)
   navegacao:["pauta-semana", "abrir-peca", "pauta-pessoas", "pauta-relatorios-reels", "pauta-importar-cancelar", "peca-conf-linha", "peca-conf-remover",
-             "peca-cartao-linha", "peca-cartao-remover", "peca-agenda", "peca-completar-legenda", "peca-baixar", "peca-copiar-legenda", "peca-copiar-roteiro",
+             "peca-cartao-linha", "peca-cartao-remover", "peca-agenda", "peca-completar-legenda", "peca-credito-musica", "peca-baixar", "peca-copiar-legenda", "peca-copiar-roteiro",
              "peca-usar-ia", "pauta-nova", "pauta-nova-cancelar", "pauta-nova-reel-abrir", "pauta-nova-reel-cancelar"],
   acoes:{
     "pauta-semana"(el){ const passo = Number(el.dataset.passo), base = E.pauta.semana || segundaDe(hojeBrasilia());
@@ -1789,6 +1790,18 @@ const PAUTA = {
       if(t.value.includes(ident)){ recado("A identificação legal já está nesta legenda."); return; }
       t.value = comporLegenda(t.value, hashtagsPauta(el.dataset.canal).filter(x => !t.value.includes(x)).join(" "), 2200);
       contarPeca(t); recado("Identificação legal e hashtags no fim da legenda. Confira e salve.");
+    },
+    /* v0.166.0: o crédito que a licença da música do vídeo exige, no fim de cada legenda escrita (a pessoa confere e salva) */
+    "peca-credito-musica"(){
+      const c = typeof estadoVideo === "function" ? estadoVideo().credito : null; if(!c) return;
+      const ts = ["instagram", "facebook"].map(k => $(`#peca-legenda-${k}`)).filter(t => t && !t.disabled && t.value.trim());
+      if(!ts.length){ recado("Escreva a legenda antes: o crédito da música vai no fim dela.", true); return; }
+      const faltam = ts.filter(t => !t.value.includes(c.texto));
+      if(!faltam.length){ recado("O crédito da música já está nas legendas."); return; }
+      const longa = faltam.find(t => (t.value.trimEnd() + "\n\n" + c.texto).length > 2200);
+      if(longa){ recado("Com o crédito da música, a legenda passaria de 2.200 caracteres: encurte a legenda e tente de novo.", true); return; }
+      for(const t of faltam){ t.value = t.value.trimEnd() + "\n\n" + c.texto; contarPeca(t); t.dispatchEvent(new Event("input", {bubbles:true})); }
+      recado("Crédito da música no fim da legenda. Confira e salve.");
     },
     async "peca-foto-mover"(el){
       const f = el.closest("form"), fotos = JSON.parse(f.dataset.fotos || "[]"), i = fotos.indexOf(Number(el.dataset.foto)), j = i + Number(el.dataset.passo);
