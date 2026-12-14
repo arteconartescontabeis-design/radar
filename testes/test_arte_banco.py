@@ -331,6 +331,9 @@ def test_previa_ao_lado_da_arte_muda_a_cada_escolha_v155(pagina, pauta):
     pagina.click(f'#arte-galeria-{c} [data-acao=arte-molde][data-molde="checklist"]')
     pagina.wait_for_function(f"a => document.querySelector('#arte-laminas-{c} img.peca-arte:not([data-pendente])')?.src !== a", arg=um)
     assert nomes["k"] in pagina.inner_text(f"#arte-previa-nome-{c}")
+    pagina.wait_for_function(pronta)                                    # todas as lâminas montadas antes de guardar a imagem
+    pagina.wait_for_timeout(300)                                        # e nenhum redesenho atrasado a caminho
+    pagina.wait_for_function(pronta)
     dois = pagina.get_attribute(f"#arte-laminas-{c} img.peca-arte", "src")
     # as abas: só a moldura muda (a arte montada fica)
     pagina.click(f"#arte-previa-{c} [data-acao=arte-vista][data-canal=facebook]")
